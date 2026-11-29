@@ -13,7 +13,7 @@ Responde y escribe la documentación en **español**.
 ## Antes de escribir código
 
 1. Identifica la HU (rama `feat/HUxx-...`, issue de GitHub o lo que diga la persona). Lee sus escenarios en el issue o en [docs/backlog.md](docs/backlog.md), y sus dependencias.
-2. Lee [docs/reglas-negocio.md](docs/reglas-negocio.md) y [docs/arquitectura.md](docs/arquitectura.md).
+2. Lee [docs/reglas-negocio.md](docs/reglas-negocio.md) y [docs/arquitectura.md](docs/arquitectura.md). Si la HU toca pantallas, lee también [docs/diseno.md](docs/diseno.md).
 3. Propón un plan corto (endpoints, migraciones, pantallas, pruebas por escenario) y espera la aprobación de la persona.
 
 Si un escenario es ambiguo, contradice las reglas o toca un tema abierto de CONTEXTO.md, pregunta en lugar de suponer, y anota la duda en el PR.
@@ -40,7 +40,7 @@ Antes de dar una tarea por terminada, corre el lint, el typecheck y las pruebas 
 - **Reglas de negocio** (umbral de $100.000, rango de cuota, cálculo de saldos, quién paga el envío, cierre de deuda): **solo** en `backend/reglas/`, como funciones puras con constantes nombradas y pruebas en `backend/tests/reglas/`. El frontend nunca decide una regla; a lo sumo muestra un cálculo provisional.
 - **Endpoints**: `backend/routers/<modulo>.py`, delgados. Validan con esquemas Pydantic de `backend/schemas/` y llaman a `backend/servicios/`.
 - **Servicios**: `backend/servicios/<modulo>.py`. Combinan reglas y base de datos dentro de **una transacción** cuando una acción cambia varias tablas (por ejemplo: pagar la cuota inicial → cambiar estado → crear deuda → actualizar lista de deudores).
-- **Frontend**: páginas en `src/app/(panel)/<modulo>/`, componentes en `src/components/`, cliente de la API en `src/lib/api.ts`. El frontend no consulta tablas de negocio directamente con supabase-js; usa la API. Supabase en el frontend es **solo para el login**.
+- **Frontend**: páginas en `src/app/(panel)/<modulo>/`, componentes en `src/components/`, cliente de la API en `src/lib/api.ts`. El frontend no consulta tablas de negocio directamente con supabase-js; usa la API. Supabase en el frontend es **solo para el login**. Colores, tipografía, componentes y estados de pantalla siguen [docs/diseno.md](docs/diseno.md): nada de colores hex sueltos ni nombres de estado escritos a mano.
 
 ## Skills y herramientas
 
