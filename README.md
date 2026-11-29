@@ -27,6 +27,7 @@ El porqué de cada elección está en [docs/decisiones/0001-stack.md](docs/decis
 | [docs/reglas-negocio.md](docs/reglas-negocio.md) | Reglas RN01 a RN08 con valores exactos y fórmulas |
 | [docs/arquitectura.md](docs/arquitectura.md) | Estructura de carpetas, modelo de datos, estados del pedido y API |
 | [docs/backlog.md](docs/backlog.md) | Las 16 HU por sprint, con dependencias y enlaces a Notion |
+| [docs/diseno.md](docs/diseno.md) | Guía de diseño de la interfaz: colores del logo, tipografía, componentes y estados de pantalla |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Cómo tomar una HU, crear la rama, hacer commits y abrir el PR |
 | [CLAUDE.md](CLAUDE.md) | Instrucciones que lee automáticamente el Claude de cada integrante |
 | [docs/decisiones/](docs/decisiones/) | Registro de decisiones técnicas (ADR) |

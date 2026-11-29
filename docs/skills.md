@@ -17,6 +17,8 @@ Las *skills* son instrucciones empaquetadas que Claude carga cuando la tarea lo 
 
 ### Construir la interfaz
 
+Las reglas visuales del proyecto están en [diseno.md](diseno.md). Estas skills ayudan a aplicarlas, pero si una sugiere otro color, fuente o patrón, manda `diseno.md`.
+
 | Skill | Úsala para |
 | --- | --- |
 | `anthropic-skills:impeccable` | Diseñar o mejorar pantallas: formularios de pedido, listas, estados vacíos, errores. |

@@ -59,6 +59,7 @@ Commits pequeños y que pasen las pruebas. No subas `.env.local`, llaves ni dato
 
 - Abre el preview de Vercel y prueba los escenarios de la HU.
 - Revisa que las reglas usen `backend/reglas/` y no números escritos a mano en endpoints o pantallas.
+- Si el PR toca pantallas, revisa que siga [docs/diseno.md](docs/diseno.md): tokens de color, estados de pantalla (cargando, vacío, error, sin permiso) y capturas en escritorio y celular.
 - Revisa que las migraciones no borren datos ni modifiquen migraciones ya fusionadas.
 - Si tienes la skill, pídele a tu Claude un `code-review` del PR (ver [docs/skills.md](docs/skills.md)).
 

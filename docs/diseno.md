@@ -1,0 +1,261 @@
+# Guía de diseño de la interfaz
+
+Reglas visuales y de interacción del panel de Maga Make Up. Valen para **toda HU que toque pantallas**. Salen de la propuesta aprobada por el equipo el 29 nov 2026 y de los colores del logo (`logo.jpeg`, carpeta de Drive *Planeacion_Maga_Make_Up*).
+
+- **Propuesta visual (mockup interactivo)**: [Maga Make Up · Panel de gestión](https://claude.ai/artifact/17gJ9y3we981XpRcdzc3qz). Tiene el panel de escritorio (Inicio, Pedidos, Nuevo pedido, Cartera, Inventario, Envíos WhatsApp) y la *Ruta de cobro* en celular. Si no puedes abrirlo, pídele acceso a Sergio.
+- Cuando el mockup y este documento no coincidan, **manda este documento**. Cuando este documento y las reglas de negocio no coincidan, mandan [reglas-negocio.md](reglas-negocio.md) y [arquitectura.md](arquitectura.md).
+- Si necesitas algo que aquí no está (un color, un componente, un patrón), agrégalo en este archivo en el mismo PR y menciónalo en la descripción.
+
+---
+
+## 1. Principios
+
+1. **Para dos personas que trabajan rápido.** La Dueña registra pedidos mientras habla por WhatsApp; el Contador revisa cartera. Cada pantalla tiene **una acción principal** evidente y el resto queda en segundo plano.
+2. **El sistema dice qué sigue.** Un pedido siempre muestra su estado y el botón del siguiente paso (registrar cuota, verificar despacho, registrar entrega). Si no se puede avanzar, el botón queda deshabilitado **con el motivo escrito** al lado.
+3. **El dinero se lee de un vistazo.** Montos en pesos enteros, alineados a la derecha, con números tabulares.
+4. **Las reglas las decide el backend.** La interfaz puede mostrar un cálculo provisional (total mientras se arma el pedido, "requiere cuota inicial"), pero el valor que se guarda y los mensajes de error vienen de la API (`422` con el campo y el mensaje).
+5. **Sin relleno.** Nada de métricas inventadas, textos de ejemplo ni controles que no hacen nada. Si una función no existe todavía, no se dibuja (o se marca "Propuesta", como los avisos de pedido por WhatsApp).
+
+## 2. Colores
+
+Paleta sacada del logo: fondo crema, texto ciruela y el rosa de la flor de loto como acento.
+
+| Token | Hex | Uso |
+| --- | --- | --- |
+| `--background` | `#F4ECE7` | Fondo de la app (crema del logo) |
+| `--card` | `#FFFDFB` | Tarjetas, tablas, paneles laterales, menús |
+| `--foreground` | `#3B1D2A` | Texto principal (ciruela de "Maga") |
+| `--muted-foreground` | `#6E5360` | Texto secundario, etiquetas, encabezados de tabla |
+| `--primary` | `#A63D62` | Botón principal, foco, ítem activo del menú, enlaces |
+| `--primary-hover` | `#8E2F51` | Hover y presionado del botón principal |
+| `--primary-foreground` | `#FFFFFF` | Texto sobre el botón principal |
+| `--accent` | `#F7DCE4` | Fondos suaves de marca (aviso de quincena, fila seleccionada `#FBEFF3`) |
+| `--secondary` | `#3B1D2A` | Botón oscuro (acción fuerte secundaria) con texto `#FFF7F3` |
+| `--muted` | `#EFE5E0` | Fondo de controles segmentados, chips, barras vacías |
+| `--border` | `#E1D0C8` | Bordes de botones secundarios y campos |
+| `--border-soft` | `#F1E6E1` | Divisores entre filas |
+| `--destructive` | `#B3261E` | Errores de validación (borde del campo y mensaje `#A0231B`) |
+
+Todas las combinaciones de texto de la tabla cumplen contraste AA (4,5:1) sobre `--card` y `--background`. No uses el rosa claro (`#E7B3C4`, `#F3C6D3`) para texto; solo para decoración.
+
+### Colores de estado
+
+Se usan **solo** para estados y siempre llevan texto (y un punto), nunca color solo.
+
+| Tono | Fondo | Texto | Para |
+| --- | --- | --- | --- |
+| Neutro | `#EFE6E2` | `#5E4752` | Registrado, Por enviar |
+| Advertencia | `#FBEDD0` | `#774B00` | Esperando cuota inicial, Pendiente de pago |
+| Marca | `#F8DDE6` | `#8E2F51` | Cuota Inicial Abonada |
+| Información | `#E0EBF7` | `#1F5A8E` | Autorizado, Despachado, Enviando |
+| Ciruela | `#EDE0F0` | `#5A2E69` | Listo para recoger |
+| Éxito | `#DFF0E5` | `#22603C` | Entregado, Pagado, Al día, Entregado/Leído (WhatsApp) |
+| Apagado | `#F1EBE8` | `#6E5D65` | Cerrado |
+| Error | `#FBE0DD` | `#A0231B` | No se pudo enviar, Faltan N unidades |
+
+### Tokens para shadcn/ui
+
+La tarea SETUP copia esto en `src/app/globals.css` (Tailwind v4). Ninguna pantalla escribe colores hex sueltos: usa las clases de Tailwind que salen de estos tokens (`bg-primary`, `text-muted-foreground`, etc.).
+
+```css
+:root {
+  --radius: 0.625rem; /* 10px: botones y campos */
+  --background: #F4ECE7;
+  --foreground: #3B1D2A;
+  --card: #FFFDFB;
+  --card-foreground: #3B1D2A;
+  --popover: #FFFDFB;
+  --popover-foreground: #3B1D2A;
+  --primary: #A63D62;
+  --primary-foreground: #FFFFFF;
+  --secondary: #3B1D2A;
+  --secondary-foreground: #FFF7F3;
+  --muted: #EFE5E0;
+  --muted-foreground: #6E5360;
+  --accent: #F7DCE4;
+  --accent-foreground: #3B1D2A;
+  --destructive: #B3261E;
+  --border: #E1D0C8;
+  --input: #DCCAC2;
+  --ring: #A63D62;
+  --chart-1: #B4466A; /* crédito */
+  --chart-2: #2F7FC0; /* contado */
+}
+```
+
+Por ahora **no hay modo oscuro**. Si se agrega, se define con sus propios valores (no invirtiendo estos) y se documenta aquí.
+
+## 3. Tipografía
+
+| Uso | Fuente | Tamaño / peso |
+| --- | --- | --- |
+| Título de página | **Lora** | 30 px, 600 |
+| Título de tarjeta o panel | Lora | 19–22 px, 600 |
+| Cifras grandes (KPI, saldo) | Lora con `tabular-nums` | 30–36 px, 600 |
+| Texto de interfaz | **Poppins** | 14 px, 400 |
+| Etiquetas, encabezados de tabla, ayudas | Poppins | 12–12,5 px, 500 |
+| Sobretítulo (fecha, sección) | Poppins mayúsculas, `tracking-wide` | 12 px, 500 |
+
+- Cargar con `next/font/google` (`Lora` pesos 500 y 600; `Poppins` 400, 500 y 600). No se agrega ningún paquete.
+- Todo número que cambia o se compara (montos, cantidades, consecutivos) lleva `tabular-nums`.
+- Títulos con `text-balance`; párrafos con `text-pretty`.
+- Lora solo para títulos y cifras. Nunca para párrafos, botones ni tablas.
+
+## 4. Espaciado, radios y sombras
+
+- Escala de espacio de Tailwind (múltiplos de 4 px). Separación entre tarjetas: `gap-4` (16 px). Relleno de tarjeta: `p-5` (20 px). Margen de página: 32 px en escritorio, 16 px en celular.
+- Radios: campos y botones **10 px** (`rounded-[10px]`, o `rounded-lg` con `--radius`), tarjetas **16 px**, aviso destacado 20 px, chips y badges `rounded-full`. Un elemento dentro de otro usa radio = radio exterior − relleno.
+- Las tarjetas no llevan borde grueso: sombra suave en capas (`0 0 0 1px rgb(59 29 42 / .06), 0 6px 16px -6px rgb(59 29 42 / .08)`). Los bordes se reservan para divisores, campos y estados (seleccionado, error).
+- Sin degradados, sin bordes de color a la izquierda de las tarjetas, sin emojis.
+
+## 5. Estructura de las pantallas
+
+- **Menú lateral** (fondo crema) con el logo, las secciones y, abajo, el nombre y rol de quien inició sesión. Ítem activo: fondo `--card` y el ícono en `--primary`. Al lado de Pedidos, Cartera e Inventario va un contador (pedidos en curso, deudores, productos con faltantes).
+- **Contenido**: ancho máximo 1240 px, centrado. Encabezado con sobretítulo (sección o fecha), título en Lora y, a la derecha, la acción principal.
+- **Detalle y formularios largos** (detalle de pedido, nuevo pedido): panel lateral derecho (`Sheet` de shadcn, 480 px) en lugar de página nueva, para no perder la lista. La acción del panel va fija abajo.
+- **Celular** (< 820 px): el menú pasa arriba en una fila con scroll horizontal; las tarjetas se apilan; las tablas anchas se desplazan dentro de su caja (`overflow-x-auto`), nunca la página entera. La *Ruta de cobro* está pensada para celular: tarjetas por cliente agrupadas por centro comercial y un formulario de abono en hoja inferior.
+
+Secciones del menú y su ruta (`src/app/(panel)/...`):
+
+| Sección | Ruta | HU principales |
+| --- | --- | --- |
+| Inicio | `/` | Resumen; se arma con lo que ya exista de cada HU |
+| Pedidos | `/pedidos` | HU01, HU02, HU03, HU04, HU05, HU08, HU09 |
+| Cartera | `/cartera` | HU10, HU11, HU13, HU14, HU15, HU16 |
+| Inventario | `/inventario` | HU02, HU07 |
+| Proveedores y compras | `/proveedores`, `/compras` | HU05, HU06, HU07 |
+| Envíos WhatsApp | `/envios` | HU12 (y avisos de pedido cuando tengan HU) |
+
+Una sección aparece en el menú cuando su primera HU está en `main`.
+
+## 6. Componentes
+
+Usa los componentes de shadcn/ui de `src/components/ui/` con estos ajustes. Si un componente se repite en dos módulos, va a `src/components/` (no se copia).
+
+### Botones
+
+| Variante | Aspecto | Cuándo |
+| --- | --- | --- |
+| Principal | Fondo `--primary`, texto blanco | La acción principal de la pantalla o del panel. **Una por vista.** |
+| Oscuro | Fondo `--secondary` | Acción fuerte que convive con la principal (p. ej. "Preparar envío" en el aviso de quincena) |
+| Secundario | Fondo `--card`, borde `--border` | Acciones de apoyo (Exportar PDF, Ver todos) |
+| Fantasma | Sin fondo | Íconos de cerrar, acciones dentro de filas |
+
+- Alto 40 px (44 px en celular y en la acción fija de un panel). Ícono + texto; los botones de solo ícono llevan `aria-label`.
+- Al presionar: `scale(0.96)`. Deshabilitado: fondo `#EDE4E0`, texto `#8F7C85` y **el motivo escrito** cerca ("Aún no se puede despachar: faltan 2 und. de Polvo compacto").
+- Textos en infinitivo y concretos: "Registrar abono", "Verificar despacho", "Guardar pedido". Nunca "Enviar", "OK" o "Aceptar" solos.
+
+### Badges de estado del pedido
+
+Un único componente `EstadoPedido` (en `src/components/`) traduce el valor de la API al nombre legible y al tono de la sección 2. Nadie escribe estos nombres o colores a mano en otra parte.
+
+| Valor (`pedidos.estado` / `estado_pago`) | Texto | Tono |
+| --- | --- | --- |
+| `registrado` | Registrado | Neutro |
+| `esperando_cuota_inicial` | Esperando cuota inicial | Advertencia |
+| `cuota_inicial_abonada` | Cuota Inicial Abonada | Marca |
+| `autorizado` | Autorizado | Información |
+| `listo_para_recoger` | Listo para recoger | Ciruela |
+| `despachado` | Despachado | Información |
+| `entregado` | Entregado | Éxito |
+| `cerrado` | Cerrado | Apagado |
+| `pendiente_de_pago` | Pendiente de pago | Advertencia |
+| `pagado` | Pagado | Éxito |
+
+Si [arquitectura.md](arquitectura.md#estados-del-pedido) agrega un estado, se agrega aquí en el mismo PR.
+
+### Recorrido del pedido
+
+En el detalle de cada pedido se muestra la línea de tiempo vertical de sus estados (hechos en rosa, actual con anillo, siguientes en gris), con una línea de explicación por paso. El camino depende del pedido: con cuota inicial empieza en *Esperando cuota inicial → Cuota Inicial Abonada*; sin cuota, en *Registrado*; *Autorizado* aparece solo si hubo que comprar al proveedor; luego *Despachado* o *Listo para recoger*, *Entregado* y *Cerrado*.
+
+### Formularios
+
+- Etiqueta arriba del campo, siempre visible (no solo *placeholder*). Campos de 42 px, radio 10 px.
+- Campos obligatorios marcados en la etiqueta ("Teléfono (obligatorio)").
+- Montos: el campo acepta solo dígitos y muestra separador de miles mientras se escribe (`50.000`); se envía a la API como entero. Atajos en chips cuando ayudan ("Todo el saldo", "$20.000", "$50.000").
+- Opciones cortas y excluyentes (Contado / Crédito, Domicilio / Recoger en bodega, Efectivo / Nequi / Bancolombia): control segmentado, no un `select`.
+- Transferencia Nequi o Bancolombia → aparece el campo **Número de comprobante** (RN04).
+- **Errores**: borde rojo en el campo y mensaje debajo, en español, con el texto exacto que devuelve la API o que pide el escenario (por ejemplo *"La cuota inicial debe estar entre $10.000 y $100.000"*). Se muestran al intentar guardar o al salir del campo, no mientras la persona escribe la primera vez.
+- Antes de guardar, mostrar el efecto: "Saldo después del abono: $90.000 · se cerrará la deuda", "Al pagarla se crea una deuda por $146.000".
+
+### Tablas y listas
+
+- Encabezados en 12 px `--muted-foreground`; filas con divisor `--border-soft`; hover `#FBF5F2`; seleccionada `#FBEFF3`.
+- Montos y cantidades a la derecha con `tabular-nums`. Fechas cortas ("27 nov").
+- La fila completa abre el detalle y además el número del pedido es un `<button>` (para teclado).
+- Filtros por estado en chips arriba de la tabla, con el conteo de cada uno; búsqueda a la derecha. El chip activo es ciruela con texto claro.
+
+### Avisos y confirmaciones
+
+- **Toast** abajo al centro (fondo ciruela, ícono de check) para confirmar acciones que tuvieron efectos automáticos. Debe decir qué pasó, no solo "Guardado": *"Cuota registrada. Se creó la deuda por $146.000 y se autorizó la compra al proveedor."*, *"Saldo en $0. Se cerró la deuda, el pedido pasó a Cerrado y el cliente salió de la lista de deudores."*
+- **Nota en línea** (fondo suave del tono) para explicar una regla en el momento: crédito ≥ $100.000 requiere cuota; contado no genera deuda; faltan unidades y se autoriza la compra.
+- Las acciones que no se pueden deshacer (enviar estados de cuenta por WhatsApp) piden confirmación con un `AlertDialog` que dice a cuántos clientes se envía.
+
+### Íconos
+
+`lucide-react` (ya viene con shadcn/ui), de contorno, 18–20 px, trazo 1,5 junto a texto normal y 2 junto a texto en negrita. Color `currentColor`. El ícono del ítem activo toma `--primary`.
+
+## 7. Dinero, fechas y textos
+
+- Dinero: `Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })` desde `src/lib/formato.ts`. Nunca decimales.
+- Fechas: corta "27 nov" en tablas; larga "Sábado 28 de noviembre" en encabezados; zona horaria `America/Bogota`.
+- Teléfonos: `300 555 0112` (grupos 3-3-4).
+- Interfaz en español con tildes, frases cortas y de tú. Se usa siempre **cliente(s)** (nunca "clienta"). Los roles se escriben **Dueña** y **Contador**.
+- Usa los términos del [glosario](CONTEXTO.md#8-glosario): cuota inicial, abono, saldo pendiente, estado de cuenta, lista de deudores, quincena. No inventes sinónimos.
+
+## 8. Gráficas y resúmenes
+
+Sigue la skill `dataviz` si la tienes; si no, estas reglas:
+
+- Antes de una gráfica, pregúntate si basta un número (tarjeta KPI con cifra en Lora y una línea de contexto).
+- **Una serie: un solo color** (`--chart-1`). Dos series (crédito / contado): `--chart-1` `#B4466A` y `--chart-2` `#2F7FC0`, validadas para daltonismo sobre `--card`. No agregues una tercera serie sin validar la paleta y actualizar esta sección.
+- Magnitud ordenada (cartera por días sin abonar): un solo tono de rosa de claro a oscuro (`#F3C6D3`, `#E58FAB`, `#C85A7E`, `#8E2F51`).
+- Barras delgadas con esquinas superiores de 4 px, 2 px de separación entre segmentos apilados, cuadrícula tenue, un solo eje Y. Leyenda siempre que haya dos o más series y *tooltip* al pasar el mouse con los valores en pesos.
+- Los textos de las gráficas usan los colores de texto, no el de la serie.
+
+## 9. Estados obligatorios de cada pantalla
+
+Ningún PR de interfaz se aprueba sin estos estados:
+
+| Estado | Qué se ve |
+| --- | --- |
+| Cargando | *Skeleton* con la forma del contenido (filas, tarjetas). Nada de pantallas en blanco ni spinners de página completa. |
+| Vacío | Mensaje que explica y ofrece la acción: "Aún no hay pedidos · Nuevo pedido"; "Nadie debe nada · Todas las deudas están cerradas" (con ícono de check verde). |
+| Sin resultados | "No hay pedidos con ese filtro" + botón para limpiar filtros. |
+| Error de la API | Mensaje en español con opción de reintentar. Los `422` se muestran en el campo; los `409` (cliente o proveedor duplicado) junto al campo de teléfono. |
+| Sin permiso | Si el rol solo consulta (ver tabla de permisos en [arquitectura.md](arquitectura.md#autenticación-y-permisos)), las acciones no se muestran; no se dejan botones que fallan. |
+| Éxito | Toast que dice qué pasó y qué se hizo automáticamente. |
+
+## 10. Accesibilidad
+
+- Elementos reales: `<button>`, `<a>`, `<input>` con `<label>`. Nunca `onClick` en un `div`.
+- Foco visible en todo control: anillo de 2 px `--ring` con 2 px de separación.
+- Áreas de toque de al menos 40 × 40 px en escritorio y 44 × 44 px en celular.
+- Contraste mínimo 4,5:1 para texto (incluidas etiquetas pequeñas grises).
+- El color nunca es la única señal: estados con texto, errores con mensaje, series con leyenda.
+- Paneles laterales y diálogos: `role="dialog"`, foco atrapado, cierre con Esc y con la X (shadcn ya lo hace).
+
+## 11. Movimiento
+
+Poco y útil:
+
+- Transiciones de 150 ms en hover y color; nunca `transition: all`.
+- Panel lateral: entra deslizando 32 px en 280 ms con `cubic-bezier(.2, 0, 0, 1)`. Toast: sube 12 px en 300 ms.
+- Sin animaciones de entrada al cargar la página ni en acciones repetitivas (escribir, cambiar de filtro).
+- Respeta `prefers-reduced-motion`.
+
+## 12. Marca
+
+- El logo del menú es la flor de loto de contorno rosa (`#B4466A`) con "Maga" en Lora y "MAKE UP" en Poppins espaciado. El archivo original está en Drive; la versión para la app va en `public/` como SVG cuando se haga SETUP.
+- La flor puede usarse como adorno grande y tenue (`#E7B3C4`) en el aviso de quincena. En ningún otro sitio.
+
+## 13. Lista de revisión antes de pedir review
+
+- [ ] Usé los tokens (sin hex sueltos en componentes) y Lora solo en títulos y cifras.
+- [ ] Una sola acción principal por vista; los botones deshabilitados dicen por qué.
+- [ ] Los estados del pedido salen del componente `EstadoPedido`.
+- [ ] Montos con `formato.ts`, a la derecha y con `tabular-nums`.
+- [ ] Los mensajes de error son los de la API o del escenario, en español.
+- [ ] Cargando, vacío, sin resultados, error y sin permiso están resueltos.
+- [ ] Probé la pantalla a 390 px de ancho y con teclado.
+- [ ] Capturas de escritorio y celular en el PR.

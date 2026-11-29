@@ -22,6 +22,7 @@ HU: <!-- HUxx - Nombre --> · Issue: closes #<!-- número -->
 
 - [ ] Leí `docs/CONTEXTO.md` y `docs/reglas-negocio.md` para esta HU
 - [ ] Las reglas de negocio están en `backend/reglas/` con sus pruebas
+- [ ] Si toqué pantallas: seguí `docs/diseno.md` (tokens, estados de pantalla, capturas en escritorio y celular)
 - [ ] Lint, tipos y pruebas pasan en local
 - [ ] Actualicé `docs/` si cambió una regla, un estado o el modelo de datos
 - [ ] No hay secretos ni datos reales de clientes
