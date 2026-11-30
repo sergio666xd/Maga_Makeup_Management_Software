@@ -94,11 +94,11 @@ Cada HU crea las tablas que necesita en su migración. Esta es la forma acordada
 | Tabla | Columnas principales | HU |
 | --- | --- | --- |
 | `users` | `id`, `document` (único, solo números, 5–12 dígitos), `name`, `role` (`admin` \| `duena` \| `contador`), `password_hash` (Argon2id), `must_change_password`, `is_active`, `failed_attempts`, `locked_until`, `created_at` | SETUP |
-| `clientes` | `id`, `nombre`, `telefono` (único, obligatorio), `centro_comercial`, `local`, `direccion`, `acepta_whatsapp`, `creado_en` | HU01, HU13 |
-| `productos` | `id`, `referencia` (única), `nombre`, `valor_venta`, `existencia` (≥ 0) | HU02, HU07 |
-| `proveedores` | `id`, `nombre`, `telefono` (único), `creado_en` | HU06 |
-| `proveedor_productos` | `proveedor_id`, `producto_id` | HU06 |
-| `pedidos` | `id`, `consecutivo` (serial), `cliente_id`, `modalidad_pago` (`contado` \| `credito`), `estado`, `estado_pago`, `total`, `cuota_inicial`, `requiere_compra`, `modalidad_entrega` (`domicilio` \| `bodega`), `direccion_entrega`, `fecha_entrega_acordada`, `costo_envio`, `mensajero_id`, `creado_en` | HU01–HU05, HU08, HU09 |
+| `clientes` | `id`, `nombre`, `telefono` (único, obligatorio, 10 dígitos que empiezan por 3), `direccion_trabajo` (obligatoria, incluye el centro comercial), `direccion_residencia` (obligatoria), `numero_local` (opcional), `acepta_whatsapp` (falso por defecto), `creado_en` | HU01, HU13 |
+| `productos` | `id`, `nombre`, `marca`, `peso` (texto opcional, "30 ml"), `precio_compra` (último precio de compra, > 0), `valor_venta` (> 0), `existencia` (≥ 0), `proveedor_id` (opcional, proveedor habitual), `imagen_ruta` (bucket privado `productos` de Supabase Storage), `creado_en`. Único por nombre + marca + peso sin importar mayúsculas | HU01, HU02, HU07 |
+| `proveedores` | `id`, `nombre`, `telefono` (único), `creado_en`. HU01 crea la tabla para el proveedor opcional del producto; HU06 agrega su registro | HU01, HU06 |
+| `proveedor_productos` | `proveedor_id`, `producto_id`. Pendiente: HU06 decide si hace falta además de `productos.proveedor_id` | HU06 |
+| `pedidos` | `id`, `consecutivo` (identity, desde 1), `cliente_id`, `modalidad_pago` (`contado` \| `credito`), `estado`, `estado_pago`, `total`, `cuota_inicial`, `requiere_compra`, `modalidad_entrega` (`domicilio` \| `bodega`), `direccion_entrega`, `fecha_entrega_acordada`, `costo_envio`, `mensajero_id`, `creado_en` | HU01–HU05, HU08, HU09 |
 | `detalle_pedido` | `pedido_id`, `producto_id`, `cantidad` (> 0), `valor_unitario` | HU01, HU03 |
 | `pagos` | `id`, `pedido_id`, `tipo` (`cuota_inicial` \| `contado`), `valor`, `fecha`, `medio`, `comprobante`, `registrado_por` | HU04, HU09 |
 | `compras` | `id`, `proveedor_id`, `pedido_id` (opcional), `fecha`, `estado` | HU05, HU07 |
@@ -115,6 +115,13 @@ Vistas derivadas (no se guardan a mano, así se cumple RN07):
 - `movimientos_estado_cuenta`: unión de deudas (cargos) y abonos por cliente, ordenada por fecha (HU11, HU15).
 
 `medio` admite: `efectivo`, `transferencia_bancolombia`, `transferencia_nequi`. Si es transferencia, `comprobante` es obligatorio (RN04).
+
+### Registro de pedidos (HU01)
+
+- Endpoints: `GET /api/clientes?telefono=`, `POST /api/clientes`, `GET /api/productos?q=`, `POST /api/productos`, `GET /api/productos/{id}/imagen`, `GET /api/proveedores`, `GET /api/pedidos`, `POST /api/pedidos`. Todos con `current_user`.
+- El total lo calcula el backend con `calcular_total` (`backend/reglas/pedido.py`) y el precio de venta queda congelado en `detalle_pedido.valor_unitario`. Un producto repetido en el pedido se suma en una sola línea.
+- Un pedido a crédito con total ≥ $100.000 responde `422` en `modalidad_pago` hasta que HU03 y HU04 conecten la cuota inicial; los demás quedan en `registrado` (contado con `estado_pago = pendiente_de_pago`).
+- La imagen del producto llega en base64 dentro del JSON (JPG, PNG o WebP de máximo 2 MB) para no agregar dependencias de formularios multipart. El backend la sube al bucket privado `productos` (necesita `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`); sin ellas, en local se guarda en `IMAGENES_DIR` y en Vercel responde `503`. El navegador la pide a `/api/productos/{id}/imagen`, que exige sesión.
 
 ## Estados del pedido
 
@@ -172,7 +179,9 @@ Decisión: [ADR 0003](decisiones/0003-login-propio.md). Lo técnico de esta part
 | --- | --- | --- |
 | `SESSION_SECRET` | Back | Firma los tokens de sesión. Al menos 32 caracteres aleatorios (`python -c "import secrets; print(secrets.token_urlsafe(48))"`). Distinto en local, Preview y Production; rotarlo cierra todas las sesiones |
 | `DATABASE_URL` | Back | Conexión a Postgres. En Vercel, la del *pooler* en **modo sesión** (`*.pooler.supabase.com:5432`, la "non pooling" de la integración de Vercel). No uses `db.<ref>.supabase.co`: solo tiene IPv6 y falla desde Vercel. Acepta `postgres://` tal cual; el backend abre una conexión por petición (`NullPool`) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Back | Solo si se usa Storage para los PDF |
+| `SUPABASE_URL` | Back | URL del proyecto, para Supabase Storage (imágenes de productos, HU01) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Back | Supabase Storage: imágenes de productos (HU01) y, si se usa, PDF |
+| `IMAGENES_DIR` | Back | Solo local: carpeta para las imágenes cuando no hay Supabase Storage (por defecto `.local/imagenes`) |
 | `WHATSAPP_*` | Back | Cloud API de Meta, ver [ADR 0002](decisiones/0002-whatsapp-cloud-api.md) |
 
 Entornos: **local** (Supabase con Docker), **preview** (un deploy de Vercel por PR) y **producción** (rama `main`). Preview y producción usan el proyecto de Supabase en la nube; la configuración de Vercel y Supabase la administra Sergio.
