@@ -56,4 +56,4 @@ No hay una skill específica para Maga Make Up. Sergio tiene `anthropic-skills:w
 
 ## Herramientas del repositorio que no son skills
 
-- **graphify**: grafo de conocimiento del repositorio para que Claude encuentre rápido cómo se conectan reglas, HU, tablas y código. Ver [CONTRIBUTING.md](../CONTRIBUTING.md#9-graphify-mapa-del-repositorio).
+- **graphify**: grafo de conocimiento del repositorio para que Claude encuentre rápido cómo se conectan reglas, HU, tablas y código. Ver [CONTRIBUTING.md](../CONTRIBUTING.md#9-graphify-mapa-del-repositorio-obligatorio).

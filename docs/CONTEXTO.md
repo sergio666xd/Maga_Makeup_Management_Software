@@ -94,6 +94,8 @@ El detalle de estados y transiciones está en [arquitectura.md](arquitectura.md#
 | Crédito, total < $100.000 | No | Sí, por el total | Cuando el pedido pasa a **Entregado** |
 | Crédito, total ≥ $100.000 | Sí, $10.000–$100.000 | Sí, por total − cuota | Cuando se registra el **pago completo de la cuota inicial**, aunque el pedido no se haya entregado |
 
+Si el cliente compró menos de 2 unidades y se le cargó el envío (RN03), el envío se suma al saldo de la deuda. Si total − cuota da $0, no se crea deuda. Detalle en [reglas-negocio.md](reglas-negocio.md#generación-de-la-deuda-hu10).
+
 ## 6. Reglas de negocio
 
 El detalle con fórmulas y constantes está en [reglas-negocio.md](reglas-negocio.md). Resumen:
@@ -102,7 +104,7 @@ El detalle con fórmulas y constantes está en [reglas-negocio.md](reglas-negoci
 | --- | --- |
 | RN01 | Pedidos a crédito **desde $100.000 (inclusive)** exigen cuota inicial; el resto se autoriza de inmediato. |
 | RN02 | Envío en devoluciones: lo paga el cliente si nadie recibió o si compró menos de 2 productos; la empresa si compró 2 o más. |
-| RN03 | En entregas normales a domicilio, el cliente paga el envío. |
+| RN03 | En entregas a domicilio, el envío se carga al pedido si el cliente compró menos de 2 unidades; con 2 o más lo asume la Dueña. |
 | RN04 | Medios de pago: efectivo o transferencia (Bancolombia o Nequi). Transferencia exige número de comprobante. |
 | RN05 | Abonos libres, sin cifra fija: saldo = saldo anterior − abono. |
 | RN06 | Cobro: difusión el día de la quincena, cobro presencial al día siguiente. |
@@ -161,7 +163,7 @@ Seguimiento del estado de cada HU: tablero **PRODUCT BACKLOG** en Notion (Defini
 
 ### Abiertos (confirmar con el Product Owner antes de implementar lo que afecten)
 
-1. **Envío y deuda**: ¿el costo de envío (RN03) se suma a la deuda del pedido a crédito o se cobra aparte? ¿Cuenta para el umbral de $100.000? Propuesta: no cuenta para el umbral y sí se suma a lo que el cliente debe.
+1. **Envío y deuda**: decidido por Sergio en HU10 (30 nov 2026). Con 2 o más unidades la Dueña asume el envío; con menos, se carga al pedido y, si es a crédito, a la deuda. No cuenta para el umbral de $100.000. Ver RN03.
 2. **Devoluciones (RN02)**: el modelo verbal las incluye, pero **ninguna de las 16 HU** las cubre (entrega fallida, producto rechazado, costo de envío, reingreso a inventario). Hay que decidir si entran como HU nueva o quedan fuera de este semestre.
 3. **Abono con varias deudas abiertas**: ¿el cliente abona a una deuda concreta o a su saldo total? Propuesta: el abono se registra contra una deuda y la interfaz sugiere la más antigua.
 4. **Notificaciones de pedido por WhatsApp**: se decidió usar la Cloud API de Meta para estados de cuenta **y** notificaciones de cambios de pedido ([ADR 0002](decisiones/0002-whatsapp-cloud-api.md)), pero las notificaciones no tienen HU. Falta decidir si entran como HU nueva en el sprint 3.
