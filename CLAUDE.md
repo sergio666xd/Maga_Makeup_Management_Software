@@ -32,6 +32,7 @@ pnpm lint && pnpm typecheck            # frontend
 uv run ruff check . && uv run ruff format --check . && uv run pytest   # backend
 pnpm supabase migration new <nombre>   # nueva migración
 pnpm supabase db reset                 # reaplica migraciones + seed en local
+pnpm db:migrate                        # aplica migraciones pendientes a DATABASE_URL (producción lo hace solo al desplegar)
 ```
 
 Antes de dar una tarea por terminada, corre el lint, el typecheck y las pruebas de la parte que tocaste.
