@@ -156,7 +156,7 @@ Decisión: [ADR 0003](decisiones/0003-login-propio.md). Lo técnico de esta part
 7. `POST /api/auth/password` (`{ "current_password", "new_password" }`) cambia la clave (mínimo 8 caracteres y distinta de la actual), quita la marca de clave temporal y entrega una cookie nueva. Errores `422` en `current_password` ("La clave actual no es correcta.") o `new_password`.
 8. Para crear otra cuenta o restablecer una clave: `uv run python -m backend.scripts.create_user --document <n> --name "<nombre>" --role admin|duena|contador` (pide la clave por consola; mínimo 8 caracteres). Cambiar la clave cierra sus sesiones y quita el bloqueo.
 
-**Permisos (decisión de Sergio, 2026-11-29):** los tres roles tienen acceso a los mismos módulos del negocio. Lo que cambia es el **enfoque del panel** de cada uno según sus funciones: qué ve primero en el inicio y qué accesos rápidos tiene. Por eso los endpoints del negocio usan `current_user`, no `require_role`.
+**Permisos (decisión de Sergio, 2026-11-29):** los tres roles tienen acceso a los mismos módulos del negocio. Lo que cambia es el **enfoque del panel** de cada uno según sus funciones: qué ve primero en el inicio y qué accesos rápidos tiene. Por eso los endpoints del negocio usan `current_user`, no `require_role`. Cómo se ve cada panel: [diseno.md](diseno.md#paneles-por-rol).
 
 | Rol | Enfoque del panel | Exclusivo del rol |
 | --- | --- | --- |

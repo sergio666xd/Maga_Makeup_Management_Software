@@ -66,3 +66,6 @@ pnpm build                        # build de producción del frontend
 
 - **Dueña**: registra clientes, pedidos y proveedores; gestiona cuota inicial, pagos de contado y despacho.
 - **Contador**: registra la llegada de productos, consulta deudas y estados de cuenta, registra abonos y envía los estados de cuenta.
+- **Administrador**: administra la conexión con la Cloud API de Meta, las plantillas y el estado del sistema.
+
+Los tres tienen el mismo acceso a pedidos, cartera e inventario; cambia el enfoque de su panel. Ver [docs/diseno.md](docs/diseno.md#paneles-por-rol).

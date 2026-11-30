@@ -43,5 +43,6 @@ Orden sugerido: SETUP primero (día 1). HU01 define `clientes`, `productos`, `pe
 ## Fuera del backlog actual
 
 - **Notificaciones de pedido por WhatsApp** (cuota inicial pendiente, listo para recoger, despachado, abono registrado, deuda saldada): decididas en el [ADR 0002](decisiones/0002-whatsapp-cloud-api.md), sin HU todavía.
+- **Panel de administración** (rol `admin`): configuración de la Cloud API, plantillas y estado del sistema. El rol y las cuentas ya existen (SETUP); el diseño está en [diseno.md](diseno.md#configuración-solo-administrador). Sin HU todavía.
 - **Preparación de Meta** (no es código, pero bloquea HU12): cuenta de Meta Business, número dedicado y plantillas enviadas a aprobación antes del 5 de diciembre.
 - **Devoluciones y entregas fallidas** (RN02): están en el modelo verbal pero no tienen HU. Ver temas abiertos en [CONTEXTO.md](CONTEXTO.md).

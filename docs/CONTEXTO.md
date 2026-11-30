@@ -63,7 +63,7 @@ Datos que maneja: clientes, proveedores, productos, mensajeros, pedidos, compras
 | Mensajero | No (es un dato) | Entrega pedidos y regresa devoluciones. |
 | Sistema | — | Verifica inventario, calcula totales, autoriza compras, genera y cierra deudas, actualiza la lista de deudores y el estado de cuenta. |
 
-**Decisión del equipo**: los roles "Gestor de Inventario", "Gestor de Finanzas", "Gestor de Cobranzas" y "Gestor de Estados de Cuenta" de la Entrega 1 **ya no se usan**. Sus tareas quedaron en el **Contador**. En código y documentos se usan solo **Dueña**, **Contador** y **Administrador**. Los tres tienen acceso a los mismos módulos del negocio; cambia el enfoque de su panel ([arquitectura](arquitectura.md#autenticación-y-permisos)).
+**Decisión del equipo**: los roles "Gestor de Inventario", "Gestor de Finanzas", "Gestor de Cobranzas" y "Gestor de Estados de Cuenta" de la Entrega 1 **ya no se usan**. Sus tareas quedaron en el **Contador**. En código y documentos se usan solo **Dueña**, **Contador** y **Administrador**. Los tres tienen acceso a los mismos módulos del negocio; cambia el enfoque de su panel ([arquitectura](arquitectura.md#autenticación-y-permisos), [diseño](diseno.md#paneles-por-rol)).
 
 ## 5. Ciclo de vida de un pedido
 
