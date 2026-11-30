@@ -26,7 +26,9 @@ HU: <!-- HUxx - Nombre --> · Issue: closes #<!-- número -->
 - [ ] Revisé graphify, `docs/diseno.md`, los paneles existentes y los PR abiertos para no duplicar código
 - [ ] Las reglas de negocio están en `backend/reglas/` con sus pruebas
 - [ ] Si toqué pantallas: seguí `docs/diseno.md` (tokens, estados de pantalla, capturas en escritorio y celular)
+- [ ] Si toqué pantallas: en celular (320, 360 y 390 px) todo cabe sin deslizar hacia los lados y no se esconde información
 - [ ] Lint, tipos y pruebas pasan en local
+- [ ] Corrí `graphify update .` y subí `graphify-out/` con el código (obligatorio si cambió código)
 - [ ] Actualicé `docs/` si cambió una regla, un estado o el modelo de datos
 - [ ] No hay secretos ni datos reales de clientes
 

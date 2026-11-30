@@ -182,6 +182,37 @@ export type PedidoEnLista = {
   creado_en: string;
 };
 
+// --- HU10 · Cartera -------------------------------------------------------------------
+
+export type EstadoDeuda = "abierta" | "cerrada";
+
+/** Una deuda en la tabla de Cartera. */
+export type DeudaEnLista = {
+  id: string;
+  cliente: ClienteResumen;
+  pedido_id: string;
+  pedido_consecutivo: number;
+  pedido_estado: EstadoPedido;
+  creada_en: string;
+  valor_total: number;
+  saldo: number;
+  estado: EstadoDeuda;
+};
+
+/** Una deuda con su pedido y productos: saldo = valor_total + costo_envio − cuota_inicial. */
+export type Deuda = Omit<DeudaEnLista, "cliente"> & {
+  cuota_inicial: number;
+  costo_envio: number;
+  productos: Pedido["lineas"];
+};
+
+/** Deudas de un cliente (la más antigua primero) y su saldo total. Lo usa HU11. */
+export type DeudasCliente = {
+  cliente: ClienteResumen;
+  saldo_total: number;
+  deudas: Deuda[];
+};
+
 function postJson<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, {
     method: "POST",
@@ -219,4 +250,9 @@ export const api = {
   proveedores: (init?: RequestInit) => request<Proveedor[]>("/proveedores", init),
   pedidos: (init?: RequestInit) => request<PedidoEnLista[]>("/pedidos", init),
   registrarPedido: (datos: PedidoNuevo) => postJson<Pedido>("/pedidos", datos),
+
+  deudas: (estado?: EstadoDeuda, init?: RequestInit) =>
+    request<DeudaEnLista[]>(estado ? `/deudas?estado=${estado}` : "/deudas", init),
+  deudasCliente: (clienteId: string, init?: RequestInit) =>
+    request<DeudasCliente>(`/clientes/${encodeURIComponent(clienteId)}/deudas`, init),
 };

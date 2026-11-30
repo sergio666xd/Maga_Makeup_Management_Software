@@ -17,7 +17,7 @@ Sigue estos pasos en orden. **No escribas código hasta completar el paso 5.**
 1. **Identifica la HU** (rama `feat/HUxx-...`, issue de GitHub o lo que diga la persona). El backlog vive en Notion: base **PRODUCT BACKLOG** de la página "Proyecto Maga Make Up", espacio "Maga Make Up TEAM" (enlaces por HU en [docs/backlog.md](docs/backlog.md)). Lee sus escenarios en el issue o en Notion, y sus dependencias.
 2. **Confirma que la HU está "En desarrollo" en Notion** antes de empezar las preguntas. Si sigue en otro estado, pídele a la persona que la marque (o márcala tú si tienes acceso a Notion y la persona es la Responsable).
 3. **Revisa lo que ya existe** para no escribir código innecesario o repetido:
-   - El grafo de graphify (`graphify query "..."`, `graphify explain "..."`) si existe `graphify-out/graph.json`.
+   - **El grafo de graphify, obligatorio** (`graphify query "..."`, `graphify explain "..."`, `graphify path "A" "B"`). `graphify-out/` está versionado en el repo. Si `graphify` no está instalado, instálalo antes de seguir (`uv tool install graphifyy && graphify hook install`) y corre `graphify update .`.
    - [docs/reglas-negocio.md](docs/reglas-negocio.md), [docs/arquitectura.md](docs/arquitectura.md) y, si la HU toca pantallas, [docs/diseno.md](docs/diseno.md).
    - Los paneles y pantallas existentes (`src/app/(panel)/`), los componentes (`src/components/`), las reglas (`backend/reglas/`), los servicios y los endpoints que la HU vaya a usar o a parecerse.
    - Los **PR abiertos** del repo: si otro PR ya crea la tabla, el componente o el endpoint que necesitas, reutilízalo o coordina con su autor en vez de duplicarlo.
@@ -43,7 +43,7 @@ pnpm supabase db reset                 # reaplica migraciones + seed en local
 pnpm db:migrate                        # aplica migraciones pendientes a DATABASE_URL (producción lo hace solo al desplegar)
 ```
 
-Antes de dar una tarea por terminada, corre el lint, el typecheck y las pruebas de la parte que tocaste.
+Antes de dar una tarea por terminada, corre el lint, el typecheck y las pruebas de la parte que tocaste, y después **`graphify update .`** para que el grafo quede al día con tu cambio.
 
 ## Dónde va cada cosa
 
@@ -51,12 +51,13 @@ Antes de dar una tarea por terminada, corre el lint, el typecheck y las pruebas 
 - **Endpoints**: `backend/routers/<modulo>.py`, delgados. Validan con esquemas Pydantic de `backend/schemas/` y llaman a `backend/servicios/`.
 - **Servicios**: `backend/servicios/<modulo>.py`. Combinan reglas y base de datos dentro de **una transacción** cuando una acción cambia varias tablas (por ejemplo: pagar la cuota inicial → cambiar estado → crear deuda → actualizar lista de deudores).
 - **Frontend**: páginas en `src/app/(panel)/<modulo>/`, componentes en `src/components/`, cliente de la API en `src/lib/api.ts`. El frontend no usa supabase-js ni maneja tokens: todo pasa por la API y la cookie de sesión viaja sola. Colores, tipografía, componentes y estados de pantalla siguen [docs/diseno.md](docs/diseno.md): nada de colores hex sueltos ni nombres de estado escritos a mano.
+- **Celular sin desplazamiento lateral (obligatorio)**: en pantallas de menos de 820 px todo cabe en el ancho y no hay que deslizar hacia los lados para ver ninguna información. Nada de `overflow-x-auto`, `min-w-[...]` ni anchos fijos; las tablas pasan a lista de tarjetas con todos sus datos (`hidden md:block` / `md:hidden`). Verifica en 320, 360 y 390 px antes de terminar. Detalle en [docs/diseno.md](docs/diseno.md#5-estructura-de-las-pantallas).
 
 ## Skills y herramientas
 
 - [docs/skills.md](docs/skills.md) lista las skills útiles y cuándo usarlas (diseño de interfaz, FastAPI, pruebas, revisión, seguridad, PDF). **No todos los integrantes las tienen instaladas**: si una no está disponible, sigue el enfoque que describe ese documento con las reglas de este repo. Ninguna skill reemplaza CLAUDE.md ni `docs/`; si chocan, mandan las reglas del repo.
 - Usa `security-review` antes de pedir review de cambios en login, roles, el webhook de WhatsApp o datos de clientes.
-- Si existe `graphify-out/graph.json`, consulta el grafo (`graphify query "..."`, `graphify explain "..."`) antes de buscar archivo por archivo. Ver [CONTRIBUTING.md](CONTRIBUTING.md#9-graphify-mapa-del-repositorio).
+- **graphify es obligatorio.** Consulta el grafo (`graphify query "..."`, `graphify explain "..."`) antes de buscar archivo por archivo, y al terminar **cada** modificación de código corre `graphify update .` y sube `graphify-out/` en el mismo commit. Un PR que cambia código sin actualizar `graphify-out/` está incompleto. Ver [CONTRIBUTING.md](CONTRIBUTING.md#9-graphify-mapa-del-repositorio-obligatorio).
 
 ## WhatsApp
 
@@ -83,6 +84,7 @@ Se usa la **Cloud API de Meta** para estados de cuenta y notificaciones de pedid
 ## Al terminar
 
 - Commits con [Conventional Commits](https://www.conventionalcommits.org/es/): `feat(HU01): ...`.
+- Antes de cada commit con cambios de código: `graphify update .` y `git add graphify-out/`. El grafo viaja en el mismo commit que el código.
 - Si aclaraste una regla, un estado o una decisión, actualiza `docs/` en el mismo PR para que el Claude de los demás lo sepa.
 - Llena la plantilla del PR indicando qué escenarios quedaron cubiertos y cómo se probó cada uno.
 
@@ -94,5 +96,5 @@ Rules:
 - When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- After modifying code, you MUST run `graphify update .` (AST-only, no API cost) and commit `graphify-out/` in the same commit as the code. graphify is mandatory in this repo: if the `graphify` command is missing, install it first with `uv tool install graphifyy && graphify hook install`.
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

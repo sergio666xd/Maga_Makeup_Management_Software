@@ -22,7 +22,7 @@ HU01 agregó dos escenarios al registro de productos (pendientes de confirmar co
 
 Orden sugerido: SETUP primero (día 1). HU01 define `clientes`, `productos`, `pedidos` y `detalle_pedido`; HU02 y HU03 pueden avanzar en paralelo con las funciones de `backend/reglas/` mientras HU01 termina la migración. HU10 y HU11 empiezan con las reglas y vistas, y se conectan cuando HU01 esté en `main`.
 
-> HU10 necesita los estados *Entregado* y *Cuota Inicial Abonada*, que llegan en el sprint 2 (HU04, HU08). En el sprint 1 se implementan el servicio `generar_deuda` y sus pruebas, y un disparador temporal para probarlo; en el sprint 2 se conecta a esas transiciones.
+> HU10 necesita los estados *Entregado* y *Cuota Inicial Abonada*, que llegan en el sprint 2 (HU04, HU08). En el sprint 1 se implementó el servicio con el punto único `al_cambiar_estado` y sus pruebas, sin disparador temporal (decisión de Sergio). En el sprint 2, HU04 y HU08 deben cambiar el estado del pedido llamando a ese punto ([arquitectura](arquitectura.md#cartera-generación-de-la-deuda-hu10)).
 
 ## Sprint 2 · 3 – 9 dic 2026
 

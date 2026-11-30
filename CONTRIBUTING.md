@@ -93,7 +93,7 @@ Cada integrante usa su propio Claude, que lee [CLAUDE.md](CLAUDE.md) al abrir el
 - Pídele que lea la HU (issue o Notion), [docs/CONTEXTO.md](docs/CONTEXTO.md) y [docs/reglas-negocio.md](docs/reglas-negocio.md) antes de escribir código.
 - **Primero las preguntas.** Con la HU ya en *En desarrollo*, Claude debe hacer todas las preguntas necesarias para que no queden vacíos en la aplicación (casos límite, mensajes, estados de pantalla, permisos). Respóndelas o llévalas al grupo o al PO.
 - **Luego el plan, y autorización expresa.** Cuando el plan esté completo, Claude te pide permiso explícito para ejecutarlo. No escribe código hasta que digas que sí.
-- Claude revisa antes graphify, [docs/diseno.md](docs/diseno.md), los paneles existentes y los PR abiertos, para no escribir código repetido.
+- Claude revisa antes graphify (obligatorio), [docs/diseno.md](docs/diseno.md), los paneles existentes y los PR abiertos, para no escribir código repetido.
 - Revisa tú el diff antes de hacer commit. Tú eres responsable del código, no Claude.
 - Si Claude descubre algo que el equipo debe saber (una decisión, una regla aclarada), que lo agregue a `docs/` en el mismo PR.
 - Las skills útiles están en [docs/skills.md](docs/skills.md). No todos las tienen; no son obligatorias.
@@ -102,35 +102,44 @@ Cada integrante usa su propio Claude, que lee [CLAUDE.md](CLAUDE.md) al abrir el
 
 Las decisiones que afectan a todo el equipo (librerías nuevas, cambios de estructura, integraciones) se registran como ADR en `docs/decisiones/NNNN-titulo.md` con la [plantilla](docs/decisiones/0000-plantilla.md) y se aprueban en un PR como cualquier otro cambio.
 
-## 9. graphify: mapa del repositorio
+## 9. graphify: mapa del repositorio (obligatorio)
 
 [graphify](https://github.com/Graphify-Labs/graphify) construye un grafo de conocimiento del repositorio (código, docs y cómo se conectan) para que Claude responda preguntas como "¿qué toca la regla RN01?" o "¿qué depende de la tabla `deudas`?" sin leer archivo por archivo.
 
-El repo ya trae la skill y los hooks en `.claude/` (instalados con `graphify install --project`). Cada integrante hace esto **una vez**:
+**Su uso es obligatorio** (decisión de Sergio, 30 nov 2026): todos lo instalan, Claude lo consulta antes de escribir código y **cada modificación de código termina actualizando el grafo**. `graphify-out/` se sube al repo, así el grafo de `main` siempre corresponde al código de `main`.
+
+### Instalación (una vez por equipo)
+
+El repo ya trae la skill y los hooks de Claude en `.claude/` (instalados con `graphify install --project`). Cada integrante corre:
 
 ```bash
 uv tool install graphifyy      # el paquete se llama graphifyy, con doble y
-graphify hook install          # reconstruye el grafo del código en cada commit y checkout
+graphify hook install          # hooks de git (post-commit, post-checkout, post-merge, post-rewrite) y merge driver de graph.json
 ```
 
-Luego, en Claude Code dentro del repo:
+Si tu Claude no encuentra el comando `graphify`, debe instalarlo antes de seguir.
 
-```
-/graphify .                    # primera vez: grafo completo (código + docs)
-/graphify . --update           # después de cambios en docs/ (el hook solo cubre código)
+### Al terminar cada modificación de código
+
+```bash
+graphify update .              # reconstruye el grafo del código (sin IA, gratis, determinista)
+git add graphify-out/          # el grafo va en el mismo commit que el código
 ```
 
-Y para consultar, tú o Claude:
+- Un PR que cambia código sin actualizar `graphify-out/` está incompleto.
+- El hook `post-commit` vuelve a construir el grafo después del commit. Si corriste `graphify update .` antes, el resultado es idéntico y no deja cambios; si no, te deja `graphify-out/` modificado: súbelo en un commit `chore: actualizar grafo de graphify`.
+- Después de `git pull` o de cambiar de rama, el hook lo reconstruye solo. Si ves `graphify-out/` modificado, súbelo con tu siguiente commit.
+- Si cambiaron documentos de `docs/` y quieres el grafo semántico de su contenido, en Claude Code corre `/graphify . --update` (gasta tokens de tu plan; no es obligatorio en cada cambio).
+- Conflictos en `graphify-out/graph.json`: el merge driver que registra `graphify hook install` los une solo. Si no lo tienes, resuelve con `graphify update .` y súbelo.
+
+### Consultar
 
 ```bash
 graphify query "cuándo se genera la deuda"
 graphify explain "RN01"
-graphify path "HU04" "deudas"
+graphify path "al_cambiar_estado" "Deuda"
 ```
 
-Notas:
+### Qué se sube y qué no
 
-- La carpeta `graphify-out/` **no se sube al repo** (está en `.gitignore`): cada quien tiene su grafo local, así no hay conflictos entre ramas.
-- El grafo del código se construye sin modelo de IA y es gratis. El de `docs/` lo hace tu Claude con `/graphify`, y gasta tokens de tu plan; hazlo cuando cambien los documentos, no en cada sesión.
-- Después de `git pull`, corre `graphify update .` (el hook no cubre los pull).
-- Si no instalas graphify, los hooks de `.claude/settings.json` no hacen nada y todo funciona igual.
+Se suben `graphify-out/graph.json`, `graphify-out/GRAPH_REPORT.md` y `graphify-out/graph.html` (vista interactiva: ábrela en el navegador). No se suben la caché ni el estado local (`graphify-out/cache/`, `graphify-out/manifest.json`, `graphify-out/.graphify_*`), que guardan fechas de tu máquina; ya están en `.gitignore`.

@@ -56,8 +56,8 @@ Por eso **todas** las rutas de FastAPI empiezan con `/api` y Next.js no define r
 │   │   ├── constantes.py
 │   │   ├── pedido.py         # total, cuota inicial (RN01)
 │   │   ├── inventario.py     # disponibilidad y faltantes
-│   │   ├── envio.py          # RN02, RN03
-│   │   └── cartera.py        # deuda, abonos, cierre (RN05, RN07, RN08)
+│   │   ├── envio.py          # RN02, RN03 (quién paga el envío)
+│   │   └── cartera.py        # generar deuda (HU10); abonos y cierre (RN05, RN07, RN08)
 │   ├── servicios/            # Casos de uso: reglas + base de datos en una transacción
 │   ├── whatsapp/             # Cloud API de Meta: cliente, plantillas, webhook (ADR 0002)
 │   ├── routers/              # Endpoints por módulo
@@ -106,7 +106,7 @@ Cada HU crea las tablas que necesita en su migración. Esta es la forma acordada
 | `compras` | `id`, `proveedor_id`, `pedido_id` (opcional), `fecha`, `estado` | HU05, HU07 |
 | `detalle_compra` | `compra_id`, `producto_id`, `cantidad_comprada`, `cantidad_recibida`, `calidad` (`aprobada` \| `rechazada`), `observaciones`, `precio_compra` | HU07 |
 | `mensajeros` | `id`, `nombre`, `telefono` | HU08 |
-| `deudas` | `id`, `pedido_id` (único), `cliente_id`, `valor_total`, `saldo`, `estado` (`abierta` \| `cerrada`), `creada_en`, `cerrada_en` | HU10, HU16 |
+| `deudas` | `id`, `pedido_id` (único), `cliente_id`, `valor_total` (total del pedido), `cuota_inicial` (0 si no hubo), `costo_envio` (envío cargado al cliente, RN03), `saldo` (nace en `valor_total + costo_envio − cuota_inicial`), `estado` (`abierta` \| `cerrada`), `creada_en`, `cerrada_en` | HU10, HU16 |
 | `abonos` | `id`, `deuda_id`, `valor` (> 0), `fecha`, `medio`, `comprobante`, `registrado_por` | HU14 |
 | `envios_estado_cuenta` | `id`, `cliente_id`, `fecha`, `saldo_enviado`, `whatsapp_message_id`, `estado_entrega` (`sent` \| `delivered` \| `read` \| `failed`) | HU12 |
 | `notificaciones` | `id`, `cliente_id`, `pedido_id`, `plantilla`, `whatsapp_message_id`, `estado_entrega`, `creado_en` | ADR 0002 |
@@ -124,6 +124,13 @@ Vistas derivadas (no se guardan a mano, así se cumple RN07):
 - El total lo calcula el backend con `calcular_total` (`backend/reglas/pedido.py`) y el precio de venta queda congelado en `detalle_pedido.valor_unitario`. Un producto repetido en el pedido se suma en una sola línea.
 - Un pedido a crédito con total ≥ $100.000 responde `422` en `modalidad_pago` hasta que HU03 y HU04 conecten la cuota inicial; los demás quedan en `registrado` (contado con `estado_pago = pendiente_de_pago`).
 - La imagen del producto llega en base64 dentro del JSON (JPG, PNG o WebP de máximo 2 MB) para no agregar dependencias de formularios multipart. El backend la sube al bucket privado `productos` (necesita `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`); sin ellas, en local se guarda en `IMAGENES_DIR` y en Vercel responde `503`. El navegador la pide a `/api/productos/{id}/imagen`, que exige sesión.
+
+### Cartera: generación de la deuda (HU10)
+
+- La deuda **no se crea desde un endpoint**. La genera `al_cambiar_estado(session, pedido, estado_nuevo)` de `backend/servicios/cartera.py`, que cambia el estado del pedido y, si corresponde según `backend/reglas/cartera.py`, crea la deuda. No hace commit: **HU04** (al registrar la cuota completa, `cuota_inicial_abonada`) y **HU08** (al registrar la entrega, `entregado`) deben llamarla dentro de su transacción en vez de asignar `pedido.estado` a mano.
+- **HU08**: cuando fije `pedidos.costo_envio` de un pedido a crédito desde $100.000 (su deuda ya existe), debe llamar a `cargar_envio_a_deuda(session, pedido)` para sumar el envío que le toca al cliente.
+- Endpoints (con `current_user`): `GET /api/deudas?estado=abierta|cerrada` (tabla de Cartera) y `GET /api/clientes/{id}/deudas` (deudas del cliente, la más antigua primero, con productos, saldo de cada una y `saldo_total` de las abiertas; lo usa **HU11**). Cliente inexistente: `404` "El cliente no existe.".
+- Pantalla: `/cartera` con las deudas abiertas.
 
 ## Estados del pedido
 

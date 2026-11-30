@@ -11,7 +11,7 @@ Todas las reglas se implementan **una sola vez, en el backend**, como funciones 
 UMBRAL_CUOTA_INICIAL = 100_000   # RN01, inclusive (>=)
 CUOTA_INICIAL_MIN = 10_000       # RN01, inclusive
 CUOTA_INICIAL_MAX = 100_000      # RN01, inclusive
-MIN_PRODUCTOS_ENVIO_EMPRESA = 2  # RN02
+MIN_PRODUCTOS_ENVIO_EMPRESA = 2  # RN02 y RN03 (unidades)
 MEDIOS_PAGO = ("efectivo", "transferencia_bancolombia", "transferencia_nequi")  # RN04
 ```
 
@@ -50,7 +50,43 @@ Cuando el producto regresa a la bodega:
 
 ## RN03 · Costo de envío regular
 
-En entregas a domicilio, el cliente paga el envío y su costo se suma al pedido al verificar el despacho (HU08). Recoger en bodega no tiene costo de envío.
+Decisión de Sergio (30 nov 2026), reemplaza a "el cliente siempre paga el envío":
+
+| Situación (entrega a domicilio) | Quién paga el envío |
+| --- | --- |
+| El cliente compró **2 o más** unidades | La Dueña (empresa) lo asume |
+| El cliente compró **menos de 2** unidades | Se carga al pedido del cliente |
+
+- Se cuentan **unidades**: 2 labiales iguales cuentan como 2 (`MIN_PRODUCTOS_ENVIO_EMPRESA`).
+- El costo se fija al verificar el despacho (HU08, `pedidos.costo_envio`). Recoger en bodega no tiene costo de envío.
+- El envío **no cuenta** para el umbral de $100.000 de RN01.
+- En un pedido a crédito, el envío cargado al cliente se suma a la deuda (columna `deudas.costo_envio`, HU10).
+
+```python
+# backend/reglas/envio.py
+def envio_a_cargo_del_cliente(unidades: int) -> bool:
+    return unidades < MIN_PRODUCTOS_ENVIO_EMPRESA
+```
+
+## Generación de la deuda (HU10)
+
+| Pedido | ¿Deuda? | Momento | Saldo inicial |
+| --- | --- | --- | --- |
+| Contado, cualquier valor | Nunca | — | — |
+| Crédito, total < $100.000 | Sí | Pasa a `entregado` | total + envío cargado |
+| Crédito, total ≥ $100.000 | Sí | Pasa a `cuota_inicial_abonada` | total + envío cargado − cuota |
+
+- Una sola deuda por pedido (`deudas.pedido_id` único). Si se intenta generar otra, se devuelve la existente sin error.
+- Si el saldo inicial da $0 (pedido de $100.000 con cuota de $100.000), **no se crea deuda**.
+- La deuda guarda `valor_total` (total del pedido), `cuota_inicial`, `costo_envio` y `saldo`. Los productos se leen del pedido (`detalle_pedido`).
+- El saldo del cliente **no se guarda**: es la suma de los saldos de sus deudas abiertas (RN07).
+
+```python
+# backend/reglas/cartera.py
+def genera_deuda(modalidad_pago: str, total: int, estado_nuevo: str) -> bool: ...
+def saldo_inicial(total: int, cuota_inicial: int = 0, envio_cargado: int = 0) -> int: ...
+def saldo_cliente(saldos_abiertos) -> int: ...
+```
 
 ## RN04 · Medios de pago
 
