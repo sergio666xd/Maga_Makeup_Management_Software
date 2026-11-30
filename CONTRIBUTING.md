@@ -67,6 +67,7 @@ Commits pequeños y que pasen las pruebas. No subas `.env.local`, llaves ni dato
 
 - Todo cambio de esquema es una migración en `supabase/migrations/` creada con `pnpm supabase migration new <nombre>`. **Nunca** cambies tablas desde el panel de Supabase de producción.
 - Las migraciones fusionadas no se editan: si algo está mal, se crea una migración nueva.
+- Al fusionar en `main`, el despliegue de producción aplica solo las migraciones nuevas (`scripts/migrate.mjs`). Prueba la tuya con `pnpm supabase db reset` antes del PR: si falla en producción, el despliegue no sale.
 - Los datos de prueba van en `supabase/seed.sql` y son ficticios (nada de teléfonos reales).
 - Toda tabla nueva tiene Row Level Security activado en la misma migración.
 - El modelo acordado está en [docs/arquitectura.md](docs/arquitectura.md#modelo-de-datos-propuesta-inicial). Si necesitas otra columna o tabla, actualízalo en el mismo PR.

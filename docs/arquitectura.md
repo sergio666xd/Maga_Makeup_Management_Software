@@ -91,6 +91,8 @@ Por eso **todas** las rutas de FastAPI empiezan con `/api` y Next.js no define r
 
 Cada HU crea las tablas que necesita en su migración. Esta es la forma acordada para que no choquen. Dinero en `bigint` (pesos), fechas en `timestamptz`.
 
+**Las migraciones se aplican solas en cada despliegue de producción.** `pnpm build` corre primero `scripts/migrate.mjs`, que aplica a `DATABASE_URL` las migraciones de `supabase/migrations/` que falten, cada una en su transacción, y las registra en `supabase_migrations.schema_migrations` (la misma tabla de la CLI de Supabase). Si una falla, el build falla y el despliegue no sale. Los builds de preview y los locales no migran, para que un PR sin fusionar no cambie la base de producción. A mano: `pnpm db:migrate` (usa la `DATABASE_URL` de `.env.local`).
+
 | Tabla | Columnas principales | HU |
 | --- | --- | --- |
 | `users` | `id`, `document` (único, solo números, 5–12 dígitos), `name`, `role` (`admin` \| `duena` \| `contador`), `password_hash` (Argon2id), `must_change_password`, `is_active`, `failed_attempts`, `locked_until`, `created_at` | SETUP |
