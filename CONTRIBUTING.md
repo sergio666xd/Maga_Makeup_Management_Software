@@ -6,9 +6,11 @@ Antes de tu primera HU, lee [docs/CONTEXTO.md](docs/CONTEXTO.md).
 
 ## 1. Tomar una historia de usuario
 
-1. En Notion (PRODUCT BACKLOG), ponte como **Responsable** de la HU y cámbiala a **En desarrollo**.
+1. En Notion (base **PRODUCT BACKLOG** de "Proyecto Maga Make Up", espacio "Maga Make Up TEAM"), ponte como **Responsable** de la HU y cámbiala a **En desarrollo**. Hazlo **antes** de empezar la fase de preguntas con tu Claude, para que el equipo sepa que alguien ya la tomó.
 2. Crea un issue en GitHub con la plantilla *Historia de usuario* (o reutiliza el existente) y asígnatelo. Copia ahí los escenarios de aceptación, para que tu Claude los tenga a mano.
 3. Revisa en [docs/backlog.md](docs/backlog.md) de qué otras HU depende la tuya y coordina en el grupo antes de empezar.
+
+4. Antes de escribir código, revisa lo que ya existe: el grafo de graphify, [docs/diseno.md](docs/diseno.md), los paneles y componentes existentes, las reglas y endpoints que vas a usar, y los **PR abiertos** (puede que otro ya esté creando la tabla, el componente o el endpoint que necesitas). Reutiliza en vez de repetir.
 
 Una persona por HU. Si dos HU tocan la misma tabla, quien llegue primero crea la migración y el otro la reutiliza.
 
@@ -53,7 +55,7 @@ Commits pequeños y que pasen las pruebas. No subas `.env.local`, llaves ni dato
    - Cada escenario de aceptación cubierto por una prueba o verificado en el preview de Vercel.
    - Si cambiaste una regla, un estado o el modelo de datos, actualizaste `docs/`.
 4. Fusiona con **Squash and merge**. El título del PR queda como commit en `main`, así que úsalo con el formato de commits.
-5. Al fusionar, pasa la HU a **Implementada** en Notion y cierra el issue.
+5. Al fusionar y verificar en producción, pasa **tú, a mano,** la HU a **Implementada** en Notion y cierra el issue. Ni Claude ni ninguna automatización marca una HU como implementada.
 
 ### Revisar el PR de otra persona
 
@@ -89,7 +91,9 @@ uv run pytest -k hu03         # solo una HU
 Cada integrante usa su propio Claude, que lee [CLAUDE.md](CLAUDE.md) al abrir el repo. Para que todos los Claude trabajen igual:
 
 - Pídele que lea la HU (issue o Notion), [docs/CONTEXTO.md](docs/CONTEXTO.md) y [docs/reglas-negocio.md](docs/reglas-negocio.md) antes de escribir código.
-- Pídele un plan corto y revísalo antes de que empiece.
+- **Primero las preguntas.** Con la HU ya en *En desarrollo*, Claude debe hacer todas las preguntas necesarias para que no queden vacíos en la aplicación (casos límite, mensajes, estados de pantalla, permisos). Respóndelas o llévalas al grupo o al PO.
+- **Luego el plan, y autorización expresa.** Cuando el plan esté completo, Claude te pide permiso explícito para ejecutarlo. No escribe código hasta que digas que sí.
+- Claude revisa antes graphify, [docs/diseno.md](docs/diseno.md), los paneles existentes y los PR abiertos, para no escribir código repetido.
 - Revisa tú el diff antes de hacer commit. Tú eres responsable del código, no Claude.
 - Si Claude descubre algo que el equipo debe saber (una decisión, una regla aclarada), que lo agregue a `docs/` en el mismo PR.
 - Las skills útiles están en [docs/skills.md](docs/skills.md). No todos las tienen; no son obligatorias.
