@@ -1,0 +1,32 @@
+[project]
+name = "maga-makeup-api"
+version = "0.1.0"
+description = "API de Maga Make Up: pedidos, inventario y cartera (FastAPI)."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.120",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "pytest>=8.4",
+    "ruff>=0.14",
+    "uvicorn>=0.38",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["node_modules", ".next", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

@@ -1,0 +1,110 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Tokens de color de Maga Make Up (docs/diseno.md, sección 2).
+ * Ninguna pantalla escribe colores hex sueltos: usa las clases que salen de aquí
+ * (bg-primary, text-muted-foreground, border-border, etc.).
+ * Por ahora no hay modo oscuro.
+ */
+:root {
+  --radius: 0.625rem; /* 10px: botones y campos */
+  --background: #f4ece7;
+  --foreground: #3b1d2a;
+  --card: #fffdfb;
+  --card-foreground: #3b1d2a;
+  --popover: #fffdfb;
+  --popover-foreground: #3b1d2a;
+  --primary: #a63d62;
+  --primary-hover: #8e2f51;
+  --primary-foreground: #ffffff;
+  --secondary: #3b1d2a;
+  --secondary-foreground: #fff7f3;
+  --muted: #efe5e0;
+  --muted-foreground: #6e5360;
+  --accent: #f7dce4;
+  --accent-foreground: #3b1d2a;
+  --destructive: #b3261e;
+  --border: #e1d0c8;
+  --border-soft: #f1e6e1;
+  --input: #dccac2;
+  --ring: #a63d62;
+  --chart-1: #b4466a; /* crédito */
+  --chart-2: #2f7fc0; /* contado */
+
+  /* Tonos de estado (docs/diseno.md, "Colores de estado"). Solo para badges con texto. */
+  --estado-exito: #dff0e5;
+  --estado-exito-foreground: #22603c;
+  --estado-error: #fbe0dd;
+  --estado-error-foreground: #a0231b;
+  --estado-neutro: #efe6e2;
+  --estado-neutro-foreground: #5e4752;
+
+  /* Sombra suave en capas de las tarjetas (sección 4). */
+  --shadow-card: 0 0 0 1px rgb(59 29 42 / 0.06), 0 6px 16px -6px rgb(59 29 42 / 0.08);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-soft: var(--border-soft);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-estado-exito: var(--estado-exito);
+  --color-estado-exito-foreground: var(--estado-exito-foreground);
+  --color-estado-error: var(--estado-error);
+  --color-estado-error-foreground: var(--estado-error-foreground);
+  --color-estado-neutro: var(--estado-neutro);
+  --color-estado-neutro-foreground: var(--estado-neutro-foreground);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px); /* 16px: tarjetas */
+  --radius-2xl: calc(var(--radius) + 10px); /* 20px: aviso destacado */
+
+  --shadow-card: var(--shadow-card);
+
+  /* Poppins para la interfaz, Lora solo para títulos y cifras (sección 3). */
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-lora), ui-serif, Georgia, serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
