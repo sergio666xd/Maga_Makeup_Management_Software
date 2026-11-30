@@ -12,7 +12,7 @@ Lo desarrolla el **Equipo 2.6** (Ingeniería de Software, UNAL Medellín) en tre
 | --- | --- |
 | Frontend | [Next.js](https://nextjs.org/) (App Router) con TypeScript, Tailwind CSS y [shadcn/ui](https://ui.shadcn.com/) |
 | Backend (API) | [FastAPI](https://fastapi.tiangolo.com/) con Python 3.12, Pydantic y SQLAlchemy |
-| Base de datos y login | [Supabase](https://supabase.com/): Postgres, Auth y Row Level Security |
+| Base de datos | [Supabase](https://supabase.com/): Postgres y Row Level Security. El inicio de sesión lo maneja FastAPI ([ADR 0003](docs/decisiones/0003-login-propio.md)) |
 | Despliegue | **Un solo proyecto de [Vercel](https://vercel.com/)**: Next.js para la interfaz y FastAPI como función Python bajo `/api`. Producción desde `main` y un preview por cada PR |
 | WhatsApp | [Cloud API de Meta](https://developers.facebook.com/docs/whatsapp/cloud-api) para estados de cuenta y notificaciones ([ADR 0002](docs/decisiones/0002-whatsapp-cloud-api.md)) |
 | Pruebas | pytest (reglas y endpoints) y Vitest (utilidades del frontend) |
@@ -37,7 +37,7 @@ La fuente de verdad del avance es el tablero **PRODUCT BACKLOG** en Notion (espa
 
 ## Puesta en marcha local
 
-> El esqueleto ya está: Next.js en `src/`, FastAPI en `backend/` (con `GET /api/salud`) y el despliegue en Vercel. Lo que falta de la tarea **SETUP** (Supabase local, login y tabla `perfiles`) llega en otro PR; mientras tanto, omite los dos pasos de `pnpm supabase` y basta con `pnpm install`, `uv sync` y `pnpm dev`.
+> Para entrar en local, llena `SESSION_SECRET` en `.env.local` y crea tu usuario después de `pnpm supabase db reset`: `uv run python -m backend.scripts.create_user --document 1020304050 --name "Tu nombre" --role duena` (pide la clave por consola). Detalles en [docs/arquitectura.md](docs/arquitectura.md#autenticación-y-permisos).
 
 Requisitos: Node.js 20 LTS o superior, [pnpm](https://pnpm.io/), Python 3.12, [uv](https://docs.astral.sh/uv/), Git y Docker (para correr Supabase en local).
 

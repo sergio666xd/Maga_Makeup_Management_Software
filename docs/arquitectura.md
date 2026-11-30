@@ -8,19 +8,19 @@ Decisión de stack: [decisiones/0001-stack.md](decisiones/0001-stack.md). Contex
                      Un solo proyecto de Vercel
  ┌──────────────────────────────────────────────────────────────────┐
  │                                                                  │
- │  Navegador ──▶ Next.js (src/)  ──fetch /api/* + JWT──▶ FastAPI    │
+ │  Navegador ──▶ Next.js (src/)  ──fetch /api/* + cookie──▶ FastAPI │
  │   Dueña /       páginas, formularios,                (api/index.py│
- │   Contador      login con Supabase Auth               + backend/) │
+ │   Contador      pantalla de inicio de sesión          + backend/) │
  │                                                          │       │
  └──────────────────────────────────────────────────────────┼───────┘
-                │ login (supabase-js)                       │ SQL (SQLAlchemy + psycopg)
-                ▼                                           ▼
-          Supabase Auth  ─────────────────────────▶  Supabase Postgres
+                                                            │ SQL (SQLAlchemy + psycopg)
+                                                            ▼
+                                                     Supabase Postgres
                                                      (migraciones en supabase/migrations)
 ```
 
-- **Next.js** solo pinta pantallas y llama a la API. Usa Supabase únicamente para iniciar y cerrar sesión.
-- **FastAPI** tiene toda la lógica: valida, aplica las reglas de negocio y escribe en la base de datos. Verifica el JWT de Supabase en cada petición y lee el rol (`duena` o `contador`) de la tabla `perfiles`.
+- **Next.js** solo pinta pantallas y llama a la API. No usa supabase-js.
+- **FastAPI** tiene toda la lógica: valida, aplica las reglas de negocio y escribe en la base de datos. También maneja el inicio de sesión ([ADR 0003](decisiones/0003-login-propio.md)): verifica en cada petición el JWT de la cookie de sesión y lee el rol (`duena` o `contador`) de la tabla `users`.
 - **Postgres** guarda los datos. RLS está activo en todas las tablas y sin políticas para `anon`, de modo que nadie puede leer datos de negocio con la llave pública; el backend entra con su propia conexión.
 
 ### Enrutamiento
@@ -30,7 +30,7 @@ Decisión de stack: [decisiones/0001-stack.md](decisiones/0001-stack.md). Contex
 | Local | `next dev` en `:3000` | `next.config.ts` reescribe a `http://127.0.0.1:8000/api/*` (uvicorn) |
 | Vercel | Next.js | `vercel.json` envía `/api/(.*)` a la función Python `api/index.py` |
 
-Por eso **todas** las rutas de FastAPI empiezan con `/api` y Next.js no define rutas propias bajo `/api`. Validado en Vercel el 29 nov 2026: `/` sirve Next.js y `/api/salud` y `/api/docs` llegan a FastAPI (`x-matched-path: /api/index`).
+Por eso **todas** las rutas de FastAPI empiezan con `/api` y Next.js no define rutas propias bajo `/api`. Validado en Vercel el 29 nov 2026: `/` sirve Next.js y `/api/health` y `/api/docs` llegan a FastAPI (`x-matched-path: /api/index`).
 
 ### Despliegue en Vercel
 
@@ -93,7 +93,7 @@ Cada HU crea las tablas que necesita en su migración. Esta es la forma acordada
 
 | Tabla | Columnas principales | HU |
 | --- | --- | --- |
-| `perfiles` | `user_id` (FK auth.users), `nombre`, `rol` (`duena` \| `contador`) | SETUP |
+| `users` | `id`, `document` (único, solo números, 5–12 dígitos), `name`, `role` (`duena` \| `contador`), `password_hash` (Argon2id), `is_active`, `failed_attempts`, `locked_until`, `created_at` | SETUP |
 | `clientes` | `id`, `nombre`, `telefono` (único, obligatorio), `centro_comercial`, `local`, `direccion`, `acepta_whatsapp`, `creado_en` | HU01, HU13 |
 | `productos` | `id`, `referencia` (única), `nombre`, `valor_venta`, `existencia` (≥ 0) | HU02, HU07 |
 | `proveedores` | `id`, `nombre`, `telefono` (único), `creado_en` | HU06 |
@@ -137,9 +137,14 @@ En la interfaz se muestran con su nombre legible: "Registrado", "Esperando cuota
 
 ## Autenticación y permisos
 
-1. La persona inicia sesión en Next.js con Supabase Auth (correo y contraseña). No hay registro público: las cuentas de la Dueña y el Contador se crean desde el panel de Supabase.
-2. `src/lib/api.ts` envía `Authorization: Bearer <access_token>` en cada llamada.
-3. `backend/auth.py` verifica el token con las llaves de Supabase y carga el perfil. Dependencias: `usuario_actual`, `requiere_rol("duena")`, `requiere_rol("contador")`, `requiere_rol("duena", "contador")`.
+Decisión: [ADR 0003](decisiones/0003-login-propio.md). Lo técnico de esta parte va en inglés.
+
+1. La persona entra en `/login` con su **número de documento y su clave**. El documento acepta puntos y espacios ("1.020.304.050") y se guarda solo con números.
+2. `POST /api/auth/login` (`{ "document", "password" }`) verifica la clave (hash Argon2id) y pone la cookie `maga_session` con un JWT HS256 firmado con `SESSION_SECRET`, válido 12 horas (`HttpOnly`, `Secure`, `SameSite=Lax`). Respuestas: `200` con el usuario, `401` "El documento o la clave no son correctos." (igual si el documento no existe), `422` por campo, `429` tras 5 intentos fallidos (bloqueo de 15 minutos).
+3. El navegador manda la cookie solo en cada llamada a `/api/*`; `src/lib/api.ts` no maneja tokens. `POST /api/auth/logout` la borra y `GET /api/me` devuelve `document`, `name` y `role`.
+4. `backend/auth.py` verifica el token y carga el usuario. Dependencias: `current_user`, `require_role("duena")`, `require_role("contador")`, `require_role("duena", "contador")`. Si la clave cambió o el usuario está inactivo, responde `401`.
+5. `src/proxy.ts` solo redirige según exista la cookie (sin ella, todo va a `/login?next=<ruta>`; con ella, `/login` va al inicio). Quien decide si la sesión es válida es la API: si `/api/me` responde `401`, el panel cierra la sesión.
+6. No hay registro público. Para crear una cuenta o cambiarle la clave: `uv run python -m backend.scripts.create_user --document <n> --name "<nombre>" --role duena|contador` (pide la clave por consola; mínimo 8 caracteres). Cambiar la clave cierra sus sesiones y quita el bloqueo.
 
 | Módulo | Dueña | Contador |
 | --- | --- | --- |
@@ -154,10 +159,8 @@ En la interfaz se muestran con su nombre legible: "Registrado", "Esperando cuota
 
 | Variable | Dónde | Para qué |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Front | URL del proyecto de Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Front | Llave pública (publishable) para el login |
-| `SUPABASE_URL` | Back | Verificar JWT con las llaves públicas del proyecto |
-| `DATABASE_URL` | Back | Conexión a Postgres. En Vercel, la del *pooler* en modo transacción (puerto 6543) |
+| `SESSION_SECRET` | Back | Firma los tokens de sesión. Al menos 32 caracteres aleatorios (`python -c "import secrets; print(secrets.token_urlsafe(48))"`). Distinto en local, Preview y Production; rotarlo cierra todas las sesiones |
+| `DATABASE_URL` | Back | Conexión a Postgres. En Vercel, la del *pooler* en **modo sesión** (`*.pooler.supabase.com:5432`, la "non pooling" de la integración de Vercel). No uses `db.<ref>.supabase.co`: solo tiene IPv6 y falla desde Vercel. Acepta `postgres://` tal cual; el backend abre una conexión por petición (`NullPool`) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Back | Solo si se usa Storage para los PDF |
 | `WHATSAPP_*` | Back | Cloud API de Meta, ver [ADR 0002](decisiones/0002-whatsapp-cloud-api.md) |
 

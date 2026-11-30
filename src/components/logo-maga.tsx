@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
-/** Flor de loto de contorno del logo de Maga Make Up (docs/diseno.md, sección 12). */
-export function FlorLoto({ className }: { className?: string }) {
+/** Outline lotus flower from the logo de Maga Make Up (docs/diseno.md, sección 12). */
+export function LotusFlower({ className }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 64 64"
@@ -23,11 +23,11 @@ export function FlorLoto({ className }: { className?: string }) {
   );
 }
 
-/** Logo completo: flor + "Maga" en Lora + "MAKE UP" en Poppins espaciado. */
+/** Full logo: flower + "Maga" in Lora + "MAKE UP" in spaced Poppins. */
 export function LogoMaga({ className }: { className?: string }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <FlorLoto className="size-11 shrink-0" />
+      <LotusFlower className="size-11 shrink-0" />
       <div className="leading-none">
         <p className="font-serif text-2xl font-semibold">Maga</p>
         <p className="mt-1 text-[10px] font-medium tracking-[0.28em] text-muted-foreground">

@@ -1,0 +1,3 @@
+-- Datos ficticios para desarrollo local (pnpm supabase db reset).
+-- Las cuentas de la Dueña y el Contador no se siembran aquí: créalas con
+--   uv run python -m backend.scripts.create_user --document <n> --name "<nombre>" --role duena

@@ -1,36 +1,75 @@
 /**
- * Cliente de la API (FastAPI bajo /api). El frontend no consulta tablas de negocio
- * con supabase-js: todo pasa por aquí. Cuando llegue el login, este módulo
- * agregará `Authorization: Bearer <access_token>` a cada llamada.
+ * API client (FastAPI under /api). The frontend never queries business tables directly:
+ * everything goes through here. The session travels on its own in the httpOnly cookie the
+ * backend sets on login (ADR 0003); the frontend never sees the token.
  */
 
-export type Salud = {
-  estado: "ok";
-  servicio: string;
+export type Health = {
+  status: "ok";
+  service: string;
   version: string;
 };
 
-export class ErrorApi extends Error {
+export type Role = "duena" | "contador";
+
+export type CurrentUser = {
+  document: string;
+  name: string;
+  role: Role;
+};
+
+/** How each role is written in the interface (docs/diseno.md). */
+export const ROLE_LABEL: Record<Role, string> = {
+  duena: "Dueña",
+  contador: "Contador",
+};
+
+type ValidationError = { loc: (string | number)[]; msg: string };
+
+export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    /** 422 errors by field, e.g. { document: "Escribe tu número de documento..." }. */
+    public readonly fields: Record<string, string> = {},
   ) {
     super(message);
-    this.name = "ErrorApi";
+    this.name = "ApiError";
   }
 }
 
-async function pedir<T>(ruta: string, init?: RequestInit): Promise<T> {
-  const respuesta = await fetch(`/api${ruta}`, {
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    credentials: "same-origin",
     ...init,
     headers: { Accept: "application/json", ...init?.headers },
   });
-  if (!respuesta.ok) {
-    throw new ErrorApi(respuesta.status, `La API respondió ${respuesta.status}`);
+  if (!response.ok) {
+    let message = `La API respondió ${response.status}`;
+    const fields: Record<string, string> = {};
+    try {
+      const body = (await response.json()) as { detail?: string | ValidationError[] };
+      if (typeof body.detail === "string") message = body.detail;
+      if (Array.isArray(body.detail)) {
+        for (const error of body.detail) fields[String(error.loc.at(-1))] = error.msg;
+      }
+    } catch {
+      // Not JSON: keep the generic message.
+    }
+    throw new ApiError(response.status, message, fields);
   }
-  return (await respuesta.json()) as T;
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
 }
 
 export const api = {
-  salud: (init?: RequestInit) => pedir<Salud>("/salud", init),
+  health: (init?: RequestInit) => request<Health>("/health", init),
+  me: (init?: RequestInit) => request<CurrentUser>("/me", init),
+  login: (document: string, password: string) =>
+    request<CurrentUser>("/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ document, password }),
+    }),
+  logout: () => request<void>("/auth/logout", { method: "POST" }),
 };
