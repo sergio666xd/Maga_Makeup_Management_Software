@@ -227,7 +227,7 @@ En el detalle de cada pedido se muestra la línea de tiempo vertical de sus esta
 ### Tablas y listas
 
 - Encabezados en 12 px `--muted-foreground`; filas con divisor `--border-soft`; hover `#FBF5F2`; seleccionada `#FBEFF3`.
-- Montos y cantidades a la derecha con `tabular-nums`. Fechas cortas ("27 nov").
+- Montos y cantidades a la derecha con `tabular-nums`. Fechas cortas ("27 nov"); con hora cuando importa el momento, como el registro del pedido ("27 nov, 9:45 p. m.").
 - La fila completa abre el detalle y además el número del pedido es un `<button>` (para teclado).
 - Filtros por estado en chips arriba de la tabla, con el conteo de cada uno; búsqueda a la derecha. El chip activo es ciruela con texto claro.
 
@@ -244,7 +244,7 @@ En el detalle de cada pedido se muestra la línea de tiempo vertical de sus esta
 ## 7. Dinero, fechas y textos
 
 - Dinero: `Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })` desde `src/lib/formato.ts`. Nunca decimales.
-- Fechas: corta "27 nov" en tablas; larga "Sábado 28 de noviembre" en encabezados; zona horaria `America/Bogota`.
+- Fechas: corta "27 nov" en tablas; con hora "27 nov, 9:45 p. m." (`formatearFechaHora`) cuando importa el momento, como la columna Fecha de Pedidos (fecha y hora de registro, `creado_en`); larga "Sábado 28 de noviembre" en encabezados; zona horaria `America/Bogota`.
 - Teléfonos: `300 555 0112` (grupos 3-3-4).
 - La marca en la interfaz es siempre **Maga Make Up**. Nunca se menciona la universidad, el curso ni el equipo de desarrollo en ninguna pantalla, pie de página o metadato.
 - Interfaz en español con tildes, frases cortas y de tú. Se usa siempre **cliente(s)** (nunca "clienta"). Los roles se escriben **Dueña**, **Contador** y **Administrador**.
