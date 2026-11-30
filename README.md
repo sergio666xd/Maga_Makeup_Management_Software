@@ -37,7 +37,7 @@ La fuente de verdad del avance es el tablero **PRODUCT BACKLOG** en Notion (espa
 
 ## Puesta en marcha local
 
-> Para entrar en local, llena `SESSION_SECRET` en `.env.local` y crea tu usuario después de `pnpm supabase db reset`: `uv run python -m backend.scripts.create_user --document 1020304050 --name "Tu nombre" --role duena` (pide la clave por consola). Detalles en [docs/arquitectura.md](docs/arquitectura.md#autenticación-y-permisos).
+> Para entrar en local, llena `SESSION_SECRET` en `.env.local` y después de `pnpm supabase db reset` entra con una de las cuentas iniciales (por ejemplo, documento `1111111111` y clave temporal `MagaMakeUp2026`); el sistema te pide cambiar la clave. Detalles en [docs/arquitectura.md](docs/arquitectura.md#autenticación-y-permisos).
 
 Requisitos: Node.js 20 LTS o superior, [pnpm](https://pnpm.io/), Python 3.12, [uv](https://docs.astral.sh/uv/), Git y Docker (para correr Supabase en local).
 
@@ -66,6 +66,6 @@ pnpm build                        # build de producción del frontend
 
 - **Dueña**: registra clientes, pedidos y proveedores; gestiona cuota inicial, pagos de contado y despacho.
 - **Contador**: registra la llegada de productos, consulta deudas y estados de cuenta, registra abonos y envía los estados de cuenta.
-- **Admin**: administra la conexión con la Cloud API de Meta, las plantillas y el estado del sistema.
+- **Administrador**: administra la conexión con la Cloud API de Meta, las plantillas y el estado del sistema.
 
 Los tres tienen el mismo acceso a pedidos, cartera e inventario; cambia el enfoque de su panel. Ver [docs/diseno.md](docs/diseno.md#paneles-por-rol).

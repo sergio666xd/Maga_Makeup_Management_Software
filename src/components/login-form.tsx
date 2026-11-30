@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
 
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, CHANGE_PASSWORD_PATH } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type Errors = { document?: string; password?: string; form?: string };
@@ -47,8 +47,12 @@ export function LoginForm() {
 
     setSubmitting(true);
     try {
-      await api.login(document, password);
-      router.replace(safeNext(searchParams.get("next")));
+      const user = await api.login(document, password);
+      router.replace(
+        user.must_change_password
+          ? CHANGE_PASSWORD_PATH
+          : safeNext(searchParams.get("next")),
+      );
       router.refresh();
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) {
