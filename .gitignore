@@ -26,6 +26,9 @@ htmlcov/
 .env.*.local
 !.env.example
 
+# Imágenes de productos en desarrollo local (backend/servicios/imagenes.py)
+.local/
+
 # Vercel y Supabase local
 .vercel/
 supabase/.branches/
