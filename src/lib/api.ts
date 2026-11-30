@@ -38,6 +38,8 @@ export class ApiError extends Error {
     message: string,
     /** 422 errors by field, e.g. { document: "Escribe tu número de documento..." }. */
     public readonly fields: Record<string, string> = {},
+    /** The same 422 errors by full path without "body", e.g. { "lineas.0.cantidad": "..." }. */
+    public readonly paths: Record<string, string> = {},
   ) {
     super(message);
     this.name = "ApiError";
@@ -53,22 +55,139 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     let message = `La API respondió ${response.status}`;
     const fields: Record<string, string> = {};
+    const paths: Record<string, string> = {};
     try {
       const body = (await response.json()) as {
         detail?: string | ValidationError[];
       };
       if (typeof body.detail === "string") message = body.detail;
       if (Array.isArray(body.detail)) {
-        for (const error of body.detail)
+        for (const error of body.detail) {
           fields[String(error.loc.at(-1))] = error.msg;
+          paths[error.loc.filter((part) => part !== "body").join(".")] =
+            error.msg;
+        }
       }
     } catch {
       // Not JSON: keep the generic message.
     }
-    throw new ApiError(response.status, message, fields);
+    throw new ApiError(response.status, message, fields, paths);
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+// --- HU01 · Pedidos, clientes y productos ---------------------------------------------
+
+export type ModalidadPago = "contado" | "credito";
+export type ModalidadEntrega = "domicilio" | "bodega";
+
+/** Valores de pedidos.estado (docs/arquitectura.md#estados-del-pedido). */
+export type EstadoPedido =
+  | "registrado"
+  | "esperando_cuota_inicial"
+  | "cuota_inicial_abonada"
+  | "autorizado"
+  | "listo_para_recoger"
+  | "despachado"
+  | "entregado"
+  | "cerrado";
+
+/** Valores de pedidos.estado_pago (solo contado). */
+export type EstadoPago = "pendiente_de_pago" | "pagado";
+
+export type Cliente = {
+  id: string;
+  nombre: string;
+  telefono: string;
+  direccion_trabajo: string;
+  direccion_residencia: string;
+  numero_local: string | null;
+  acepta_whatsapp: boolean;
+};
+
+export type ClienteNuevo = Omit<Cliente, "id">;
+
+export type Producto = {
+  id: string;
+  nombre: string;
+  marca: string;
+  peso: string | null;
+  precio_compra: number;
+  valor_venta: number;
+  existencia: number;
+  proveedor_id: string | null;
+  proveedor_nombre: string | null;
+  /** Ruta de la API que entrega la imagen (exige sesión). */
+  imagen_url: string;
+};
+
+export type ProductoNuevo = {
+  nombre: string;
+  marca: string;
+  peso: string | null;
+  precio_compra: number | null;
+  valor_venta: number | null;
+  existencia: number | null;
+  proveedor_id: string | null;
+  /** Imagen como data URL (data:image/png;base64,...). */
+  imagen: string | null;
+};
+
+export type Proveedor = { id: string; nombre: string };
+
+export type ClienteResumen = Pick<Cliente, "id" | "nombre" | "telefono">;
+
+export type PedidoNuevo = {
+  cliente_id: string | null;
+  modalidad_pago: ModalidadPago | null;
+  lineas: { producto_id: string; cantidad: number | null }[];
+  modalidad_entrega: ModalidadEntrega | null;
+  direccion_entrega: string | null;
+  fecha_entrega_acordada: string | null;
+};
+
+export type Pedido = {
+  id: string;
+  consecutivo: number;
+  cliente: ClienteResumen;
+  modalidad_pago: ModalidadPago;
+  estado: EstadoPedido;
+  estado_pago: EstadoPago | null;
+  total: number;
+  modalidad_entrega: ModalidadEntrega | null;
+  direccion_entrega: string | null;
+  fecha_entrega_acordada: string | null;
+  creado_en: string;
+  lineas: {
+    producto_id: string;
+    nombre: string;
+    marca: string;
+    peso: string | null;
+    cantidad: number;
+    valor_unitario: number;
+    subtotal: number;
+  }[];
+};
+
+export type PedidoEnLista = {
+  id: string;
+  consecutivo: number;
+  cliente: ClienteResumen;
+  modalidad_pago: ModalidadPago;
+  estado: EstadoPedido;
+  estado_pago: EstadoPago | null;
+  total: number;
+  cantidad_productos: number;
+  creado_en: string;
+};
+
+function postJson<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 }
 
 export const api = {
@@ -90,4 +209,14 @@ export const api = {
       }),
     }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
+
+  buscarCliente: (telefono: string, init?: RequestInit) =>
+    request<Cliente>(`/clientes?telefono=${encodeURIComponent(telefono)}`, init),
+  registrarCliente: (datos: ClienteNuevo) => postJson<Cliente>("/clientes", datos),
+  buscarProductos: (texto: string, init?: RequestInit) =>
+    request<Producto[]>(`/productos?q=${encodeURIComponent(texto)}`, init),
+  registrarProducto: (datos: ProductoNuevo) => postJson<Producto>("/productos", datos),
+  proveedores: (init?: RequestInit) => request<Proveedor[]>("/proveedores", init),
+  pedidos: (init?: RequestInit) => request<PedidoEnLista[]>("/pedidos", init),
+  registrarPedido: (datos: PedidoNuevo) => postJson<Pedido>("/pedidos", datos),
 };

@@ -39,6 +39,19 @@
   --estado-error-foreground: #a0231b;
   --estado-neutro: #efe6e2;
   --estado-neutro-foreground: #5e4752;
+  --estado-advertencia: #fbedd0;
+  --estado-advertencia-foreground: #774b00;
+  --estado-marca: #f8dde6;
+  --estado-marca-foreground: #8e2f51;
+  --estado-informacion: #e0ebf7;
+  --estado-informacion-foreground: #1f5a8e;
+  --estado-ciruela: #ede0f0;
+  --estado-ciruela-foreground: #5a2e69;
+  --estado-apagado: #f1ebe8;
+  --estado-apagado-foreground: #6e5d65;
+  /* Filas de tablas (docs/diseno.md, "Tablas y listas"). */
+  --fila-hover: #fbf5f2;
+  --fila-seleccionada: #fbeff3;
 
   /* Sombra suave en capas de las tarjetas (sección 4). */
   --shadow-card: 0 0 0 1px rgb(59 29 42 / 0.06), 0 6px 16px -6px rgb(59 29 42 / 0.08);
@@ -73,6 +86,18 @@
   --color-estado-error-foreground: var(--estado-error-foreground);
   --color-estado-neutro: var(--estado-neutro);
   --color-estado-neutro-foreground: var(--estado-neutro-foreground);
+  --color-estado-advertencia: var(--estado-advertencia);
+  --color-estado-advertencia-foreground: var(--estado-advertencia-foreground);
+  --color-estado-marca: var(--estado-marca);
+  --color-estado-marca-foreground: var(--estado-marca-foreground);
+  --color-estado-informacion: var(--estado-informacion);
+  --color-estado-informacion-foreground: var(--estado-informacion-foreground);
+  --color-estado-ciruela: var(--estado-ciruela);
+  --color-estado-ciruela-foreground: var(--estado-ciruela-foreground);
+  --color-estado-apagado: var(--estado-apagado);
+  --color-estado-apagado-foreground: var(--estado-apagado-foreground);
+  --color-fila-hover: var(--fila-hover);
+  --color-fila-seleccionada: var(--fila-seleccionada);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -107,4 +132,32 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Panel lateral (docs/diseno.md, sección 11): entra deslizando 32 px en 280 ms. */
+@keyframes panel-entra {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+}
+
+/* Toast: sube 12 px en 300 ms. */
+@keyframes toast-entra {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+.panel-lateral[open] {
+  animation: panel-entra 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.panel-lateral::backdrop {
+  background: rgb(59 29 42 / 0.28);
+}
+
+.toast-entra {
+  animation: toast-entra 300ms cubic-bezier(0.2, 0, 0, 1);
 }
