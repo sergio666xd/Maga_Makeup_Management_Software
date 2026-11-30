@@ -200,6 +200,7 @@ En el detalle de cada pedido se muestra la línea de tiempo vertical de sus esta
 - Dinero: `Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })` desde `src/lib/formato.ts`. Nunca decimales.
 - Fechas: corta "27 nov" en tablas; larga "Sábado 28 de noviembre" en encabezados; zona horaria `America/Bogota`.
 - Teléfonos: `300 555 0112` (grupos 3-3-4).
+- La marca en la interfaz es siempre **Maga Make Up**. Nunca se menciona la universidad, el curso ni el equipo de desarrollo en ninguna pantalla, pie de página o metadato.
 - Interfaz en español con tildes, frases cortas y de tú. Se usa siempre **cliente(s)** (nunca "clienta"). Los roles se escriben **Dueña** y **Contador**.
 - Usa los términos del [glosario](CONTEXTO.md#8-glosario): cuota inicial, abono, saldo pendiente, estado de cuenta, lista de deudores, quincena. No inventes sinónimos.
 

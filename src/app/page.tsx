@@ -33,7 +33,7 @@ export default function Inicio() {
       </main>
 
       <footer className="border-t border-border-soft pt-4 text-xs text-muted-foreground">
-        Equipo 2.6 · Ingeniería de Software, UNAL Medellín
+        Maga Make Up
       </footer>
     </div>
   );
