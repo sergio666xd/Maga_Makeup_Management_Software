@@ -9,11 +9,16 @@ Responsables: se asignan en Notion (columna *Responsable(s)*) y en el issue de G
 | ID | Historia | Rol | Depende de | Notion |
 | --- | --- | --- | --- | --- |
 | SETUP | Esqueleto Next.js + FastAPI, Supabase local, login, `users`, CI y deploy en Vercel | Equipo | — | — |
-| HU01 | Registrar pedido (cliente con teléfono obligatorio, productos, cantidades, modalidad de pago) | Dueña | SETUP | [abrir](https://app.notion.com/p/424ba7e1c16e81caa1d9c48ae8909234) |
+| HU01 | Registrar pedido (cliente con teléfono obligatorio, productos, cantidades, modalidad de pago). Incluye registrar clientes y productos nuevos (E5, E6) | Dueña | SETUP | [abrir](https://app.notion.com/p/424ba7e1c16e81caa1d9c48ae8909234) |
 | HU02 | Verificar inventario automáticamente al guardar el pedido | Dueña | HU01 (tabla `productos`) | [abrir](https://app.notion.com/p/424ba7e1c16e8139804afa240a190033) |
 | HU03 | Calcular total y si requiere cuota inicial (RN01) | Dueña | HU01 | [abrir](https://app.notion.com/p/424ba7e1c16e819a99b0dcfb8267d25b) |
 | HU10 | Generar deuda automáticamente según el valor del pedido | Contador | HU01, HU03 | [abrir](https://app.notion.com/p/424ba7e1c16e81c5a631ff1c3c1ca07a) |
 | HU11 | Consultar estado de cuenta y exportarlo a PDF | Contador | HU10 | [abrir](https://app.notion.com/p/424ba7e1c16e81298c92e161241a1ef3) |
+
+HU01 agregó dos escenarios al registro de productos (pendientes de confirmar con el Product Owner):
+
+- **E5 · Registrar producto.** Dado que el producto no existe, cuando la Dueña lo registra sin precio de compra, sin precio de venta o sin imagen, entonces el sistema no lo guarda e indica el dato que falta.
+- **E6 · Producto repetido.** Dado que ya existe un producto con el mismo nombre, marca y peso, cuando la Dueña intenta registrarlo, entonces el sistema no lo guarda y avisa que ya existe.
 
 Orden sugerido: SETUP primero (día 1). HU01 define `clientes`, `productos`, `pedidos` y `detalle_pedido`; HU02 y HU03 pueden avanzar en paralelo con las funciones de `backend/reglas/` mientras HU01 termina la migración. HU10 y HU11 empiezan con las reglas y vistas, y se conectan cuando HU01 esté en `main`.
 

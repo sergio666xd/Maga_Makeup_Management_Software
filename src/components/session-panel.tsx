@@ -20,6 +20,7 @@ import {
 } from "@/lib/api";
 
 import { LogoMaga } from "./logo-maga";
+import { MenuPanel } from "./menu-panel";
 
 type SessionState =
   | { kind: "loading" }
@@ -105,7 +106,9 @@ export function SessionPanel({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1 py-10">
+      <MenuPanel />
+
+      <main className="flex-1 py-8">
         {state.kind === "error" ? (
           <div
             role="alert"

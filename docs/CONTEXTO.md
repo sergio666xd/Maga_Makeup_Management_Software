@@ -166,7 +166,8 @@ Seguimiento del estado de cada HU: tablero **PRODUCT BACKLOG** en Notion (Defini
 3. **Abono con varias deudas abiertas**: ¿el cliente abona a una deuda concreta o a su saldo total? Propuesta: el abono se registra contra una deuda y la interfaz sugiere la más antigua.
 4. **Notificaciones de pedido por WhatsApp**: se decidió usar la Cloud API de Meta para estados de cuenta **y** notificaciones de cambios de pedido ([ADR 0002](decisiones/0002-whatsapp-cloud-api.md)), pero las notificaciones no tienen HU. Falta decidir si entran como HU nueva en el sprint 3.
 5. **Quién registra abonos**: el backlog dice Contador; el modelo verbal dice Dueña. Se decidió que **ambos roles** pueden registrarlos.
-6. **"Local" del cliente (HU13)**: se guarda centro comercial y local como datos opcionales del cliente.
+6. **"Local" del cliente (HU13)**: decidido en HU01 (boriss, 29 nov 2026). El cliente tiene dirección de trabajo (obligatoria, con el centro comercial), dirección de residencia (obligatoria) y número de local (opcional).
+7. **Registro de productos**: ninguna HU lo cubría. Se agregó a HU01 con los escenarios E5 y E6 (29 nov 2026); falta que el Product Owner lo confirme.
 
 ## 10. El equipo
 

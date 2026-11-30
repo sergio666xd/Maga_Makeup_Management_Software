@@ -3,7 +3,8 @@
 from fastapi import APIRouter, FastAPI
 
 from backend import __version__
-from backend.routers import auth, health
+from backend.routers import auth, clientes, health, pedidos, productos
+from backend.routers.errores import registrar_manejadores
 
 app = FastAPI(
     title="Maga Make Up API",
@@ -12,9 +13,13 @@ app = FastAPI(
     redoc_url=None,
     openapi_url="/api/openapi.json",
 )
+registrar_manejadores(app)
 
 api = APIRouter(prefix="/api")
 api.include_router(health.router)
 api.include_router(auth.router)
+api.include_router(clientes.router)
+api.include_router(productos.router)
+api.include_router(pedidos.router)
 
 app.include_router(api)

@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     database_url: str = ""
     # Secret used to sign session tokens (ADR 0003). At least 32 random characters.
     session_secret: str = ""
+    # Supabase Storage para las imágenes de productos (HU01). Solo en el backend.
+    supabase_url: str = ""
+    supabase_service_role_key: str = ""
+    # Sin Supabase Storage, en local las imágenes se guardan en esta carpeta.
+    imagenes_dir: str = ".local/imagenes"
 
 
 @lru_cache
