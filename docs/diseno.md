@@ -300,7 +300,7 @@ Poco y útil:
 
 ## 12. Marca
 
-- El logo del menú es la flor de loto de contorno rosa (`#B4466A`) con "Maga" en Lora y "MAKE UP" en Poppins espaciado. El archivo original está en Drive; la versión para la app va en `public/` como SVG cuando se haga SETUP.
+- El logo del menú es la flor de loto de contorno rosa (`#B4466A`) con **"Maga Make Up"** completo en Lora en la línea de arriba y **"CUIDADO PERSONAL"** en Poppins espaciado debajo (pedido de Sergio, 30 nov 2026). El archivo original está en Drive; la versión para la app va en `public/` como SVG cuando se haga SETUP.
 - La flor puede usarse como adorno grande y tenue (`#E7B3C4`) en el aviso de quincena. En ningún otro sitio.
 
 ## 13. Lista de revisión antes de pedir review
