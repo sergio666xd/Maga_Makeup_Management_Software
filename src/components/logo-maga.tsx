@@ -23,15 +23,15 @@ export function LotusFlower({ className }: { className?: string }) {
   );
 }
 
-/** Full logo: flower + "Maga" in Lora + "MAKE UP" in spaced Poppins. */
+/** Full logo: flower + "Maga Make Up" in Lora on top + "CUIDADO PERSONAL" in spaced Poppins below. */
 export function LogoMaga({ className }: { className?: string }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
       <LotusFlower className="size-11 shrink-0" />
       <div className="leading-none">
-        <p className="font-serif text-2xl font-semibold">Maga</p>
-        <p className="mt-1 text-[10px] font-medium tracking-[0.28em] text-muted-foreground">
-          MAKE UP · CUIDADO PERSONAL
+        <p className="whitespace-nowrap font-serif text-2xl font-semibold">Maga Make Up</p>
+        <p className="mt-1 whitespace-nowrap text-[10px] font-medium tracking-[0.28em] text-muted-foreground">
+          CUIDADO PERSONAL
         </p>
       </div>
     </div>
