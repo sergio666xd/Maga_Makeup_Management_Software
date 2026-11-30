@@ -106,8 +106,39 @@ export function ListaDeudas() {
         )}
 
         {deudas.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
+          <ul className="divide-y divide-border-soft md:hidden">
+            {deudas.map((deuda) => (
+              <li key={deuda.id} className="space-y-2 px-4 py-3 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="break-words font-medium">{deuda.cliente.nombre}</p>
+                    <p className="text-xs tabular-nums text-muted-foreground">
+                      {formatearTelefono(deuda.cliente.telefono)}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="font-medium tabular-nums">{formatearPesos(deuda.saldo)}</p>
+                    <p className="text-xs text-muted-foreground">saldo pendiente</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground">
+                    <span className="tabular-nums">Pedido #{deuda.pedido_consecutivo}</span> ·{" "}
+                    <time dateTime={deuda.creada_en} className="tabular-nums">
+                      {formatearFechaCorta(deuda.creada_en)}
+                    </time>{" "}
+                    · Valor <span className="tabular-nums">{formatearPesos(deuda.valor_total)}</span>
+                  </p>
+                  <EstadoPedido estado={deuda.pedido_estado} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {deudas.length > 0 && (
+          <div className="hidden md:block">
+            <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
                   <th scope="col" className="px-5 py-3 font-medium">Cliente</th>
@@ -123,7 +154,7 @@ export function ListaDeudas() {
                   <tr key={deuda.id} className="transition-colors duration-150 hover:bg-fila-hover">
                     <td className="px-5 py-3">
                       <p className="font-medium">{deuda.cliente.nombre}</p>
-                      <p className="text-xs tabular-nums text-muted-foreground">
+                      <p className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                         {formatearTelefono(deuda.cliente.telefono)}
                       </p>
                     </td>

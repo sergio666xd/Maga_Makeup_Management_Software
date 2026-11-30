@@ -107,6 +107,10 @@
 
   --shadow-card: var(--shadow-card);
 
+  /* Límite celular / escritorio (docs/diseno.md, "Celular"): por debajo de 820 px no hay tablas
+     ni desplazamiento lateral; las listas pasan a tarjetas. */
+  --breakpoint-md: 51.25rem;
+
   /* Poppins para la interfaz, Lora solo para títulos y cifras (sección 3). */
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-lora), ui-serif, Georgia, serif;

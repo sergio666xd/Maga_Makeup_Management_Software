@@ -113,7 +113,14 @@ Por ahora **no hay modo oscuro**. Si se agrega, se define con sus propios valore
 - **Menú lateral** (fondo crema) con el logo, las secciones y, abajo, el nombre y rol de quien inició sesión. *Configuración* solo aparece para el Administrador. Ítem activo: fondo `--card` y el ícono en `--primary`. Al lado de Pedidos, Cartera e Inventario va un contador (pedidos en curso, deudores, productos con faltantes).
 - **Contenido**: ancho máximo 1240 px, centrado. Encabezado con sobretítulo (sección o fecha), título en Lora y, a la derecha, la acción principal.
 - **Detalle y formularios largos** (detalle de pedido, nuevo pedido): panel lateral derecho (`Sheet` de shadcn, 480 px) en lugar de página nueva, para no perder la lista. La acción del panel va fija abajo.
-- **Celular** (< 820 px): el menú pasa arriba en una fila con scroll horizontal; las tarjetas se apilan; las tablas anchas se desplazan dentro de su caja (`overflow-x-auto`), nunca la página entera. La *Ruta de cobro* está pensada para celular: tarjetas por cliente agrupadas por centro comercial y un formulario de abono en hoja inferior.
+- **Celular** (< 820 px, prefijo `md:` de Tailwind, definido en `globals.css`). **Regla obligatoria (decisión de Sergio, 30 nov 2026): en celular todo cabe en el ancho de la pantalla y nunca hay que deslizar hacia los lados para ver información**, ni en la página ni dentro de una caja. Por eso:
+  - **Nada de `overflow-x-auto`, `min-w-[...]` ni anchos fijos** que obliguen a desplazarse de lado. Prohibido también en tablas.
+  - **Las tablas se convierten en lista de tarjetas** por debajo de `md`: la tabla va con `hidden md:block` y la lista con `md:hidden`. Cada tarjeta muestra **todos** los datos de la fila (nada se esconde en celular): arriba lo que identifica (número o cliente) y el estado o el monto principal a la derecha; abajo los datos secundarios en una línea de 12 px que puede partirse. Ejemplos: `src/components/pedidos/lista-pedidos.tsx` y `src/components/cartera/lista-deudas.tsx`.
+  - El **menú** se parte en varias líneas (`flex-wrap`), no se desplaza.
+  - Botones con texto largo en el encabezado pasan a solo ícono con `aria-label` (p. ej. *Cerrar sesión*), con área de toque de 44 px.
+  - Textos largos (nombres, direcciones) se parten con `break-words` y los contenedores flexibles llevan `min-w-0`; montos, teléfonos y fechas no se parten (`whitespace-nowrap` o `shrink-0`).
+  - Se verifica en **320, 360 y 390 px** de ancho: `document.documentElement.scrollWidth` debe ser igual al ancho de la ventana y ningún elemento debe salirse ni tener desplazamiento horizontal. Las capturas de celular del PR se toman a 360 o 390 px.
+- La *Ruta de cobro* está pensada para celular: tarjetas por cliente agrupadas por centro comercial y un formulario de abono en hoja inferior.
 
 Secciones del menú y su ruta (`src/app/(panel)/...`):
 
@@ -305,4 +312,5 @@ Poco y útil:
 - [ ] Los mensajes de error son los de la API o del escenario, en español.
 - [ ] Cargando, vacío, sin resultados, error y sin permiso están resueltos.
 - [ ] Probé la pantalla a 390 px de ancho y con teclado.
+- [ ] En celular (320, 360 y 390 px) todo cabe en la pantalla: sin desplazamiento lateral y con todos los datos visibles (tablas convertidas en tarjetas).
 - [ ] Capturas de escritorio y celular en el PR.

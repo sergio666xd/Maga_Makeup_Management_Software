@@ -94,14 +94,15 @@ export function SessionPanel({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => void logout()}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.96]"
+            aria-label="Cerrar sesión"
+            className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-border bg-card px-3 text-sm font-medium transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.96] sm:h-10"
           >
             <LogOut
               className="size-[18px]"
               strokeWidth={1.5}
               aria-hidden="true"
             />
-            Cerrar sesión
+            <span className="hidden sm:inline">Cerrar sesión</span>
           </button>
         </div>
       </header>

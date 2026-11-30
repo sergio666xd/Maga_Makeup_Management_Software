@@ -20,8 +20,8 @@ export function MenuPanel() {
   const ruta = usePathname();
 
   return (
-    <nav aria-label="Secciones" className="-mx-1 mt-6 overflow-x-auto">
-      <ul className="flex gap-1 px-1">
+    <nav aria-label="Secciones" className="mt-6">
+      <ul className="flex flex-wrap gap-1">
         {SECCIONES.map(({ ruta: destino, texto, Icono }) => {
           const activa = destino === "/" ? ruta === "/" : ruta.startsWith(destino);
           return (

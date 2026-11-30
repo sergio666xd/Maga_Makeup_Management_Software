@@ -135,8 +135,41 @@ export function ListaPedidos() {
         )}
 
         {visibles.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
+          <ul className="divide-y divide-border-soft border-t border-border-soft md:hidden">
+            {visibles.map((pedido) => (
+              <li key={pedido.id} className="space-y-2 px-4 py-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-medium tabular-nums">#{pedido.consecutivo}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <EstadoPedido estado={pedido.estado} />
+                    {pedido.estado_pago && <EstadoPedido estado={pedido.estado_pago} />}
+                  </div>
+                </div>
+                <div className="flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="break-words font-medium">{pedido.cliente.nombre}</p>
+                    <p className="text-xs tabular-nums text-muted-foreground">
+                      {formatearTelefono(pedido.cliente.telefono)}
+                    </p>
+                  </div>
+                  <p className="shrink-0 font-medium tabular-nums">{formatearPesos(pedido.total)}</p>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  <time dateTime={pedido.creado_en} className="tabular-nums">
+                    {formatearFechaHora(pedido.creado_en)}
+                  </time>{" "}
+                  · {pedido.modalidad_pago === "contado" ? "Contado" : "Crédito"} ·{" "}
+                  <span className="tabular-nums">{pedido.cantidad_productos}</span>{" "}
+                  {pedido.cantidad_productos === 1 ? "producto" : "productos"}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {visibles.length > 0 && (
+          <div className="hidden md:block">
+            <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
                   <th scope="col" className="px-5 py-3 font-medium">Pedido</th>
@@ -154,7 +187,7 @@ export function ListaPedidos() {
                     <td className="px-5 py-3 font-medium tabular-nums">#{pedido.consecutivo}</td>
                     <td className="px-3 py-3">
                       <p className="font-medium">{pedido.cliente.nombre}</p>
-                      <p className="text-xs tabular-nums text-muted-foreground">
+                      <p className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                         {formatearTelefono(pedido.cliente.telefono)}
                       </p>
                     </td>

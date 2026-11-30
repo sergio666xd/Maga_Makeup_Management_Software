@@ -1,7 +1,7 @@
 # Graph Report - Maga_Makeup_Management_Software  (2026-11-30)
 
 ## Corpus Check
-- 128 files · ~41,327 words
+- 128 files · ~41,873 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 5, .example 1, .toml 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `98d282a2`
+- Built from commit: `89db1a0a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -297,13 +297,13 @@ Nodes (3): framework, rewrites, $schema
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Guía de diseño de la interfaz` connect `Guía de diseño de la interfaz` to `README.md`, `lista-pedidos.tsx`?**
-  _High betweenness centrality (0.323) - this node is a cross-community bridge._
+  _High betweenness centrality (0.334) - this node is a cross-community bridge._
 - **What connects `ADR-0003`, `ADR-0003`, `maga-makeup-api` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `error` be split into smaller, more focused modules?**
   _Cohesion score 0.05886708626434654 - nodes in this community are weakly interconnected._
 - **Why does `7. Dinero, fechas y textos` connect `lista-pedidos.tsx` to `Guía de diseño de la interfaz`?**
-  _High betweenness centrality (0.307) - this node is a cross-community bridge._
+  _High betweenness centrality (0.298) - this node is a cross-community bridge._
 - **Should `routers/auth.py` be split into smaller, more focused modules?**
   _Cohesion score 0.11330049261083744 - nodes in this community are weakly interconnected._
 - **Should `servicios/pedidos.py` be split into smaller, more focused modules?**

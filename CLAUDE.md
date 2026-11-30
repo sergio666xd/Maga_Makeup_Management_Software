@@ -51,6 +51,7 @@ Antes de dar una tarea por terminada, corre el lint, el typecheck y las pruebas 
 - **Endpoints**: `backend/routers/<modulo>.py`, delgados. Validan con esquemas Pydantic de `backend/schemas/` y llaman a `backend/servicios/`.
 - **Servicios**: `backend/servicios/<modulo>.py`. Combinan reglas y base de datos dentro de **una transacción** cuando una acción cambia varias tablas (por ejemplo: pagar la cuota inicial → cambiar estado → crear deuda → actualizar lista de deudores).
 - **Frontend**: páginas en `src/app/(panel)/<modulo>/`, componentes en `src/components/`, cliente de la API en `src/lib/api.ts`. El frontend no usa supabase-js ni maneja tokens: todo pasa por la API y la cookie de sesión viaja sola. Colores, tipografía, componentes y estados de pantalla siguen [docs/diseno.md](docs/diseno.md): nada de colores hex sueltos ni nombres de estado escritos a mano.
+- **Celular sin desplazamiento lateral (obligatorio)**: en pantallas de menos de 820 px todo cabe en el ancho y no hay que deslizar hacia los lados para ver ninguna información. Nada de `overflow-x-auto`, `min-w-[...]` ni anchos fijos; las tablas pasan a lista de tarjetas con todos sus datos (`hidden md:block` / `md:hidden`). Verifica en 320, 360 y 390 px antes de terminar. Detalle en [docs/diseno.md](docs/diseno.md#5-estructura-de-las-pantallas).
 
 ## Skills y herramientas
 
