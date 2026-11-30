@@ -20,7 +20,10 @@ HU: <!-- HUxx - Nombre --> · Issue: closes #<!-- número -->
 
 ## Checklist
 
+- [ ] La HU estaba en *En desarrollo* en Notion antes de empezar
 - [ ] Leí `docs/CONTEXTO.md` y `docs/reglas-negocio.md` para esta HU
+- [ ] Resolví las preguntas de la HU y la persona autorizó expresamente el plan antes del código
+- [ ] Revisé graphify, `docs/diseno.md`, los paneles existentes y los PR abiertos para no duplicar código
 - [ ] Las reglas de negocio están en `backend/reglas/` con sus pruebas
 - [ ] Si toqué pantallas: seguí `docs/diseno.md` (tokens, estados de pantalla, capturas en escritorio y celular)
 - [ ] Lint, tipos y pruebas pasan en local
@@ -33,4 +36,4 @@ HU: <!-- HUxx - Nombre --> · Issue: closes #<!-- número -->
 
 ## Notas para quien revisa
 
-<!-- Dudas, decisiones tomadas, código compartido que se tocó. -->
+<!-- Dudas, decisiones tomadas, código compartido que se tocó. La HU se pasa a Implementada en Notion a mano, después de fusionar. -->

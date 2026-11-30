@@ -12,11 +12,19 @@ Responde y escribe la documentación en **español**.
 
 ## Antes de escribir código
 
-1. Identifica la HU (rama `feat/HUxx-...`, issue de GitHub o lo que diga la persona). Lee sus escenarios en el issue o en [docs/backlog.md](docs/backlog.md), y sus dependencias.
-2. Lee [docs/reglas-negocio.md](docs/reglas-negocio.md) y [docs/arquitectura.md](docs/arquitectura.md). Si la HU toca pantallas, lee también [docs/diseno.md](docs/diseno.md).
-3. Propón un plan corto (endpoints, migraciones, pantallas, pruebas por escenario) y espera la aprobación de la persona.
+Sigue estos pasos en orden. **No escribas código hasta completar el paso 5.**
 
-Si un escenario es ambiguo, contradice las reglas o toca un tema abierto de CONTEXTO.md, pregunta en lugar de suponer, y anota la duda en el PR.
+1. **Identifica la HU** (rama `feat/HUxx-...`, issue de GitHub o lo que diga la persona). El backlog vive en Notion: base **PRODUCT BACKLOG** de la página "Proyecto Maga Make Up", espacio "Maga Make Up TEAM" (enlaces por HU en [docs/backlog.md](docs/backlog.md)). Lee sus escenarios en el issue o en Notion, y sus dependencias.
+2. **Confirma que la HU está "En desarrollo" en Notion** antes de empezar las preguntas. Si sigue en otro estado, pídele a la persona que la marque (o márcala tú si tienes acceso a Notion y la persona es la Responsable).
+3. **Revisa lo que ya existe** para no escribir código innecesario o repetido:
+   - El grafo de graphify (`graphify query "..."`, `graphify explain "..."`) si existe `graphify-out/graph.json`.
+   - [docs/reglas-negocio.md](docs/reglas-negocio.md), [docs/arquitectura.md](docs/arquitectura.md) y, si la HU toca pantallas, [docs/diseno.md](docs/diseno.md).
+   - Los paneles y pantallas existentes (`src/app/(panel)/`), los componentes (`src/components/`), las reglas (`backend/reglas/`), los servicios y los endpoints que la HU vaya a usar o a parecerse.
+   - Los **PR abiertos** del repo: si otro PR ya crea la tabla, el componente o el endpoint que necesitas, reutilízalo o coordina con su autor en vez de duplicarlo.
+4. **Haz todas las preguntas necesarias** para que no queden vacíos en la aplicación: escenarios ambiguos, casos límite, mensajes de error, estados de pantalla, permisos, qué pasa con datos existentes. Si algo contradice las reglas o toca un tema abierto de CONTEXTO.md, pregunta en lugar de suponer, y anota la duda en el PR.
+5. **Propón un plan completo** (endpoints, migraciones, pantallas, componentes que se reutilizan, pruebas por escenario) y **pide autorización expresa para ejecutarlo**. Solo un "sí" explícito de la persona al plan cuenta como autorización; no empieces el código por tu cuenta aunque el plan parezca obvio.
+
+**Las HU se marcan como "Implementada" solo a mano.** Ni Claude ni ninguna automatización cambia una HU a "Implementada" en Notion ni cierra su issue: lo hace la persona cuando el PR está fusionado y verificado.
 
 ## Stack y comandos
 
