@@ -43,3 +43,7 @@ Thumbs.db
 desktop.ini
 .idea/
 *.swp
+
+# Next.js / TypeScript generados
+next-env.d.ts
+*.tsbuildinfo

@@ -37,7 +37,7 @@ La fuente de verdad del avance es el tablero **PRODUCT BACKLOG** en Notion (espa
 
 ## Puesta en marcha local
 
-> El esqueleto de Next.js y FastAPI se crea en la tarea **SETUP** del sprint 1 (ver [docs/backlog.md](docs/backlog.md)). Hasta entonces el repositorio solo tiene documentación y estos comandos son el objetivo de esa tarea.
+> El esqueleto ya está: Next.js en `src/`, FastAPI en `backend/` (con `GET /api/salud`) y el despliegue en Vercel. Lo que falta de la tarea **SETUP** (Supabase local, login y tabla `perfiles`) llega en otro PR; mientras tanto, omite los dos pasos de `pnpm supabase` y basta con `pnpm install`, `uv sync` y `pnpm dev`.
 
 Requisitos: Node.js 20 LTS o superior, [pnpm](https://pnpm.io/), Python 3.12, [uv](https://docs.astral.sh/uv/), Git y Docker (para correr Supabase en local).
 
