@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CircleAlert, Plus, RotateCw, ShoppingBag } from "lucide-react";
 
 import { api, type EstadoPedido as Estado, type Pedido, type PedidoEnLista } from "@/lib/api";
-import { formatearFechaCorta, formatearPesos, formatearTelefono } from "@/lib/formato";
+import { formatearFechaHora, formatearPesos, formatearTelefono } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
 import { EstadoPedido, nombreEstado } from "../estado-pedido";
@@ -158,8 +158,8 @@ export function ListaPedidos() {
                         {formatearTelefono(pedido.cliente.telefono)}
                       </p>
                     </td>
-                    <td className="px-3 py-3 tabular-nums text-muted-foreground">
-                      {formatearFechaCorta(pedido.creado_en)}
+                    <td className="whitespace-nowrap px-3 py-3 tabular-nums text-muted-foreground">
+                      <time dateTime={pedido.creado_en}>{formatearFechaHora(pedido.creado_en)}</time>
                     </td>
                     <td className="px-3 py-3">
                       {pedido.modalidad_pago === "contado" ? "Contado" : "Crédito"}

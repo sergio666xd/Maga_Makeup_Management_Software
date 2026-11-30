@@ -14,6 +14,13 @@ const fechaCorta = new Intl.DateTimeFormat("es-CO", {
   timeZone: ZONA,
 });
 
+const hora = new Intl.DateTimeFormat("es-CO", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: ZONA,
+});
+
 const fechaLarga = new Intl.DateTimeFormat("es-CO", {
   weekday: "long",
   day: "numeric",
@@ -32,6 +39,15 @@ export function formatearFechaCorta(fecha: string | Date): string {
   const dia = partes.find((p) => p.type === "day")?.value ?? "";
   const mes = (partes.find((p) => p.type === "month")?.value ?? "").replace(".", "");
   return `${dia} ${mes}`;
+}
+
+/** "29 nov, 9:45 p. m." para tablas que necesitan la hora (p. ej. registro del pedido). */
+export function formatearFechaHora(fecha: string | Date): string {
+  const partes = hora.formatToParts(new Date(fecha));
+  const valor = (tipo: Intl.DateTimeFormatPartTypes) =>
+    partes.find((p) => p.type === tipo)?.value ?? "";
+  const periodo = valor("dayPeriod").replace(/\s+/g, " ");
+  return `${formatearFechaCorta(fecha)}, ${valor("hour")}:${valor("minute")} ${periodo}`.trim();
 }
 
 /** "Sábado 28 de noviembre" para encabezados. */
