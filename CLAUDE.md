@@ -22,7 +22,8 @@ Si un escenario es ambiguo, contradice las reglas o toca un tema abierto de CONT
 
 - **Frontend**: Next.js (App Router) + TypeScript + Tailwind + shadcn/ui, en `src/`. Paquetes con **pnpm**.
 - **Backend**: FastAPI + Pydantic + SQLAlchemy (Python 3.12), en `backend/`, con punto de entrada `api/index.py`. Paquetes con **uv**.
-- **Base de datos y login**: Supabase (Postgres, Auth, RLS). Migraciones SQL en `supabase/migrations/`.
+- **Base de datos**: Supabase (Postgres, RLS). Migraciones SQL en `supabase/migrations/`.
+- **Inicio de sesión**: propio en FastAPI con documento y clave, JWT en cookie `HttpOnly` ([ADR 0003](docs/decisiones/0003-login-propio.md)). Protege endpoints con `current_user` o `require_role(...)` de `backend/auth.py`.
 - **Despliegue**: un solo proyecto de Vercel. Todas las rutas de FastAPI empiezan por `/api`.
 
 ```bash
@@ -40,7 +41,7 @@ Antes de dar una tarea por terminada, corre el lint, el typecheck y las pruebas 
 - **Reglas de negocio** (umbral de $100.000, rango de cuota, cálculo de saldos, quién paga el envío, cierre de deuda): **solo** en `backend/reglas/`, como funciones puras con constantes nombradas y pruebas en `backend/tests/reglas/`. El frontend nunca decide una regla; a lo sumo muestra un cálculo provisional.
 - **Endpoints**: `backend/routers/<modulo>.py`, delgados. Validan con esquemas Pydantic de `backend/schemas/` y llaman a `backend/servicios/`.
 - **Servicios**: `backend/servicios/<modulo>.py`. Combinan reglas y base de datos dentro de **una transacción** cuando una acción cambia varias tablas (por ejemplo: pagar la cuota inicial → cambiar estado → crear deuda → actualizar lista de deudores).
-- **Frontend**: páginas en `src/app/(panel)/<modulo>/`, componentes en `src/components/`, cliente de la API en `src/lib/api.ts`. El frontend no consulta tablas de negocio directamente con supabase-js; usa la API. Supabase en el frontend es **solo para el login**. Colores, tipografía, componentes y estados de pantalla siguen [docs/diseno.md](docs/diseno.md): nada de colores hex sueltos ni nombres de estado escritos a mano.
+- **Frontend**: páginas en `src/app/(panel)/<modulo>/`, componentes en `src/components/`, cliente de la API en `src/lib/api.ts`. El frontend no usa supabase-js ni maneja tokens: todo pasa por la API y la cookie de sesión viaja sola. Colores, tipografía, componentes y estados de pantalla siguen [docs/diseno.md](docs/diseno.md): nada de colores hex sueltos ni nombres de estado escritos a mano.
 
 ## Skills y herramientas
 
@@ -54,7 +55,7 @@ Se usa la **Cloud API de Meta** para estados de cuenta y notificaciones de pedid
 
 ## Convenciones
 
-- **Idioma del código**: conceptos del negocio en español y sin tildes (`pedido`, `cliente`, `cuota_inicial`, `abono`, `saldo_pendiente`). Lo técnico puede ir en inglés. Textos de la interfaz en español con tildes.
+- **Idioma del código**: conceptos del negocio en español y sin tildes (`pedido`, `cliente`, `cuota_inicial`, `abono`, `saldo_pendiente`). Lo técnico (autenticación, salud, utilidades) va en inglés: `/api/me`, tabla `users`, `current_user`. Textos de la interfaz en español con tildes.
 - **Nombres**: Python y tablas en `snake_case` (tablas en plural: `pedidos`, `detalle_pedido`); TypeScript en `camelCase`; componentes React en `PascalCase`. La API responde JSON en `snake_case`.
 - **Dinero**: pesos colombianos **enteros** (`int` en Python, `number` entero en TS, `bigint` en Postgres). Nunca `float` ni `numeric` con decimales. En la interfaz: `Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })`.
 - **Estados**: usa exactamente los valores de [docs/arquitectura.md](docs/arquitectura.md#estados-del-pedido). No inventes estados sin actualizar ese documento.

@@ -8,7 +8,7 @@ Responsables: se asignan en Notion (columna *Responsable(s)*) y en el issue de G
 
 | ID | Historia | Rol | Depende de | Notion |
 | --- | --- | --- | --- | --- |
-| SETUP | Esqueleto Next.js + FastAPI, Supabase local, login, `perfiles`, CI y deploy en Vercel | Equipo | — | — |
+| SETUP | Esqueleto Next.js + FastAPI, Supabase local, login, `users`, CI y deploy en Vercel | Equipo | — | — |
 | HU01 | Registrar pedido (cliente con teléfono obligatorio, productos, cantidades, modalidad de pago) | Dueña | SETUP | [abrir](https://app.notion.com/p/424ba7e1c16e81caa1d9c48ae8909234) |
 | HU02 | Verificar inventario automáticamente al guardar el pedido | Dueña | HU01 (tabla `productos`) | [abrir](https://app.notion.com/p/424ba7e1c16e8139804afa240a190033) |
 | HU03 | Calcular total y si requiere cuota inicial (RN01) | Dueña | HU01 | [abrir](https://app.notion.com/p/424ba7e1c16e819a99b0dcfb8267d25b) |
