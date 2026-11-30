@@ -22,7 +22,12 @@ def test_setup_login_right_document_and_password_logs_in(client: TestClient):
     response = _login(client, "1.020.304.050", OWNER_PASSWORD)
 
     assert response.status_code == 200
-    assert response.json() == {"document": "1020304050", "name": "Dueña Prueba", "role": "duena"}
+    assert response.json() == {
+        "document": "1020304050",
+        "name": "Dueña Prueba",
+        "role": "duena",
+        "must_change_password": False,
+    }
     cookie = response.headers["set-cookie"].lower()
     assert cookie.startswith(f"{COOKIE_NAME}=")
     for attribute in ("httponly", "secure", "samesite=lax", "path=/"):

@@ -4,8 +4,9 @@ from pydantic import BaseModel, field_validator
 from pydantic_core import PydanticCustomError
 
 from backend.security.document import is_valid_document, normalize_document
+from backend.security.passwords import MIN_PASSWORD_LENGTH
 
-Role = Literal["duena", "contador"]
+Role = Literal["admin", "duena", "contador"]
 
 
 class LoginRequest(BaseModel):
@@ -28,7 +29,31 @@ class LoginRequest(BaseModel):
         return value
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+    @field_validator("current_password")
+    @classmethod
+    def check_current_password(cls, value: str) -> str:
+        if not value:
+            raise PydanticCustomError("current_password", "Escribe tu clave actual.")
+        return value
+
+    @field_validator("new_password")
+    @classmethod
+    def check_new_password(cls, value: str) -> str:
+        if len(value) < MIN_PASSWORD_LENGTH:
+            raise PydanticCustomError(
+                "new_password",
+                "La clave nueva debe tener al menos {min} caracteres.",
+                {"min": MIN_PASSWORD_LENGTH},
+            )
+        return value
+
+
 class CurrentUser(BaseModel):
     document: str
     name: str
     role: Role
+    must_change_password: bool = False

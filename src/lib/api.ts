@@ -10,19 +10,25 @@ export type Health = {
   version: string;
 };
 
-export type Role = "duena" | "contador";
+export type Role = "admin" | "duena" | "contador";
 
 export type CurrentUser = {
   document: string;
   name: string;
   role: Role;
+  /** Logged in with the temporary password: must change it before using the system. */
+  must_change_password: boolean;
 };
 
 /** How each role is written in the interface (docs/diseno.md). */
 export const ROLE_LABEL: Record<Role, string> = {
+  admin: "Administrador",
   duena: "Dueña",
   contador: "Contador",
 };
+
+/** Where someone with a temporary password is sent (src/app/change-password). */
+export const CHANGE_PASSWORD_PATH = "/change-password";
 
 type ValidationError = { loc: (string | number)[]; msg: string };
 
@@ -48,10 +54,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     let message = `La API respondió ${response.status}`;
     const fields: Record<string, string> = {};
     try {
-      const body = (await response.json()) as { detail?: string | ValidationError[] };
+      const body = (await response.json()) as {
+        detail?: string | ValidationError[];
+      };
       if (typeof body.detail === "string") message = body.detail;
       if (Array.isArray(body.detail)) {
-        for (const error of body.detail) fields[String(error.loc.at(-1))] = error.msg;
+        for (const error of body.detail)
+          fields[String(error.loc.at(-1))] = error.msg;
       }
     } catch {
       // Not JSON: keep the generic message.
@@ -70,6 +79,15 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ document, password }),
+    }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<CurrentUser>("/auth/password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword,
+      }),
     }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
 };

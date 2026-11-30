@@ -1,3 +1,4 @@
 -- Datos ficticios para desarrollo local (pnpm supabase db reset).
--- Las cuentas de la Dueña y el Contador no se siembran aquí: créalas con
+-- Las cuentas iniciales (Dueña, Contador y Administrador) las crea la migración
+-- 20261130011500_initial_users.sql con la clave temporal; otras, con
 --   uv run python -m backend.scripts.create_user --document <n> --name "<nombre>" --role duena

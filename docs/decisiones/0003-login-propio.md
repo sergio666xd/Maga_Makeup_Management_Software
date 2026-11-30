@@ -28,6 +28,7 @@ FastAPI maneja la autenticación:
 - Hay que cargar `SESSION_SECRET` en Vercel (Production y Preview), con al menos 32 caracteres aleatorios. Rotarlo cierra todas las sesiones.
 - RLS sigue activo en todas las tablas y sin políticas: Supabase Auth no participa, así que `auth.uid()` no sirve en políticas.
 - No hay recuperación de clave por correo: se restablece con el script.
+- Las tres cuentas iniciales (Dueña, Contador y Administrador) vienen en una migración con una clave temporal conocida, que se debe cambiar en el primer inicio de sesión. Como la clave está en el repositorio, hay que entrar y cambiarla en cuanto se aplique la migración en producción: hasta entonces, quien lea el repo podría entrar primero. Decisión de Sergio del 2026-11-29.
 
 ## Alternativas consideradas
 

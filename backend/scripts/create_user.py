@@ -1,4 +1,4 @@
-"""Create an account for the Dueña or the Contador, or change its password if it exists.
+"""Create an account (Admin, Dueña or Contador), or change its password if it exists.
 
 There's no public sign-up: accounts are created with this script, which writes straight
 to the database (DATABASE_URL in .env.local, or production's if you export it).
@@ -27,7 +27,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--document", required=True)
     parser.add_argument("--name", required=True)
-    parser.add_argument("--role", required=True, choices=["duena", "contador"])
+    parser.add_argument("--role", required=True, choices=["admin", "duena", "contador"])
     args = parser.parse_args()
 
     document = normalize_document(args.document)
@@ -50,6 +50,7 @@ def main() -> None:
         user.is_active = True
         user.failed_attempts = 0
         user.locked_until = None
+        user.must_change_password = False
         session.add(user)
         session.commit()
     print(f"{action}: {name} ({args.role}) entra con el documento {document}.")
