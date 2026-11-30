@@ -34,8 +34,10 @@ htmlcov/
 supabase/.branches/
 supabase/.temp/
 
-# graphify (grafo local de cada integrante)
-graphify-out/
+# graphify: el grafo se versiona (CONTRIBUTING, sección 9); la caché y el estado local no
+graphify-out/cache/
+graphify-out/manifest.json
+graphify-out/.graphify_*
 
 # Claude Code: configuración personal (la del proyecto sí se versiona)
 .claude/settings.local.json
