@@ -30,7 +30,14 @@ Decisión de stack: [decisiones/0001-stack.md](decisiones/0001-stack.md). Contex
 | Local | `next dev` en `:3000` | `next.config.ts` reescribe a `http://127.0.0.1:8000/api/*` (uvicorn) |
 | Vercel | Next.js | `vercel.json` envía `/api/(.*)` a la función Python `api/index.py` |
 
-Por eso **todas** las rutas de FastAPI empiezan con `/api` y Next.js no define rutas propias bajo `/api`. La tarea SETUP valida este enrutamiento con un deploy de preview.
+Por eso **todas** las rutas de FastAPI empiezan con `/api` y Next.js no define rutas propias bajo `/api`. Validado en Vercel el 29 nov 2026: `/` sirve Next.js y `/api/salud` y `/api/docs` llegan a FastAPI (`x-matched-path: /api/index`).
+
+### Despliegue en Vercel
+
+- Proyecto `maga-makeup` (equipo de Sergio), conectado al repositorio. Producción sale de `main` y cada PR tiene su preview.
+- Framework **Next.js** (fijado en `vercel.json`). Vercel detecta `api/index.py` como función Python e instala sus dependencias desde `pyproject.toml` (Python 3.12, por `requires-python`).
+- `api/index.py` solo importa `app` de `backend.main`; todo el código del backend vive en `backend/`.
+- Las variables de entorno se cargan en *Project Settings → Environment Variables* (ver la tabla de abajo). Por ahora no hace falta ninguna: se agregan cuando llegue Supabase.
 
 ## Estructura de carpetas
 
