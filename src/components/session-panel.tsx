@@ -1,10 +1,23 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, LogOut } from "lucide-react";
 
-import { api, ApiError, ROLE_LABEL, type CurrentUser } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  CHANGE_PASSWORD_PATH,
+  ROLE_LABEL,
+  type CurrentUser,
+} from "@/lib/api";
 
 import { LogoMaga } from "./logo-maga";
 
@@ -39,7 +52,13 @@ export function SessionPanel({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     api
       .me({ signal: controller.signal })
-      .then((user) => setState({ kind: "ok", user }))
+      .then((user) => {
+        if (user.must_change_password) {
+          router.replace(CHANGE_PASSWORD_PATH);
+          return;
+        }
+        setState({ kind: "ok", user });
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof ApiError && error.status === 401) {
@@ -48,11 +67,12 @@ export function SessionPanel({ children }: { children: ReactNode }) {
         }
         setState({
           kind: "error",
-          message: "No pudimos cargar tu perfil. Revisa tu conexión e inténtalo de nuevo.",
+          message:
+            "No pudimos cargar tu perfil. Revisa tu conexión e inténtalo de nuevo.",
         });
       });
     return () => controller.abort();
-  }, [logout]);
+  }, [logout, router]);
 
   return (
     <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col px-4 py-6 sm:px-8 sm:py-8">
@@ -65,7 +85,9 @@ export function SessionPanel({ children }: { children: ReactNode }) {
           {state.kind === "ok" && (
             <div className="hidden text-right leading-tight sm:block">
               <p className="text-sm font-medium">{state.user.name}</p>
-              <p className="text-xs text-muted-foreground">{ROLE_LABEL[state.user.role]}</p>
+              <p className="text-xs text-muted-foreground">
+                {ROLE_LABEL[state.user.role]}
+              </p>
             </div>
           )}
           <button
@@ -73,7 +95,11 @@ export function SessionPanel({ children }: { children: ReactNode }) {
             onClick={() => void logout()}
             className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium transition-[background-color,transform] duration-150 hover:bg-muted active:scale-[0.96]"
           >
-            <LogOut className="size-[18px]" strokeWidth={1.5} aria-hidden="true" />
+            <LogOut
+              className="size-[18px]"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
             Cerrar sesión
           </button>
         </div>
@@ -95,7 +121,9 @@ export function SessionPanel({ children }: { children: ReactNode }) {
         ) : (
           // Children always render (with a skeleton while the user loads) so navigation
           // between panel sections stays instant.
-          <CurrentUserContext.Provider value={state.kind === "ok" ? state.user : null}>
+          <CurrentUserContext.Provider
+            value={state.kind === "ok" ? state.user : null}
+          >
             {children}
           </CurrentUserContext.Provider>
         )}

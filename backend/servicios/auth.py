@@ -58,3 +58,27 @@ def authenticate(
         user.password_hash = hash_password(password)
     session.commit()
     return user
+
+
+class WrongCurrentPassword(Exception):
+    pass
+
+
+class SamePassword(Exception):
+    pass
+
+
+WRONG_CURRENT_PASSWORD_MESSAGE = "La clave actual no es correcta."
+SAME_PASSWORD_MESSAGE = "La clave nueva debe ser distinta de la actual."
+
+
+def change_password(session: Session, user: User, current: str, new: str) -> User:
+    """Change the password and clear the temporary-password flag. Ends other sessions."""
+    if not verify_password(user.password_hash, current):
+        raise WrongCurrentPassword(WRONG_CURRENT_PASSWORD_MESSAGE)
+    if new == current:
+        raise SamePassword(SAME_PASSWORD_MESSAGE)
+    user.password_hash = hash_password(new)
+    user.must_change_password = False
+    session.commit()
+    return user

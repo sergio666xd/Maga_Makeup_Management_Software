@@ -57,12 +57,13 @@ Datos que maneja: clientes, proveedores, productos, mensajeros, pedidos, compras
 | --- | --- | --- |
 | **Dueña** | Sí (rol `duena`) | Registra clientes, pedidos, proveedores, cuota inicial, pagos de contado, despacho y entregas. También puede registrar abonos y consultar la cartera. |
 | **Contador** | Sí (rol `contador`) | Registra la llegada de productos a bodega, consulta deudas y estados de cuenta, registra abonos y envía los estados de cuenta. Asume las tareas de los antiguos "gestores". |
+| **Administrador** | Sí (rol `admin`) | Ve el estado general del sistema y configura la Cloud API de WhatsApp y las plantillas. Tiene acceso a todo lo demás. |
 | Cliente | No | Pide, paga, abona, recibe su estado de cuenta por WhatsApp. Se identifica por su teléfono. |
 | Proveedor | No (es un dato) | Vende los productos a la empresa. |
 | Mensajero | No (es un dato) | Entrega pedidos y regresa devoluciones. |
 | Sistema | — | Verifica inventario, calcula totales, autoriza compras, genera y cierra deudas, actualiza la lista de deudores y el estado de cuenta. |
 
-**Decisión del equipo**: los roles "Gestor de Inventario", "Gestor de Finanzas", "Gestor de Cobranzas" y "Gestor de Estados de Cuenta" de la Entrega 1 **ya no se usan**. Sus tareas quedaron en el **Contador**. En código y documentos se usan solo **Dueña** y **Contador**.
+**Decisión del equipo**: los roles "Gestor de Inventario", "Gestor de Finanzas", "Gestor de Cobranzas" y "Gestor de Estados de Cuenta" de la Entrega 1 **ya no se usan**. Sus tareas quedaron en el **Contador**. En código y documentos se usan solo **Dueña**, **Contador** y **Administrador**. Los tres tienen acceso a los mismos módulos del negocio; cambia el enfoque de su panel ([arquitectura](arquitectura.md#autenticación-y-permisos)).
 
 ## 5. Ciclo de vida de un pedido
 
