@@ -142,7 +142,7 @@ Decisión: [ADR 0003](decisiones/0003-login-propio.md). Lo técnico de esta part
 1. La persona entra en `/login` con su **número de documento y su clave**. El documento acepta puntos y espacios ("1.020.304.050") y se guarda solo con números.
 2. `POST /api/auth/login` (`{ "document", "password" }`) verifica la clave (hash Argon2id) y pone la cookie `maga_session` con un JWT HS256 firmado con `SESSION_SECRET`, válido 12 horas (`HttpOnly`, `Secure`, `SameSite=Lax`). Respuestas: `200` con el usuario, `401` "El documento o la clave no son correctos." (igual si el documento no existe), `422` por campo, `429` tras 5 intentos fallidos (bloqueo de 15 minutos).
 3. El navegador manda la cookie solo en cada llamada a `/api/*`; `src/lib/api.ts` no maneja tokens. `POST /api/auth/logout` la borra y `GET /api/me` devuelve `document`, `name`, `role` y `must_change_password`.
-4. `backend/auth.py` verifica el token y carga el usuario. Dependencias: `current_user`, `require_role("duena")`, `require_role("contador")`, `require_role("duena", "contador")`. Si la clave cambió o el usuario está inactivo, responde `401`. El rol `admin` pasa todos los `require_role`.
+4. `backend/auth.py` verifica el token y carga el usuario. Dependencias: `current_user` (endpoints del negocio) y `require_role("admin")` (configuración). Si la clave cambió o el usuario está inactivo, responde `401`. El rol `admin` pasa todos los `require_role`.
 5. `src/proxy.ts` solo redirige según exista la cookie (sin ella, todo va a `/login?next=<ruta>`; con ella, `/login` va al inicio). Quien decide si la sesión es válida es la API: si `/api/me` responde `401`, el panel cierra la sesión.
 6. No hay registro público. La migración `20261130011500_initial_users.sql` crea las tres cuentas iniciales con la **clave temporal `MagaMakeUp2026`**:
 
@@ -156,16 +156,15 @@ Decisión: [ADR 0003](decisiones/0003-login-propio.md). Lo técnico de esta part
 7. `POST /api/auth/password` (`{ "current_password", "new_password" }`) cambia la clave (mínimo 8 caracteres y distinta de la actual), quita la marca de clave temporal y entrega una cookie nueva. Errores `422` en `current_password` ("La clave actual no es correcta.") o `new_password`.
 8. Para crear otra cuenta o restablecer una clave: `uv run python -m backend.scripts.create_user --document <n> --name "<nombre>" --role admin|duena|contador` (pide la clave por consola; mínimo 8 caracteres). Cambiar la clave cierra sus sesiones y quita el bloqueo.
 
-El rol `admin` puede hacer todo lo de la Dueña y el Contador y, más adelante, administrar las cuentas.
+**Permisos (decisión de Sergio, 2026-11-29):** los tres roles tienen acceso a los mismos módulos del negocio. Lo que cambia es el **enfoque del panel** de cada uno según sus funciones: qué ve primero en el inicio y qué accesos rápidos tiene. Por eso los endpoints del negocio usan `current_user`, no `require_role`.
 
-| Módulo | Dueña | Contador |
+| Rol | Enfoque del panel | Exclusivo del rol |
 | --- | --- | --- |
-| Clientes, pedidos, cuota inicial, pago de contado, despacho | ✔ | consulta |
-| Proveedores y compras | ✔ | consulta |
-| Llegada de productos (HU07) | ✔ | ✔ |
-| Deudas, estados de cuenta, lista de deudores | consulta | ✔ |
-| Abonos (HU14) | ✔ | ✔ |
-| Envío de estados de cuenta (HU12) | — | ✔ |
+| Dueña (`duena`) | Pedidos, clientes, cuota inicial, pagos de contado, despacho, proveedores y compras | — |
+| Contador (`contador`) | Llegada de productos, cartera, deudores, abonos y envío de estados de cuenta | — |
+| Administrador (`admin`) | Vista general del estado del sistema | Configuración de la Cloud API de WhatsApp, plantillas y estado del sistema: `require_role("admin")` |
+
+`require_role("admin")` es, por ahora, el único uso previsto de `require_role`. El admin pasa cualquier `require_role`.
 
 ## Entornos y variables
 

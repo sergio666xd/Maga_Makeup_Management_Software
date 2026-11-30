@@ -1,8 +1,10 @@
 """Own authentication (ADR 0003): read the token from the session cookie and load the user.
 
 Dependencies for routers:
-- `current_user`: anyone logged in who already changed their temporary password.
-- `require_role("duena")`, `require_role("contador")`, `require_role("duena", "contador")`.
+- `current_user`: anyone logged in who already changed their temporary password. The three
+  roles reach the same business modules (only their panel's focus changes), so business
+  endpoints use this one.
+- `require_role("admin")`: WhatsApp Cloud API settings, templates and system status.
   The `admin` role passes every `require_role`.
 - `session_user` / `logged_in_user`: logged in, even with a temporary password. Only for
   `/api/me`, the password change and logout.
