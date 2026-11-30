@@ -20,7 +20,7 @@ Decisión de stack: [decisiones/0001-stack.md](decisiones/0001-stack.md). Contex
 ```
 
 - **Next.js** solo pinta pantallas y llama a la API. No usa supabase-js.
-- **FastAPI** tiene toda la lógica: valida, aplica las reglas de negocio y escribe en la base de datos. También maneja el inicio de sesión ([ADR 0003](decisiones/0003-login-propio.md)): verifica en cada petición el JWT de la cookie de sesión y lee el rol (`duena` o `contador`) de la tabla `users`.
+- **FastAPI** tiene toda la lógica: valida, aplica las reglas de negocio y escribe en la base de datos. También maneja el inicio de sesión ([ADR 0003](decisiones/0003-login-propio.md)): verifica en cada petición el JWT de la cookie de sesión y lee el rol (`duena`, `contador` o `admin`) de la tabla `users`.
 - **Postgres** guarda los datos. RLS está activo en todas las tablas y sin políticas para `anon`, de modo que nadie puede leer datos de negocio con la llave pública; el backend entra con su propia conexión.
 
 ### Enrutamiento
@@ -93,7 +93,7 @@ Cada HU crea las tablas que necesita en su migración. Esta es la forma acordada
 
 | Tabla | Columnas principales | HU |
 | --- | --- | --- |
-| `users` | `id`, `document` (único, solo números, 5–12 dígitos), `name`, `role` (`duena` \| `contador`), `password_hash` (Argon2id), `is_active`, `failed_attempts`, `locked_until`, `created_at` | SETUP |
+| `users` | `id`, `document` (único, solo números, 5–12 dígitos), `name`, `role` (`duena` \| `contador` \| `admin`), `password_hash` (Argon2id), `is_active`, `failed_attempts`, `locked_until`, `created_at` | SETUP |
 | `clientes` | `id`, `nombre`, `telefono` (único, obligatorio), `centro_comercial`, `local`, `direccion`, `acepta_whatsapp`, `creado_en` | HU01, HU13 |
 | `productos` | `id`, `referencia` (única), `nombre`, `valor_venta`, `existencia` (≥ 0) | HU02, HU07 |
 | `proveedores` | `id`, `nombre`, `telefono` (único), `creado_en` | HU06 |
@@ -142,18 +142,21 @@ Decisión: [ADR 0003](decisiones/0003-login-propio.md). Lo técnico de esta part
 1. La persona entra en `/login` con su **número de documento y su clave**. El documento acepta puntos y espacios ("1.020.304.050") y se guarda solo con números.
 2. `POST /api/auth/login` (`{ "document", "password" }`) verifica la clave (hash Argon2id) y pone la cookie `maga_session` con un JWT HS256 firmado con `SESSION_SECRET`, válido 12 horas (`HttpOnly`, `Secure`, `SameSite=Lax`). Respuestas: `200` con el usuario, `401` "El documento o la clave no son correctos." (igual si el documento no existe), `422` por campo, `429` tras 5 intentos fallidos (bloqueo de 15 minutos).
 3. El navegador manda la cookie solo en cada llamada a `/api/*`; `src/lib/api.ts` no maneja tokens. `POST /api/auth/logout` la borra y `GET /api/me` devuelve `document`, `name` y `role`.
-4. `backend/auth.py` verifica el token y carga el usuario. Dependencias: `current_user`, `require_role("duena")`, `require_role("contador")`, `require_role("duena", "contador")`. Si la clave cambió o el usuario está inactivo, responde `401`.
+4. `backend/auth.py` verifica el token y carga el usuario. Dependencias: `current_user` (cualquier rol: es lo que usan los módulos de negocio) y `require_role("admin")` (solo configuración y estado del sistema). Si la clave cambió o el usuario está inactivo, responde `401`.
 5. `src/proxy.ts` solo redirige según exista la cookie (sin ella, todo va a `/login?next=<ruta>`; con ella, `/login` va al inicio). Quien decide si la sesión es válida es la API: si `/api/me` responde `401`, el panel cierra la sesión.
-6. No hay registro público. Para crear una cuenta o cambiarle la clave: `uv run python -m backend.scripts.create_user --document <n> --name "<nombre>" --role duena|contador` (pide la clave por consola; mínimo 8 caracteres). Cambiar la clave cierra sus sesiones y quita el bloqueo.
+6. No hay registro público. Para crear una cuenta o cambiarle la clave: `uv run python -m backend.scripts.create_user --document <n> --name "<nombre>" --role duena|contador|admin` (pide la clave por consola; mínimo 8 caracteres). Cambiar la clave cierra sus sesiones y quita el bloqueo.
 
-| Módulo | Dueña | Contador |
-| --- | --- | --- |
-| Clientes, pedidos, cuota inicial, pago de contado, despacho | ✔ | consulta |
-| Proveedores y compras | ✔ | consulta |
-| Llegada de productos (HU07) | ✔ | ✔ |
-| Deudas, estados de cuenta, lista de deudores | consulta | ✔ |
-| Abonos (HU14) | ✔ | ✔ |
-| Envío de estados de cuenta (HU12) | — | ✔ |
+Decisión de Sergio (30 nov 2026): los tres roles tienen el **mismo acceso** a los módulos de negocio; lo que cambia es el enfoque de su panel de inicio ([diseno.md](diseno.md#paneles-por-rol)). Admin además administra la integración con WhatsApp y ve el estado del sistema.
+
+| Módulo | Dueña | Contador | Admin |
+| --- | --- | --- | --- |
+| Clientes, pedidos, cuota inicial, pago de contado, despacho | ✔ | ✔ | ✔ |
+| Proveedores, compras y llegada de productos | ✔ | ✔ | ✔ |
+| Deudas, estados de cuenta, lista de deudores, abonos | ✔ | ✔ | ✔ |
+| Envío de estados de cuenta (HU12) | ✔ | ✔ | ✔ |
+| Configuración de la Cloud API, plantillas y estado del sistema | — | — | ✔ |
+
+> **Pendiente en el código**: hoy `users_role_valid`, `backend/schemas/auth.py`, `backend/scripts/create_user.py` y `src/lib/api.ts` solo aceptan `duena` y `contador`. Agregar `admin` requiere una **migración nueva** (no editar `20261130003011_users.sql`) y ajustar esos archivos; lo hace quien tome la primera tarea de administración.
 
 ## Entornos y variables
 

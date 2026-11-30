@@ -4,7 +4,7 @@ Contexto para Claude cuando trabaja en este repositorio. Cinco personas del equi
 
 ## El proyecto
 
-Software de gestión de pedidos, inventario y cartera para **Maga Make Up**, una microempresa de maquillaje de Medellín que vende por llamada y WhatsApp, de contado y a crédito. Usuarios: la **Dueña** y el **Contador**. Los clientes no usan el sistema; reciben su estado de cuenta por WhatsApp.
+Software de gestión de pedidos, inventario y cartera para **Maga Make Up**, una microempresa de maquillaje de Medellín que vende por llamada y WhatsApp, de contado y a crédito. Usuarios: la **Dueña**, el **Contador** y **Admin** (los tres con el mismo acceso al negocio; Admin además configura WhatsApp y ve el estado del sistema). Los clientes no usan el sistema; reciben su estado de cuenta por WhatsApp.
 
 **Lee [docs/CONTEXTO.md](docs/CONTEXTO.md) al empezar cada sesión.** Ahí están el negocio, los roles, el ciclo del pedido, cuándo nace una deuda, el glosario y los temas abiertos.
 

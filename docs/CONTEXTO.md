@@ -56,13 +56,16 @@ Datos que maneja: clientes, proveedores, productos, mensajeros, pedidos, compras
 | Actor | ¿Usa el sistema? | Qué hace |
 | --- | --- | --- |
 | **Dueña** | Sí (rol `duena`) | Registra clientes, pedidos, proveedores, cuota inicial, pagos de contado, despacho y entregas. También puede registrar abonos y consultar la cartera. |
+| **Admin** | Sí (rol `admin`) | Lo mismo que la Dueña y el Contador, y además administra la conexión con la Cloud API de Meta, revisa las plantillas y ve el estado del sistema. |
 | **Contador** | Sí (rol `contador`) | Registra la llegada de productos a bodega, consulta deudas y estados de cuenta, registra abonos y envía los estados de cuenta. Asume las tareas de los antiguos "gestores". |
 | Cliente | No | Pide, paga, abona, recibe su estado de cuenta por WhatsApp. Se identifica por su teléfono. |
 | Proveedor | No (es un dato) | Vende los productos a la empresa. |
 | Mensajero | No (es un dato) | Entrega pedidos y regresa devoluciones. |
 | Sistema | — | Verifica inventario, calcula totales, autoriza compras, genera y cierra deudas, actualiza la lista de deudores y el estado de cuenta. |
 
-**Decisión del equipo**: los roles "Gestor de Inventario", "Gestor de Finanzas", "Gestor de Cobranzas" y "Gestor de Estados de Cuenta" de la Entrega 1 **ya no se usan**. Sus tareas quedaron en el **Contador**. En código y documentos se usan solo **Dueña** y **Contador**.
+**Decisión del equipo**: los roles "Gestor de Inventario", "Gestor de Finanzas", "Gestor de Cobranzas" y "Gestor de Estados de Cuenta" de la Entrega 1 **ya no se usan**. Sus tareas quedaron en el **Contador**. En código y documentos se usan solo **Dueña**, **Contador** y **Admin**.
+
+**Decisión de Sergio (30 nov 2026)**: se agrega el rol **Admin**. Los tres roles tienen acceso a lo mismo en el negocio; cambia el enfoque de su panel según sus funciones (ver [diseno.md](diseno.md#paneles-por-rol)). Admin además tiene la sección de configuración. La tabla de arriba describe las tareas habituales de cada uno, no un límite de permisos.
 
 ## 5. Ciclo de vida de un pedido
 

@@ -10,7 +10,7 @@ Reglas visuales y de interacción del panel de Maga Make Up. Valen para **toda H
 
 ## 1. Principios
 
-1. **Para dos personas que trabajan rápido.** La Dueña registra pedidos mientras habla por WhatsApp; el Contador revisa cartera. Cada pantalla tiene **una acción principal** evidente y el resto queda en segundo plano.
+1. **Para tres roles que trabajan rápido.** La Dueña registra pedidos mientras habla por WhatsApp; el Contador revisa cartera; Admin cuida que WhatsApp y el sistema funcionen. Cada pantalla tiene **una acción principal** evidente y el resto queda en segundo plano.
 2. **El sistema dice qué sigue.** Un pedido siempre muestra su estado y el botón del siguiente paso (registrar cuota, verificar despacho, registrar entrega). Si no se puede avanzar, el botón queda deshabilitado **con el motivo escrito** al lado.
 3. **El dinero se lee de un vistazo.** Montos en pesos enteros, alineados a la derecha, con números tabulares.
 4. **Las reglas las decide el backend.** La interfaz puede mostrar un cálculo provisional (total mientras se arma el pedido, "requiere cuota inicial"), pero el valor que se guarda y los mensajes de error vienen de la API (`422` con el campo y el mensaje).
@@ -110,7 +110,7 @@ Por ahora **no hay modo oscuro**. Si se agrega, se define con sus propios valore
 
 ## 5. Estructura de las pantallas
 
-- **Menú lateral** (fondo crema) con el logo, las secciones y, abajo, el nombre y rol de quien inició sesión. Ítem activo: fondo `--card` y el ícono en `--primary`. Al lado de Pedidos, Cartera e Inventario va un contador (pedidos en curso, deudores, productos con faltantes).
+- **Menú lateral** (fondo crema) con el logo, las secciones y, abajo, el nombre y rol de quien inició sesión. *Configuración* solo aparece para Admin. Ítem activo: fondo `--card` y el ícono en `--primary`. Al lado de Pedidos, Cartera e Inventario va un contador (pedidos en curso, deudores, productos con faltantes).
 - **Contenido**: ancho máximo 1240 px, centrado. Encabezado con sobretítulo (sección o fecha), título en Lora y, a la derecha, la acción principal.
 - **Detalle y formularios largos** (detalle de pedido, nuevo pedido): panel lateral derecho (`Sheet` de shadcn, 480 px) en lugar de página nueva, para no perder la lista. La acción del panel va fija abajo.
 - **Celular** (< 820 px): el menú pasa arriba en una fila con scroll horizontal; las tarjetas se apilan; las tablas anchas se desplazan dentro de su caja (`overflow-x-auto`), nunca la página entera. La *Ruta de cobro* está pensada para celular: tarjetas por cliente agrupadas por centro comercial y un formulario de abono en hoja inferior.
@@ -125,8 +125,54 @@ Secciones del menú y su ruta (`src/app/(panel)/...`):
 | Inventario | `/inventario` | HU02, HU07 |
 | Proveedores y compras | `/proveedores`, `/compras` | HU05, HU06, HU07 |
 | Envíos WhatsApp | `/envios` | HU12 (y avisos de pedido cuando tengan HU) |
+| Configuración (solo Admin) | `/configuracion` | Sin HU todavía: Cloud API, plantillas y estado del sistema (ver sección 6) |
 
 Una sección aparece en el menú cuando su primera HU está en `main`.
+
+### Paneles por rol
+
+Hay tres roles: **Dueña**, **Contador** y **Admin**. Los tres pueden ver y hacer lo mismo en pedidos, cartera, inventario, proveedores y envíos; no se esconden secciones ni botones de negocio según el rol. Lo que cambia es el **enfoque de su Inicio**: qué aparece primero en *Requiere tu atención* y en el saludo.
+
+| Rol | Su Inicio prioriza | Exclusivo |
+| --- | --- | --- |
+| Dueña | Cuotas iniciales por cobrar, pagos de contado por confirmar, pedidos listos para recoger o en camino, pedidos listos para despachar | — |
+| Contador | Envío de estados de cuenta de la quincena, llegada de productos a bodega, clientes con más de 30 días sin abonar | — |
+| Admin | Envíos de WhatsApp fallidos, plantillas rechazadas o en revisión, avisos del sistema, y luego lo mismo que el Contador | Sección **Configuración** |
+
+Los indicadores de arriba (cartera, abonos de la quincena, pedidos en curso, contado sin confirmar) son iguales para los tres. El enfoque se arma en el frontend a partir de `role` de `/api/me`; los datos vienen de los mismos endpoints.
+
+### Configuración (solo Admin)
+
+Ruta `/configuracion`, con tres pestañas en un control segmentado:
+
+1. **Estado del sistema**
+   - Cuatro tarjetas de servicio: API del sistema, base de datos, webhook de WhatsApp y Cloud API de Meta. Cada una con un badge de estado y una línea de detalle ("Último evento hace 3 min", "9 de 1.000 conversaciones hoy").
+   - *Actividad reciente*: errores y eventos de las últimas 24 horas (envíos fallidos, plantillas rechazadas, inicios de sesión bloqueados, despliegues), con hora relativa.
+   - *Usuarios*: nombre, rol (badge), documento enmascarado (`•••• 4050`) y último acceso. Las cuentas se siguen creando desde el backend; aquí solo se consultan.
+2. **Cloud API**
+   - Datos de la conexión: número que envía, ID del número, ID de la cuenta de WhatsApp Business, versión de la Graph API y la ruta del webhook (con botón *Copiar*).
+   - Los secretos (`WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`) **nunca se muestran ni se editan en el panel**: solo un badge *Configurado* / *Falta configurar* y la nota de que se cambian en las variables de entorno de Vercel ([ADR 0002](decisiones/0002-whatsapp-cloud-api.md)).
+   - Botón principal *Probar conexión*, que confirma con un toast o muestra el error de Meta en español.
+   - Ajustes de envío: *Modo de prueba* (interruptor; con él activo, aviso de que los clientes no reciben nada), hora del envío quincenal (control segmentado) y uso del número en 24 horas (barra).
+3. **Plantillas**
+   - Tabla con nombre (en fuente monoespaciada), cuándo se usa y estado en Meta. Al elegir una fila, la vista previa muestra el texto con sus variables `{{1}}`, `{{2}}` y qué dato va en cada una.
+   - Una plantilla rechazada muestra el motivo que dio Meta y qué cambiar.
+   - Botón *Sincronizar con Meta* para refrescar los estados. Las plantillas se crean y editan en el WhatsApp Manager, no desde el panel.
+
+Estados propios de esta sección (mismos tonos de la sección 2):
+
+| Estado | Tono |
+| --- | --- |
+| Servicio: Operando | Éxito |
+| Servicio: Con avisos | Advertencia |
+| Servicio: Sin conexión | Error |
+| Plantilla: Aprobada | Éxito |
+| Plantilla: En revisión | Advertencia |
+| Plantilla: Rechazada / Pausada | Error |
+| Secreto: Configurado | Éxito |
+| Secreto: Falta configurar | Error |
+
+Rol en badges: Dueña con tono Marca, Contador con Información y Admin con Ciruela.
 
 ## 6. Componentes
 
@@ -201,7 +247,7 @@ En el detalle de cada pedido se muestra la línea de tiempo vertical de sus esta
 - Fechas: corta "27 nov" en tablas; larga "Sábado 28 de noviembre" en encabezados; zona horaria `America/Bogota`.
 - Teléfonos: `300 555 0112` (grupos 3-3-4).
 - La marca en la interfaz es siempre **Maga Make Up**. Nunca se menciona la universidad, el curso ni el equipo de desarrollo en ninguna pantalla, pie de página o metadato.
-- Interfaz en español con tildes, frases cortas y de tú. Se usa siempre **cliente(s)** (nunca "clienta"). Los roles se escriben **Dueña** y **Contador**.
+- Interfaz en español con tildes, frases cortas y de tú. Se usa siempre **cliente(s)** (nunca "clienta"). Los roles se escriben **Dueña**, **Contador** y **Admin**.
 - Usa los términos del [glosario](CONTEXTO.md#8-glosario): cuota inicial, abono, saldo pendiente, estado de cuenta, lista de deudores, quincena. No inventes sinónimos.
 
 ## 8. Gráficas y resúmenes
@@ -224,7 +270,7 @@ Ningún PR de interfaz se aprueba sin estos estados:
 | Vacío | Mensaje que explica y ofrece la acción: "Aún no hay pedidos · Nuevo pedido"; "Nadie debe nada · Todas las deudas están cerradas" (con ícono de check verde). |
 | Sin resultados | "No hay pedidos con ese filtro" + botón para limpiar filtros. |
 | Error de la API | Mensaje en español con opción de reintentar. Los `422` se muestran en el campo; los `409` (cliente o proveedor duplicado) junto al campo de teléfono. |
-| Sin permiso | Si el rol solo consulta (ver tabla de permisos en [arquitectura.md](arquitectura.md#autenticación-y-permisos)), las acciones no se muestran; no se dejan botones que fallan. |
+| Sin permiso | Solo aplica a *Configuración*: para Dueña y Contador no aparece en el menú, y si entran a la ruta ven "Esta sección es solo para Admin" con un enlace al Inicio. Nunca se dejan botones que fallan. |
 | Éxito | Toast que dice qué pasó y qué se hizo automáticamente. |
 
 ## 10. Accesibilidad
