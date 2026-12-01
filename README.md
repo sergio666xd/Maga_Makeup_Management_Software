@@ -37,9 +37,9 @@ La fuente de verdad del avance es el tablero **PRODUCT BACKLOG** en Notion (espa
 
 ## Puesta en marcha local
 
-> Para entrar en local, llena `SESSION_SECRET` en `.env.local` y después de `pnpm supabase db reset` entra con una de las cuentas iniciales (por ejemplo, documento `1111111111` y clave temporal `MagaMakeUp2026`); el sistema te pide cambiar la clave. Detalles en [docs/arquitectura.md](docs/arquitectura.md#autenticación-y-permisos).
+> Para entrar en local, llena `SESSION_SECRET` en `.env.local` y después de `pnpm db:reset` entra con una de las cuentas iniciales (por ejemplo, documento `1111111111` y clave temporal `MagaMakeUp2026`); el sistema te pide cambiar la clave. Detalles en [docs/arquitectura.md](docs/arquitectura.md#autenticación-y-permisos).
 
-Requisitos: Node.js 20 LTS o superior, [pnpm](https://pnpm.io/), Python 3.12, [uv](https://docs.astral.sh/uv/), Git y Docker (para correr Supabase en local).
+Requisitos: Node.js 20 LTS o superior, [pnpm](https://pnpm.io/), Python 3.12, [uv](https://docs.astral.sh/uv/), Git y Docker (solo para un Postgres local; Supabase vive en la nube y en local no se instala).
 
 ```bash
 git clone https://github.com/sergio666xd/Maga_Makeup_Management_Software.git
@@ -47,8 +47,8 @@ cd Maga_Makeup_Management_Software
 pnpm install                 # dependencias del frontend
 uv sync                      # dependencias del backend (crea .venv)
 cp .env.example .env.local   # pide los valores al equipo, nunca los subas al repo
-pnpm supabase start          # Postgres + Auth locales con Docker
-pnpm supabase db reset       # aplica migraciones y datos de prueba
+pnpm db:up                   # Postgres 17 en Docker (127.0.0.1:54322)
+pnpm db:reset                # borra la base local, aplica migraciones y datos de prueba
 pnpm dev                     # Next.js en :3000 y FastAPI en :8000 al mismo tiempo
 ```
 

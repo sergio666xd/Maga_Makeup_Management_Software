@@ -8,6 +8,10 @@
     "dev:api": "uv run uvicorn backend.main:app --reload --port 8000",
     "build": "node scripts/migrate.mjs && next build",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs --manual",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:reset": "node --env-file-if-exists=.env.local scripts/db-reset.mjs",
+    "db:new": "node scripts/db-new.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit"
@@ -31,7 +35,6 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "postgres": "3.4.9",
-    "supabase": "3.2.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   },
