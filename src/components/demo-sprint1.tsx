@@ -107,8 +107,8 @@ export function DemoSprint1() {
             Datos de demostración del sprint 1
           </h2>
           <p className="mt-1 text-pretty text-sm text-muted-foreground">
-            Crea clientes «Demo ·» con pedidos ya entregados o con la cuota inicial pagada, para
-            ver la cartera y el estado de cuenta antes de que lleguen las historias que cambian
+            Crea clientes de muestra (teléfonos 399 000 000x) con pedidos ya entregados o con la
+            cuota inicial pagada, para ver la cartera y el estado de cuenta antes de que lleguen las historias que cambian
             esos estados. Las deudas las genera el sistema con su lógica real.
           </p>
         </div>
@@ -164,7 +164,7 @@ export function DemoSprint1() {
               </Link>
               {accion === "confirmar_borrado" || accion === "borrando" ? (
                 <span className="flex flex-wrap items-center gap-2 rounded-lg bg-estado-advertencia px-3 py-1.5 text-[13px] text-estado-advertencia-foreground">
-                  ¿Borrar los clientes, pedidos y deudas «Demo ·»? Los datos reales no se tocan.
+                  ¿Borrar los clientes, pedidos y deudas de demostración? Los datos reales no se tocan.
                   <button
                     type="button"
                     onClick={() => void borrar()}

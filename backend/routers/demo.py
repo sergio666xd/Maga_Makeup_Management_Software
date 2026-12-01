@@ -30,9 +30,7 @@ def estado_demo(session: Annotated[Session, Depends(get_session)]) -> EstadoDemo
     """Si los datos de demostración están cargados, con sus clientes."""
     clientes = session.scalars(
         select(Cliente)
-        .where(
-            Cliente.telefono.in_(servicio.TELEFONOS), Cliente.nombre.startswith(servicio.PREFIJO)
-        )
+        .where(Cliente.telefono.in_(servicio.TELEFONOS), Cliente.nombre.in_(servicio.NOMBRES))
         .order_by(Cliente.telefono)
     ).all()
     return EstadoDemo(cargada=bool(clientes), clientes=[_resumen(c) for c in clientes])
