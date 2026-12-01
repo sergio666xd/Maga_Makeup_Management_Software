@@ -391,3 +391,26 @@ def test_hu11_buscar_cliente_pide_al_menos_2_caracteres(contador: TestClient):
 
 def test_hu11_buscar_cliente_no_interpreta_comodines(contador: TestClient, cliente):
     assert contador.get("/api/clientes/buscar", params={"q": "%%"}).json() == []
+
+
+def test_hu11_ordena_compras_con_fechas_con_y_sin_zona_horaria(
+    contador: TestClient, db: Session, cliente, productos
+):
+    labial, _ = productos
+    con_zona = _pedido(db, cliente, [(labial, 1)], creado_en=HACE_UNA_SEMANA)
+    sin_zona = _pedido(
+        db,
+        cliente,
+        [(labial, 2)],
+        creado_en=datetime(2026, 11, 20, 12, 0),  # sin tzinfo
+    )
+    _con_deuda(db, con_zona, "entregado")
+    _con_deuda(db, sin_zona, "entregado")
+    # SQLite devuelve las fechas sin zona; en la sesión, una queda con zona y la otra sin ella.
+    con_zona.creado_en = HACE_UNA_SEMANA
+    db.flush()
+    assert con_zona.creado_en.tzinfo is not None and sin_zona.creado_en.tzinfo is None
+
+    estado = contador.get(f"/api/clientes/{cliente.id}/estado-de-cuenta").json()
+
+    assert [c["valor_total"] for c in estado["compras"]] == [50_000, 25_000]
