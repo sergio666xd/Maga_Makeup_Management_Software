@@ -1,4 +1,5 @@
-"""Cartera (HU10): generar la deuda de un pedido a crédito y consultarla.
+"""Cartera (HU10, HU11): generar la deuda de un pedido a crédito, consultarla y armar el estado
+de cuenta del cliente.
 
 Las funciones que escriben (`al_cambiar_estado`, `generar_deuda`, `cargar_envio_a_deuda`) no
 hacen commit: las llama el servicio que cambia el estado del pedido (HU04, HU08) dentro de su
@@ -6,16 +7,30 @@ propia transacción, para que el cambio de estado y la deuda queden juntos o no 
 """
 
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.modelos import Cliente, Deuda, Pedido
-from backend.reglas.cartera import genera_deuda, saldo_cliente, saldo_inicial
+from backend.reglas.cartera import (
+    genera_deuda,
+    saldo_cliente,
+    saldo_inicial,
+    situacion_estado_cuenta,
+    valor_compra,
+)
 from backend.reglas.envio import envio_cargado_al_cliente
-from backend.schemas.cartera import DeudaEnLista, DeudaSalida, DeudasCliente
+from backend.schemas.cartera import (
+    CompraEstadoCuenta,
+    DeudaEnLista,
+    DeudaSalida,
+    DeudasCliente,
+    EstadoCuenta,
+)
 from backend.schemas.pedidos import ClienteResumen, LineaSalida
 from backend.servicios.errores import NoEncontrado
+from backend.servicios.estado_cuenta_pdf import HORA_COLOMBIA
 
 ESTADO_ABIERTA = "abierta"
 CLIENTE_NO_EXISTE = "El cliente no existe."
@@ -90,8 +105,8 @@ def listar_deudas(session: Session, estado: str | None = None) -> list[Deuda]:
     return list(session.scalars(consulta).unique())
 
 
-def deudas_de_cliente(session: Session, cliente_id: uuid.UUID) -> DeudasCliente:
-    """Deudas del cliente, la más antigua primero, con su saldo total (E3, E5)."""
+def _cliente_y_deudas(session: Session, cliente_id: uuid.UUID) -> tuple[Cliente, list[Deuda]]:
+    """El cliente y todas sus deudas (abiertas y cerradas), la más antigua primero."""
     cliente = session.get(Cliente, cliente_id)
     if cliente is None:
         raise NoEncontrado(CLIENTE_NO_EXISTE)
@@ -100,10 +115,64 @@ def deudas_de_cliente(session: Session, cliente_id: uuid.UUID) -> DeudasCliente:
             select(Deuda).where(Deuda.cliente_id == cliente_id).order_by(Deuda.creada_en)
         ).unique()
     )
+    return cliente, deudas
+
+
+def _saldo_total(deudas: list[Deuda]) -> int:
+    return saldo_cliente(d.saldo for d in deudas if d.estado == ESTADO_ABIERTA)
+
+
+def deudas_de_cliente(session: Session, cliente_id: uuid.UUID) -> DeudasCliente:
+    """Deudas del cliente, la más antigua primero, con su saldo total (E3, E5)."""
+    cliente, deudas = _cliente_y_deudas(session, cliente_id)
     return DeudasCliente(
         cliente=_cliente(cliente),
-        saldo_total=saldo_cliente(d.saldo for d in deudas if d.estado == ESTADO_ABIERTA),
+        saldo_total=_saldo_total(deudas),
         deudas=[a_salida(d) for d in deudas],
+    )
+
+
+def estado_de_cuenta(
+    session: Session, cliente_id: uuid.UUID, ahora: datetime | None = None
+) -> EstadoCuenta:
+    """Estado de cuenta del cliente (HU11, RN07): cada compra a crédito con su valor, la cuota
+    inicial, los abonos y su saldo, ordenadas por fecha de compra, y el saldo total pendiente.
+
+    Los abonos van vacíos hasta que HU14 cree la tabla `abonos`: ese día basta con llenar
+    `abonos` en `_compra` y el resto (pantalla, PDF) ya los muestra.
+    """
+    cliente, deudas = _cliente_y_deudas(session, cliente_id)
+    compras = sorted((_compra(d) for d in deudas), key=lambda c: _en_utc(c.fecha_compra))
+    saldo_total = _saldo_total(deudas)
+    return EstadoCuenta(
+        cliente=_cliente(cliente),
+        fecha_consulta=(ahora or datetime.now(HORA_COLOMBIA)).astimezone(HORA_COLOMBIA),
+        situacion=situacion_estado_cuenta(len(deudas), saldo_total),  # type: ignore[arg-type]
+        saldo_total=saldo_total,
+        compras=compras,
+    )
+
+
+def _en_utc(fecha: datetime) -> datetime:
+    """Para ordenar: una fecha sin zona horaria (SQLite en las pruebas) se toma como UTC."""
+    return fecha if fecha.tzinfo else fecha.replace(tzinfo=UTC)
+
+
+def _compra(deuda: Deuda) -> CompraEstadoCuenta:
+    pedido = deuda.pedido
+    return CompraEstadoCuenta(
+        deuda_id=deuda.id,
+        pedido_id=pedido.id,
+        pedido_consecutivo=pedido.consecutivo,
+        fecha_compra=pedido.creado_en,
+        productos=_lineas(pedido),
+        valor_total=deuda.valor_total,
+        costo_envio=deuda.costo_envio,
+        valor_compra=valor_compra(deuda.valor_total, deuda.costo_envio),
+        cuota_inicial=deuda.cuota_inicial,
+        abonos=[],
+        saldo=deuda.saldo,
+        estado=deuda.estado,  # type: ignore[arg-type]
     )
 
 
@@ -124,19 +193,23 @@ def a_salida(deuda: Deuda) -> DeudaSalida:
         costo_envio=deuda.costo_envio,
         saldo=deuda.saldo,
         estado=deuda.estado,  # type: ignore[arg-type]
-        productos=[
-            LineaSalida(
-                producto_id=linea.producto_id,
-                nombre=linea.producto.nombre,
-                marca=linea.producto.marca,
-                peso=linea.producto.peso,
-                cantidad=linea.cantidad,
-                valor_unitario=linea.valor_unitario,
-                subtotal=linea.cantidad * linea.valor_unitario,
-            )
-            for linea in sorted(pedido.detalle, key=lambda d: d.producto.nombre.lower())
-        ],
+        productos=_lineas(pedido),
     )
+
+
+def _lineas(pedido: Pedido) -> list[LineaSalida]:
+    return [
+        LineaSalida(
+            producto_id=linea.producto_id,
+            nombre=linea.producto.nombre,
+            marca=linea.producto.marca,
+            peso=linea.producto.peso,
+            cantidad=linea.cantidad,
+            valor_unitario=linea.valor_unitario,
+            subtotal=linea.cantidad * linea.valor_unitario,
+        )
+        for linea in sorted(pedido.detalle, key=lambda d: d.producto.nombre.lower())
+    ]
 
 
 def a_lista(deuda: Deuda) -> DeudaEnLista:

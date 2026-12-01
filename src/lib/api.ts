@@ -234,6 +234,76 @@ export type DeudasCliente = {
   deudas: Deuda[];
 };
 
+// --- HU11 · Estado de cuenta ----------------------------------------------------------
+
+/** sin_movimientos (E4), al_dia (E3) o con_saldo (E1). La decide el backend. */
+export type SituacionEstadoCuenta = "sin_movimientos" | "al_dia" | "con_saldo";
+
+/** Un abono a una deuda. Llegan con HU14; mientras tanto la lista viene vacía. */
+export type Abono = {
+  id: string;
+  valor: number;
+  fecha: string;
+  medio: string;
+};
+
+/** Una compra a crédito: valor_compra = valor_total + costo_envio;
+ * saldo = valor_compra − cuota_inicial − abonos. */
+export type CompraEstadoCuenta = {
+  deuda_id: string;
+  pedido_id: string;
+  pedido_consecutivo: number;
+  fecha_compra: string;
+  productos: Pedido["lineas"];
+  valor_total: number;
+  costo_envio: number;
+  valor_compra: number;
+  cuota_inicial: number;
+  abonos: Abono[];
+  saldo: number;
+  estado: EstadoDeuda;
+};
+
+/** Estado de cuenta de un cliente: compras por fecha (la más antigua primero) y saldo. */
+export type EstadoCuenta = {
+  cliente: ClienteResumen;
+  fecha_consulta: string;
+  situacion: SituacionEstadoCuenta;
+  saldo_total: number;
+  compras: CompraEstadoCuenta[];
+};
+
+/** Un archivo descargado de la API, con el nombre que propone el backend. */
+export type Archivo = { contenido: Blob; nombre: string };
+
+async function requestArchivo(path: string, nombrePorDefecto: string): Promise<Archivo> {
+  const response = await fetch(`/api${path}`, { credentials: "same-origin" });
+  if (!response.ok) {
+    let message = `La API respondió ${response.status}`;
+    try {
+      const body = (await response.json()) as { detail?: unknown };
+      if (typeof body.detail === "string") message = body.detail;
+    } catch {
+      // Not JSON: keep the generic message.
+    }
+    throw new ApiError(response.status, message);
+  }
+  const disposicion = response.headers.get("Content-Disposition") ?? "";
+  const nombre = /filename="([^"]+)"/.exec(disposicion)?.[1] ?? nombrePorDefecto;
+  return { contenido: await response.blob(), nombre };
+}
+
+// --- Demostración del sprint 1 (solo Administrador; no es una HU) -----------------------
+
+export type EstadoDemo = { cargada: boolean; clientes: ClienteResumen[] };
+export type DemoCargada = {
+  clientes: ClienteResumen[];
+  pedidos: number;
+  deudas: number;
+  escenarios: string[];
+};
+export type DemoBorrada = { clientes: number; pedidos: number; deudas: number; productos: number };
+
 function postJson<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, {
     method: "POST",
@@ -283,4 +353,17 @@ export const api = {
     request<DeudaEnLista[]>(estado ? `/deudas?estado=${estado}` : "/deudas", init),
   deudasCliente: (clienteId: string, init?: RequestInit) =>
     request<DeudasCliente>(`/clientes/${encodeURIComponent(clienteId)}/deudas`, init),
+
+  buscarClientes: (texto: string, init?: RequestInit) =>
+    request<ClienteResumen[]>(`/clientes/buscar?q=${encodeURIComponent(texto)}`, init),
+  estadoDeCuenta: (clienteId: string, init?: RequestInit) =>
+    request<EstadoCuenta>(`/clientes/${encodeURIComponent(clienteId)}/estado-de-cuenta`, init),
+  estadoDemo: (init?: RequestInit) => request<EstadoDemo>("/demo/sprint1", init),
+  cargarDemo: () => request<DemoCargada>("/demo/sprint1", { method: "POST" }),
+  borrarDemo: () => request<DemoBorrada>("/demo/sprint1", { method: "DELETE" }),
+  estadoDeCuentaPdf: (clienteId: string) =>
+    requestArchivo(
+      `/clientes/${encodeURIComponent(clienteId)}/estado-de-cuenta.pdf`,
+      "estado-de-cuenta.pdf",
+    ),
 };

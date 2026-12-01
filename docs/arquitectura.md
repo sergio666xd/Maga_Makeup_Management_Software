@@ -141,6 +141,30 @@ Vistas derivadas (no se guardan a mano, así se cumple RN07):
 - Endpoints (con `current_user`): `GET /api/deudas?estado=abierta|cerrada` (tabla de Cartera) y `GET /api/clientes/{id}/deudas` (deudas del cliente, la más antigua primero, con productos, saldo de cada una y `saldo_total` de las abiertas; lo usa **HU11**). Cliente inexistente: `404` "El cliente no existe.".
 - Pantalla: `/cartera` con las deudas abiertas.
 
+### Estado de cuenta (HU11)
+
+- Endpoints (con `current_user`, los tres roles):
+  - `GET /api/clientes/{id}/estado-de-cuenta`: `{ cliente, fecha_consulta, situacion, saldo_total, compras }`. Cada compra es una deuda (abierta o cerrada) con `pedido_consecutivo`, `fecha_compra` (fecha del pedido), `productos`, `valor_total`, `costo_envio`, `valor_compra` (= total + envío), `cuota_inicial`, `abonos`, `saldo` y `estado`. Ordenadas por fecha de compra, la más antigua primero. `fecha_consulta` va en hora de Colombia (UTC−5).
+  - `GET /api/clientes/{id}/estado-de-cuenta.pdf`: el mismo contenido en PDF (`Content-Disposition: attachment`, `estado-de-cuenta-<teléfono>-<fecha>.pdf`). `409` "El cliente no tiene movimientos: no hay estado de cuenta para exportar." si no tiene deudas.
+  - `GET /api/clientes/buscar?q=`: hasta 20 clientes (`id`, `nombre`, `telefono`) cuyo nombre contiene `q` o cuyo teléfono empieza por esos dígitos; incluye clientes sin deudas. `422` en `q` si tiene menos de 2 caracteres.
+  - Cliente inexistente: `404` "El cliente no existe.".
+- `situacion` la decide `situacion_estado_cuenta` (`backend/reglas/cartera.py`): `sin_movimientos` (nunca tuvo deudas, E4), `al_dia` (tuvo deudas y el saldo total es $0, E3) o `con_saldo` (E1). La interfaz no la recalcula.
+- **Abonos**: la lista `abonos` de cada compra va vacía hasta HU14. Cuando exista la tabla `abonos`, basta con llenarla en `_compra` (`backend/servicios/cartera.py`); la pantalla y el PDF ya muestran cada abono con fecha, medio y valor. HU15 no necesita otro endpoint: el estado de cuenta se arma en cada consulta (RN07).
+- **PDF**: `backend/servicios/estado_cuenta_pdf.py` con **fpdf2** (Python puro, sin binarios). Fuente base Helvetica: cubre el español; un carácter fuera de ella (un emoji) se cambia por "?" en vez de romper la descarga. HU12 puede reutilizar `generar_pdf(estado)` para el envío por WhatsApp.
+- Pantallas: buscador *Estado de cuenta* en `/cartera`, el nombre del cliente en la tabla de deudas abre su estado de cuenta, y la página `/cartera/clientes/[id]` muestra el saldo, cada compra (tabla en escritorio, tarjetas en celular) y el botón *Exportar PDF* (deshabilitado si no hay movimientos).
+- La página exporta `instant = false`: es la primera ruta dinámica del panel y el menú del layout (`MenuPanel`) lee la URL con `usePathname()` fuera de `<Suspense>`. La próxima ruta dinámica (p. ej. un detalle de pedido) tendrá el mismo aviso; la solución de fondo es envolver el menú en `<Suspense>` en el layout.
+
+### Demostración del sprint 1 (no es una HU)
+
+HU10 y HU11 dependen de estados que llegan después: *Cuota Inicial Abonada* (HU04) y *Entregado* (HU08) en el sprint 2, y el cierre de la deuda (HU14, HU16) en el sprint 3. Para mostrarlas en el despliegue (decisión del equipo para la entrega del sprint 1, 1 dic 2026):
+
+- `backend/servicios/demo.py` crea, en una sola transacción, 3 clientes «Demo ·» (teléfonos `3990000001`–`3990000003`, `acepta_whatsapp = false`), 3 productos «Demo ·» con una imagen de muestra y 5 pedidos. El total y el estado inicial salen de las reglas de HU01 y HU03, y los cambios de estado pasan por `al_cambiar_estado` (HU10): **las deudas las genera el código real**.
+- Lo único simulado: asignar la cuota inicial y el envío (lo harán HU04 y HU08) y cerrar en $0 la deuda de un cliente (lo harán HU14 y HU16).
+- Escenarios: Laura con saldo (crédito < $100.000 entregado con envío, crédito ≥ $100.000 con cuota pagada y un pedido de contado que no genera deuda), Camila al día (deuda cerrada) y Valentina sin movimientos (pedido a crédito registrado, sin entregar).
+- Endpoints, solo Administrador (`require_role()`): `GET /api/demo/sprint1` (si está cargada), `POST /api/demo/sprint1` (`409` si ya está cargada o si un cliente real usa uno de esos teléfonos) y `DELETE /api/demo/sprint1` (borra los clientes «Demo ·» con todos sus pedidos y deudas, también los registrados en vivo, y los productos «Demo ·» que ningún pedido real use).
+- Pantalla: tarjeta *Datos de demostración del sprint 1* en Inicio, visible solo para el Administrador.
+- **Uso**: el día de la entrega, entrar como Administrador → *Cargar* → hacer la demostración → *Borrar*. Cuando HU04, HU08, HU14 y HU16 estén en `main`, se borran `backend/servicios/demo.py`, `backend/routers/demo.py`, `backend/schemas/demo.py`, sus pruebas y `src/components/demo-sprint1.tsx`.
+
 ## Estados del pedido
 
 `pedidos.estado` (flujo del pedido):
@@ -206,5 +230,5 @@ Entornos: **local** (solo Postgres 17 en Docker con `compose.yaml`; no se instal
 
 ## Decisiones pendientes
 
-- **PDF del estado de cuenta** (HU11): generarlo en el backend con una librería pura de Python (`fpdf2` o `reportlab`) para poder reutilizarlo en el envío por WhatsApp.
+- **PDF del estado de cuenta** (HU11): se genera en el backend con `fpdf2` (librería pura de Python) para poder reutilizarlo en el envío por WhatsApp (HU12).
 - **WhatsApp**: decidido, Cloud API de Meta con plantillas *utility* para estados de cuenta y notificaciones de pedido ([ADR 0002](decisiones/0002-whatsapp-cloud-api.md)). Código en `backend/whatsapp/`.
