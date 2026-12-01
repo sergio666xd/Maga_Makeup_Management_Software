@@ -6,12 +6,12 @@
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 5, .example 1, .toml 1)
 
 ## Summary
-- 1238 nodes · 2948 edges · 74 communities (56 shown, 18 thin omitted)
+- 1243 nodes · 2947 edges · 74 communities (57 shown, 17 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 93 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c04e710c`
+- Built from commit: `78f4ce26`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -27,28 +27,28 @@
 - Guía de diseño de la interfaz
 - steps
 - test_hu01_pedidos.py
-- imagenes.py
-- estado_de_cuenta
+- ErrorAlmacen
+- deudas_de_cliente
 - modelos/__init__.py
 - test_hu03_calcular_total.py
 - ErrorCampo
 - compilerOptions
-- routers/clientes.py
+- ErrorCampo
 - servicios/cartera.py
 - test_hu11_estado_cuenta.py
 - components.json
-- servicios/auth.py
+- get_session
 - Contexto del proyecto Maga Make Up
 - devDependencies
 - session-panel.tsx
-- test_hu01_clientes.py
+- test_hu10_deudas.py
 - dependencies
 - package.json
-- normalizar_telefono
+- test_hu01_productos.py
 - Cómo trabajamos
 - Reglas de negocio
 - migrate.mjs
-- AlmacenLocal
+- db.py
 - CLAUDE.md
 - scripts
 - estado-cuenta.tsx
@@ -56,7 +56,7 @@
 - 0002 · WhatsApp con la Cloud API de Meta
 - Cuándo usar cada una
 - pull_request_template.md
-- Arquitectura
+- servicios/pedidos.py
 - historia-usuario.md
 - NNNN · Título corto de la decisión
 - app/layout.tsx
@@ -69,18 +69,17 @@
 - pnpm-workspace.yaml
 - AGENTS.md
 - .claude/CLAUDE.md
-- servicios/pedidos.py
+- test_pedido.py
 - maga-makeup-api
-- require_role
+- current_user
 - routers/cartera.py
 - test_initial_users.py
-- main.py
-- servicios/clientes.py
+- health.py
+- envio_cargado_al_cliente
 - get_session
+- estado_de_cuenta
 - generar_deuda
-- ChangePasswordRequest
 - supabase@3.2.0
-- NuevoPedido
 
 ## God Nodes (most connected - your core abstractions)
 1. `cn()` - 34 edges
@@ -92,56 +91,56 @@
 7. `_cambiar()` - 19 edges
 8. `react` - 19 edges
 9. `lucide-react` - 18 edges
-10. `Base` - 17 edges
+10. `CurrentUser` - 17 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Sprint 1 · 27 nov – 2 dic 2026` --references--> `al_cambiar_estado()`  [INFERRED]
+  docs/backlog.md → backend/servicios/cartera.py
 - `Convenciones` --references--> `current_user()`  [INFERRED]
   CLAUDE.md → backend/auth.py
 - `Stack y comandos` --references--> `current_user()`  [INFERRED]
   CLAUDE.md → backend/auth.py
-- `Cartera: generación de la deuda (HU10)` --references--> `current_user()`  [INFERRED]
-  docs/arquitectura.md → backend/auth.py
-- `Sprint 1 · 27 nov – 2 dic 2026` --references--> `al_cambiar_estado()`  [INFERRED]
-  docs/backlog.md → backend/servicios/cartera.py
 - `Despliegue en Vercel` --references--> `main()`  [INFERRED]
   docs/arquitectura.md → backend/scripts/create_user.py
+- `Autenticación y permisos` --references--> `current_user()`  [INFERRED]
+  docs/arquitectura.md → backend/auth.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (74 total, 18 thin omitted)
+## Communities (74 total, 17 thin omitted)
 
 ### Community 0 - "schemas/pedidos.py"
 Cohesion: 0.05
-Nodes (23): tipo_real_de_imagen(), buscar_productos(), imagen_producto(), listar_proveedores(), registrar_producto(), ClienteNuevo, validar_telefono(), _uuid_obligatorio() (+15 more)
+Nodes (20): normalizar_telefono(), telefono_valido(), buscar_cliente(), buscar_clientes(), registrar_cliente(), ClienteNuevo, ClienteSalida, validar_telefono() (+12 more)
 
 ### Community 1 - "routers/auth.py"
-Cohesion: 0.14
-Nodes (13): current_user(), logged_in_user(), session_user(), to_current_user(), User, _field_error(), login(), logout() (+5 more)
+Cohesion: 0.10
+Nodes (19): logged_in_user(), session_user(), to_current_user(), User, _field_error(), login(), logout(), me() (+11 more)
 
 ### Community 2 - "routers/demo.py"
-Cohesion: 0.20
-Nodes (12): AbonoSalida, CompraEstadoCuenta, DeudaEnLista, DeudaSalida, EstadoCuenta, ClienteResumen, LineaSalida, a_lista() (+4 more)
+Cohesion: 0.16
+Nodes (12): AbonoSalida, CompraEstadoCuenta, DeudaEnLista, DeudaSalida, DeudasCliente, ClienteResumen, LineaSalida, a_lista() (+4 more)
 
 ### Community 3 - "test_auth.py"
 Cohesion: 0.14
-Nodes (19): create_token(), password_fingerprint(), read_token(), _secret(), _login(), test_setup_login_document_with_letters_returns_422_with_message(), test_setup_login_empty_password_returns_422_with_message(), test_setup_login_five_failed_attempts_lock_for_15_minutes() (+11 more)
+Nodes (19): create_token(), InvalidToken, password_fingerprint(), read_token(), _secret(), _login(), test_setup_login_document_with_letters_returns_422_with_message(), test_setup_login_empty_password_returns_422_with_message() (+11 more)
 
 ### Community 4 - "api.ts"
-Cohesion: 0.11
-Nodes (19): TEXTOS, TONOS, Abono, ApiError, Archivo, CompraEstadoCuenta, Deuda, DeudasCliente (+11 more)
+Cohesion: 0.10
+Nodes (24): TEXTOS, TONOS, Errores, MENSAJES, TIPOS, Abono, ApiError, Archivo (+16 more)
 
 ### Community 5 - "nuevo-pedido.tsx"
 Cohesion: 0.08
-Nodes (38): react, Busqueda, Errores, FormularioCliente(), cambiar(), texto(), MENSAJES, Campo() (+30 more)
+Nodes (38): react, Errores, FormularioCliente(), cambiar(), texto(), MENSAJES, Campo(), CampoMonto() (+30 more)
 
 ### Community 6 - "cn"
 Cohesion: 0.12
-Nodes (20): ChangePasswordPage(), metadata, LoginPage(), metadata, ChangePasswordForm(), Errors, MESSAGES, Errors (+12 more)
+Nodes (22): lucide-react, ChangePasswordPage(), metadata, LoginPage(), metadata, ChangePasswordForm(), Errors, MESSAGES (+14 more)
 
 ### Community 7 - "lista-pedidos.tsx"
-Cohesion: 0.17
-Nodes (14): metadata, PedidosPage(), ESTADOS, nombreEstado(), Tono, TONOS, Carga, Chip() (+6 more)
+Cohesion: 0.14
+Nodes (16): 7. Dinero, fechas y textos, metadata, PedidosPage(), ESTADOS, nombreEstado(), Tono, TONOS, Carga (+8 more)
 
 ### Community 8 - "Guía de diseño de la interfaz"
 Cohesion: 0.08
@@ -155,45 +154,49 @@ Nodes (23): runs-on, steps, concurrency, cancel-in-progress, group, runs-on, ste
 Cohesion: 0.27
 Nodes (18): _campos(), _cuantos(), _pedido(), test_hu01_contado_desde_100000_si_se_guarda(), test_hu01_e1_consecutivos_crecen_de_uno_en_uno(), test_hu01_e1_credito_menor_a_100000_queda_registrado(), test_hu01_e1_domicilio_sin_direccion_usa_la_de_trabajo(), test_hu01_e1_pedido_de_contado_queda_registrado_con_consecutivo() (+10 more)
 
-### Community 12 - "estado_de_cuenta"
-Cohesion: 0.17
-Nodes (7): saldo_cliente(), _cliente_y_deudas(), deudas_de_cliente(), _en_utc(), estado_de_cuenta(), _saldo_total(), test_hu10_e5_saldo_del_cliente_suma_sus_deudas_abiertas()
+### Community 11 - "ErrorAlmacen"
+Cohesion: 0.21
+Nodes (3): ErrorAlmacen, AlmacenLocal, AlmacenSupabase
+
+### Community 12 - "deudas_de_cliente"
+Cohesion: 0.29
+Nodes (4): saldo_cliente(), deudas_de_cliente(), _saldo_total(), test_hu10_e5_saldo_del_cliente_suma_sus_deudas_abiertas()
 
 ### Community 13 - "modelos/__init__.py"
-Cohesion: 0.05
-Nodes (50): get_settings(), Settings, Base, Cliente, Deuda, DetallePedido, Pedido, Producto (+42 more)
+Cohesion: 0.15
+Nodes (12): Base, Cliente, Deuda, DetallePedido, Pedido, Producto, Proveedor, almacen() (+4 more)
 
 ### Community 14 - "test_hu03_calcular_total.py"
 Cohesion: 0.30
 Nodes (15): _calcular(), _campos(), _linea(), test_hu03_calculo_no_guarda_nada(), test_hu03_calculo_requiere_sesion(), test_hu03_calculo_valida_productos_y_cantidades(), test_hu03_e1_producto_repetido_suma_sus_cantidades(), test_hu03_e1_total_es_suma_de_cantidad_por_valor_unitario() (+7 more)
 
 ### Community 15 - "ErrorCampo"
-Cohesion: 0.17
+Cohesion: 0.13
 Nodes (3): registrar_manejadores(), Conflicto, NoEncontrado
 
 ### Community 16 - "compilerOptions"
 Cohesion: 0.11
 Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+10 more)
 
-### Community 17 - "routers/clientes.py"
-Cohesion: 0.19
-Nodes (5): buscar_cliente(), buscar_clientes(), registrar_cliente(), ClienteSalida, ErrorCampo
+### Community 17 - "ErrorCampo"
+Cohesion: 0.28
+Nodes (4): ErrorCampo, crear_pedido(), _lineas_con_precio(), obtener_pedido()
 
 ### Community 18 - "servicios/cartera.py"
-Cohesion: 0.11
-Nodes (20): genera_deuda(), momento_de_deuda(), saldo_inicial(), situacion_estado_cuenta(), valor_compra(), envio_a_cargo_del_cliente(), envio_cargado_al_cliente(), test_hu10_e1_credito_menor_100000_genera_deuda_al_entregar() (+12 more)
+Cohesion: 0.15
+Nodes (14): genera_deuda(), momento_de_deuda(), saldo_inicial(), situacion_estado_cuenta(), valor_compra(), test_hu10_e1_credito_menor_100000_genera_deuda_al_entregar(), test_hu10_e2_credito_desde_100000_genera_deuda_al_pagar_cuota(), test_hu10_e2_cuota_igual_al_total_deja_saldo_cero() (+6 more)
 
 ### Community 19 - "test_hu11_estado_cuenta.py"
 Cohesion: 0.07
-Nodes (48): _alto_texto(), _compra(), _dato(), _Documento, _en_colombia(), _encabezado(), _fila_valor(), formatear_fecha() (+40 more)
+Nodes (49): EstadoCuenta, _alto_texto(), _compra(), _dato(), _Documento, _en_colombia(), _encabezado(), _fila_valor() (+41 more)
 
 ### Community 20 - "components.json"
 Cohesion: 0.11
 Nodes (17): aliases, components, hooks, lib, ui, utils, iconLibrary, rsc (+9 more)
 
-### Community 21 - "servicios/auth.py"
-Cohesion: 0.25
-Nodes (8): needs_rehash(), _as_utc(), authenticate(), change_password(), InvalidCredentials, SamePassword, UserLocked, WrongCurrentPassword
+### Community 21 - "get_session"
+Cohesion: 0.11
+Nodes (14): get_session(), buscar_productos(), imagen_producto(), listar_proveedores(), registrar_producto(), ProductoSalida, AlmacenImagenes, get_almacen_imagenes() (+6 more)
 
 ### Community 22 - "Contexto del proyecto Maga Make Up"
 Cohesion: 0.12
@@ -204,12 +207,12 @@ Cohesion: 0.14
 Nodes (14): eslintConfig, devDependencies, concurrently@10.0.7, eslint@^9, eslint-config-next@16.4.6, tailwindcss@4.3.3, @types/node@^20, @types/react-dom@^19 (+6 more)
 
 ### Community 24 - "session-panel.tsx"
-Cohesion: 0.16
-Nodes (15): lucide-react, PanelLayout(), HomePage(), ApiStatus(), State, MenuPanel(), SECCIONES, CurrentUserContext (+7 more)
+Cohesion: 0.18
+Nodes (12): PanelLayout(), HomePage(), ApiStatus(), State, CurrentUserContext, SessionPanel(), SessionState, useCurrentUser() (+4 more)
 
-### Community 25 - "test_hu01_clientes.py"
-Cohesion: 0.27
-Nodes (10): _campos(), test_hu01_cliente_exige_nombre_y_direcciones(), test_hu01_clientes_exige_sesion(), test_hu01_e3_busca_cliente_existente_por_telefono_con_espacios(), test_hu01_e3_registra_cliente_nuevo_y_queda_disponible(), test_hu01_e3_telefono_inexistente_avisa_que_el_cliente_no_existe(), test_hu01_e4_cliente_sin_campo_telefono_no_se_guarda(), test_hu01_e4_cliente_sin_telefono_no_se_guarda() (+2 more)
+### Community 25 - "test_hu10_deudas.py"
+Cohesion: 0.11
+Nodes (29): _campos(), test_hu01_cliente_exige_nombre_y_direcciones(), test_hu01_clientes_exige_sesion(), test_hu01_e3_busca_cliente_existente_por_telefono_con_espacios(), test_hu01_e3_registra_cliente_nuevo_y_queda_disponible(), test_hu01_e3_telefono_inexistente_avisa_que_el_cliente_no_existe(), test_hu01_e4_cliente_sin_campo_telefono_no_se_guarda(), test_hu01_e4_cliente_sin_telefono_no_se_guarda() (+21 more)
 
 ### Community 26 - "dependencies"
 Cohesion: 0.14
@@ -219,9 +222,9 @@ Nodes (14): dependencies, class-variance-authority@0.7.1, clsx@2.1.1, lucide-rea
 Cohesion: 0.15
 Nodes (12): @tailwindcss/turbopack@4.3.3, @types/react@^19, typescript@^5, engines, node, name, packageManager, private (+4 more)
 
-### Community 29 - "normalizar_telefono"
-Cohesion: 0.28
-Nodes (4): normalizar_telefono(), telefono_valido(), test_setup_users_migration_creates_three_accounts_with_temporary_password(), test_hu01_e4_telefono_se_normaliza_y_valida()
+### Community 29 - "test_hu01_productos.py"
+Cohesion: 0.18
+Nodes (13): AlmacenEnMemoria, _campos(), test_hu01_busca_productos_por_nombre_o_marca(), test_hu01_e5_imagen_que_no_es_jpg_png_ni_webp_se_rechaza(), test_hu01_e5_precios_deben_ser_mayores_a_cero(), test_hu01_e5_producto_exige_precio_de_compra_y_de_venta(), test_hu01_e5_producto_sin_imagen_no_se_guarda(), test_hu01_e5_proveedor_es_opcional_pero_debe_existir() (+5 more)
 
 ### Community 30 - "Cómo trabajamos"
 Cohesion: 0.13
@@ -235,6 +238,10 @@ Nodes (12): Constantes, Generación de la deuda (HU10), Otras reglas de los crit
 Cohesion: 0.18
 Nodes (7): postgres@3.4.9, postgres, databaseUrl, isManual, isVercel, MIGRATIONS_DIR, sql
 
+### Community 33 - "db.py"
+Cohesion: 0.16
+Nodes (5): get_settings(), Settings, client(), db(), settings()
+
 ### Community 34 - "CLAUDE.md"
 Cohesion: 0.18
 Nodes (10): Al terminar, Antes de escribir código, Convenciones, Dónde va cada cosa, El proyecto, graphify, Límites, Skills y herramientas (+2 more)
@@ -244,12 +251,12 @@ Cohesion: 0.22
 Nodes (9): scripts, build, db:migrate, dev, dev:api, dev:next, lint, start (+1 more)
 
 ### Community 36 - "estado-cuenta.tsx"
-Cohesion: 0.12
-Nodes (26): 7. Dinero, fechas y textos, EstadoCuentaPage(), instant, metadata, BuscarCliente(), Aviso(), Carga, Compra() (+18 more)
+Cohesion: 0.18
+Nodes (18): EstadoCuentaPage(), instant, metadata, Aviso(), Carga, Compra(), Contenido(), EsqueletoEstadoCuenta() (+10 more)
 
 ### Community 37 - "servicios/auth.py"
-Cohesion: 0.13
-Nodes (11): get_engine(), normalize_url(), main(), is_valid_document(), normalize_document(), hash_password(), verify_password(), test_setup_db_supabase_url_uses_psycopg() (+3 more)
+Cohesion: 0.09
+Nodes (14): get_engine(), normalize_url(), ChangePasswordRequest, LoginRequest, main(), is_valid_document(), normalize_document(), hash_password() (+6 more)
 
 ### Community 38 - "0002 · WhatsApp con la Cloud API de Meta"
 Cohesion: 0.25
@@ -263,9 +270,9 @@ Nodes (8): Construir la interfaz, Cuándo usar cada una, Documentar, entregar y 
 Cohesion: 0.25
 Nodes (7): Base de datos, Capturas o video, Checklist, Escenarios de aceptación, Historia de usuario, Notas para quien revisa, Qué cambia
 
-### Community 41 - "Arquitectura"
+### Community 41 - "servicios/pedidos.py"
 Cohesion: 0.25
-Nodes (8): Arquitectura, Decisiones pendientes, Despliegue en Vercel, Enrutamiento, Entornos y variables, Estados del pedido, Estructura de carpetas, Vista general
+Nodes (8): CalculoPedido, LineaCalculada, LineaNueva, PedidoEnLista, PedidoNuevo, PedidoParaCalcular, PedidoSalida, calcular_pedido()
 
 ### Community 42 - "historia-usuario.md"
 Cohesion: 0.29
@@ -296,64 +303,60 @@ Cohesion: 0.40
 Nodes (5): Documentación, Maga Make Up · Gestión de pedidos y estados de cuenta, Puesta en marcha local, Roles del sistema, Stack
 
 ### Community 49 - "lista-deudas.tsx"
-Cohesion: 0.16
-Nodes (11): nextConfig, next, CarteraPage(), metadata, Carga, ListaDeudas(), EstadoPedido(), claseBoton (+3 more)
+Cohesion: 0.11
+Nodes (20): nextConfig, next, CarteraPage(), metadata, BuscarCliente(), Busqueda, Carga, ListaDeudas() (+12 more)
 
 ### Community 50 - "vercel.json"
 Cohesion: 0.50
 Nodes (3): framework, rewrites, $schema
 
-### Community 55 - "servicios/pedidos.py"
-Cohesion: 0.07
-Nodes (37): agrupar_lineas(), calcular_total(), cuota_inicial_valida(), estado_inicial(), estado_pago_inicial(), LineaPedido, requiere_cuota_inicial(), vende_por_debajo_del_costo() (+29 more)
+### Community 55 - "test_pedido.py"
+Cohesion: 0.11
+Nodes (15): agrupar_lineas(), calcular_total(), cuota_inicial_valida(), estado_pago_inicial(), LineaPedido, tipo_real_de_imagen(), vende_por_debajo_del_costo(), test_hu01_e1_contado_queda_pendiente_de_pago_y_credito_sin_estado_de_pago() (+7 more)
 
-### Community 64 - "require_role"
-Cohesion: 0.29
-Nodes (3): require_role(), owner_only_route(), Autenticación y permisos
+### Community 64 - "current_user"
+Cohesion: 0.24
+Nodes (11): current_user(), estado_inicial(), requiere_cuota_inicial(), test_hu03_e3_credito_desde_100000_requiere_cuota(), test_hu03_e4_contado_o_credito_menor_a_100000_no_requiere_cuota(), test_rn01_credito_desde_100000_inclusive_requiere_cuota(), Calcular total (HU03), Cartera: generación de la deuda (HU10) (+3 more)
 
 ### Community 65 - "routers/cartera.py"
-Cohesion: 0.18
-Nodes (5): deudas_de_cliente(), estado_de_cuenta(), estado_de_cuenta_pdf(), listar_deudas(), DeudasCliente
+Cohesion: 0.21
+Nodes (4): deudas_de_cliente(), estado_de_cuenta(), estado_de_cuenta_pdf(), listar_deudas()
 
 ### Community 66 - "test_initial_users.py"
-Cohesion: 0.31
-Nodes (9): _add_user(), _change(), _login(), test_setup_users_admin_passes_every_role_check(), test_setup_users_change_password_requires_a_session(), test_setup_users_changing_password_unlocks_the_system(), test_setup_users_invalid_new_password_returns_422_on_the_field(), test_setup_users_temporary_password_only_allows_me_and_change() (+1 more)
+Cohesion: 0.14
+Nodes (20): require_role(), _add_user(), _change(), _login(), owner_only_route(), test_setup_users_admin_passes_every_role_check(), test_setup_users_change_password_requires_a_session(), test_setup_users_changing_password_unlocks_the_system() (+12 more)
 
-### Community 69 - "servicios/clientes.py"
-Cohesion: 0.31
-Nodes (3): buscar(), buscar_por_telefono(), crear_cliente()
+### Community 68 - "envio_cargado_al_cliente"
+Cohesion: 0.24
+Nodes (5): envio_a_cargo_del_cliente(), envio_cargado_al_cliente(), test_hu10_envio_con_2_o_mas_unidades_lo_asume_la_duena(), test_hu10_envio_con_menos_de_2_unidades_lo_paga_el_cliente(), test_hu10_sin_costo_de_envio_no_se_carga_nada()
 
 ### Community 70 - "get_session"
-Cohesion: 0.18
-Nodes (4): get_session(), calcular_pedido(), listar_pedidos(), registrar_pedido()
+Cohesion: 0.17
+Nodes (7): calcular_pedido(), listar_pedidos(), registrar_pedido(), a_lista(), a_salida(), _cliente(), listar_pedidos()
 
 ### Community 72 - "generar_deuda"
-Cohesion: 0.33
-Nodes (6): al_cambiar_estado(), cargar_envio_a_deuda(), _deuda_del_pedido(), generar_deuda(), listar_deudas(), _unidades()
-
-### Community 75 - "NuevoPedido"
-Cohesion: 0.31
-Nodes (7): ControlSegmentado(), NuevoPedido(), buscarCliente(), cerrar(), elegirCliente(), guardar(), reiniciar()
+Cohesion: 0.25
+Nodes (7): al_cambiar_estado(), cargar_envio_a_deuda(), _cliente_y_deudas(), _deuda_del_pedido(), generar_deuda(), listar_deudas(), _unidades()
 
 ## Knowledge Gaps
-- **3 isolated node(s):** `ADR-0003`, `maga-makeup-api`, `ADR-0003`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 463 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **3 isolated node(s):** `ADR-0003`, `ADR-0003`, `maga-makeup-api`
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 468 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Guía de diseño de la interfaz` connect `Guía de diseño de la interfaz` to `README.md`, `estado-cuenta.tsx`?**
-  _High betweenness centrality (0.333) - this node is a cross-community bridge._
-- **What connects `ADR-0003`, `maga-makeup-api`, `ADR-0003` to the rest of the system?**
+- **Why does `Guía de diseño de la interfaz` connect `Guía de diseño de la interfaz` to `README.md`, `lista-pedidos.tsx`?**
+  _High betweenness centrality (0.351) - this node is a cross-community bridge._
+- **What connects `ADR-0003`, `ADR-0003`, `maga-makeup-api` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `schemas/pedidos.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.05112279025322503 - nodes in this community are weakly interconnected._
-- **Why does `formatearFechaHora()` connect `estado-cuenta.tsx` to `lista-pedidos.tsx`?**
-  _High betweenness centrality (0.313) - this node is a cross-community bridge._
+  _Cohesion score 0.05339506172839506 - nodes in this community are weakly interconnected._
+- **Why does `7. Dinero, fechas y textos` connect `lista-pedidos.tsx` to `Guía de diseño de la interfaz`?**
+  _High betweenness centrality (0.325) - this node is a cross-community bridge._
 - **Should `routers/auth.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.13825757575757575 - nodes in this community are weakly interconnected._
-- **Why does `7. Dinero, fechas y textos` connect `estado-cuenta.tsx` to `Guía de diseño de la interfaz`?**
-  _High betweenness centrality (0.313) - this node is a cross-community bridge._
+  _Cohesion score 0.10175763182238667 - nodes in this community are weakly interconnected._
+- **Why does `formatearFechaHora()` connect `lista-pedidos.tsx` to `lista-deudas.tsx`, `estado-cuenta.tsx`?**
+  _High betweenness centrality (0.325) - this node is a cross-community bridge._
 - **Should `test_auth.py` be split into smaller, more focused modules?**
   _Cohesion score 0.13911290322580644 - nodes in this community are weakly interconnected._
