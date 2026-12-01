@@ -2,8 +2,9 @@
 
 HU10 y HU11 dependen de cambios de estado que llegan en el sprint 2 (HU04: Cuota Inicial
 Abonada, HU08: Entregado) y del cierre de deudas del sprint 3 (HU14, HU16). Para mostrarlas en el
-despliegue, este servicio crea clientes, productos y pedidos marcados como "Demo ·" y los lleva a
-esos estados con el código real de cada HU:
+despliegue, este servicio crea clientes, productos y pedidos de muestra (sin etiqueta visible: se
+reconocen por los teléfonos 399 000 000x y por la ruta de imagen `demo/`) y los lleva a esos estados
+con el código real de cada HU:
 
 - Total, estado inicial y cuota: reglas de HU01 y HU03 (`backend/reglas/pedido.py`).
 - Deuda: `al_cambiar_estado` de HU10, el mismo punto único que usarán HU04 y HU08.
@@ -34,7 +35,7 @@ from backend.servicios.cartera import al_cambiar_estado
 from backend.servicios.errores import Conflicto
 from backend.servicios.imagenes import AlmacenImagenes
 
-PREFIJO = "Demo · "
+RUTA_IMAGEN = "demo/"  # así se reconocen los productos de demostración
 YA_CARGADA = "Los datos de demostración ya están cargados. Bórralos antes de cargarlos de nuevo."
 TELEFONO_OCUPADO = "Ya hay un cliente real con un teléfono de demostración (399 000 000x)."
 
@@ -76,6 +77,8 @@ CLIENTES = (
     ),
 )
 TELEFONOS = tuple(c.telefono for c in CLIENTES)
+# Antes los nombres llevaban "Demo · "; se aceptan también para poder borrar una demo vieja.
+NOMBRES = tuple(c.nombre for c in CLIENTES) + tuple("Demo · " + c.nombre for c in CLIENTES)
 
 PRODUCTOS = (
     _ProductoDemo("labial", "Labial mate", "Marca A", "4 g", 12_000, 25_000),
@@ -195,7 +198,7 @@ def cargar_demo(
 ) -> ResultadoDemo:
     """Crea los datos de demostración en una sola transacción (o no crea nada)."""
     existentes = session.scalars(select(Cliente).where(Cliente.telefono.in_(TELEFONOS))).all()
-    if any(c.nombre.startswith(PREFIJO) for c in existentes):
+    if any(c.nombre in NOMBRES for c in existentes):
         raise Conflicto("demo", YA_CARGADA)
     if existentes:
         raise Conflicto("demo", TELEFONO_OCUPADO)
@@ -208,15 +211,19 @@ def cargar_demo(
     try:
         productos: dict[str, Producto] = {}
         for datos in PRODUCTOS:
-            nombre = PREFIJO + datos.nombre
+            nombre = datos.nombre
             existente = session.scalar(
-                select(Producto).where(Producto.nombre == nombre, Producto.marca == datos.marca)
+                select(Producto).where(
+                    Producto.nombre == nombre,
+                    Producto.marca == datos.marca,
+                    Producto.imagen_ruta.startswith(RUTA_IMAGEN),
+                )
             )
             if existente is not None:  # quedó de una demo anterior usada en un pedido real
                 productos[datos.clave] = existente
                 continue
             producto_id = uuid.uuid4()
-            ruta = f"demo/{producto_id}.png"
+            ruta = f"{RUTA_IMAGEN}{producto_id}.png"
             almacen.subir(ruta, imagen, "image/png")
             rutas_subidas.append(ruta)
             producto = Producto(
@@ -236,7 +243,7 @@ def cargar_demo(
         for datos in CLIENTES:
             cliente = Cliente(
                 id=uuid.uuid4(),
-                nombre=PREFIJO + datos.nombre,
+                nombre=datos.nombre,
                 telefono=datos.telefono,
                 direccion_trabajo=datos.direccion_trabajo,
                 direccion_residencia=datos.direccion_residencia,
@@ -326,9 +333,7 @@ def borrar_demo(session: Session, almacen: AlmacenImagenes) -> ResultadoBorrado:
     les hayan registrado en vivo) y los productos de demostración que ningún pedido real use."""
     clientes = list(
         session.scalars(
-            select(Cliente).where(
-                Cliente.telefono.in_(TELEFONOS), Cliente.nombre.startswith(PREFIJO)
-            )
+            select(Cliente).where(Cliente.telefono.in_(TELEFONOS), Cliente.nombre.in_(NOMBRES))
         )
     )
     ids_clientes = [c.id for c in clientes]
@@ -344,7 +349,9 @@ def borrar_demo(session: Session, almacen: AlmacenImagenes) -> ResultadoBorrado:
     en_uso = select(DetallePedido.producto_id)
     productos = list(
         session.scalars(
-            select(Producto).where(Producto.nombre.startswith(PREFIJO), Producto.id.not_in(en_uso))
+            select(Producto).where(
+                Producto.imagen_ruta.startswith(RUTA_IMAGEN), Producto.id.not_in(en_uso)
+            )
         ).unique()
     )
     rutas = [p.imagen_ruta for p in productos]

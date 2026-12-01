@@ -67,7 +67,7 @@ def test_demo_carga_clientes_pedidos_y_deudas(admin: TestClient, db: Session, al
     assert respuesta.status_code == 200
     cuerpo = respuesta.json()
     assert [c["telefono"] for c in cuerpo["clientes"]] == list(TELEFONOS)
-    assert all(c["nombre"].startswith("Demo · ") for c in cuerpo["clientes"])
+    assert not any("Demo" in c["nombre"] for c in cuerpo["clientes"])
     assert (cuerpo["pedidos"], cuerpo["deudas"]) == (5, 3)
     assert len(cuerpo["escenarios"]) == 5
     assert _contar(db, Pedido) == 5
@@ -182,3 +182,14 @@ def test_demo_borrar_quita_solo_lo_de_demostracion(
 
 def test_demo_borrar_sin_datos_no_hace_nada(admin: TestClient):
     assert admin.delete(RUTA).json() == {"clientes": 0, "pedidos": 0, "deudas": 0, "productos": 0}
+
+
+def test_demo_borra_tambien_la_version_con_etiqueta(admin: TestClient, db: Session):
+    """Una demo cargada antes de quitar la etiqueta «Demo ·» se reconoce y se borra."""
+    admin.post(RUTA)
+    for cliente in db.scalars(select(Cliente).where(Cliente.telefono.in_(TELEFONOS))):
+        cliente.nombre = "Demo · " + cliente.nombre
+    db.commit()
+
+    assert admin.get(RUTA).json()["cargada"] is True
+    assert admin.delete(RUTA).json()["clientes"] == 3
