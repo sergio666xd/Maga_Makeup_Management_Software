@@ -21,7 +21,7 @@ import zlib
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from backend.modelos import Cliente, DetallePedido, Deuda, Pedido, Producto, User
@@ -212,14 +212,17 @@ def cargar_demo(
         productos: dict[str, Producto] = {}
         for datos in PRODUCTOS:
             nombre = datos.nombre
+            # Sin la etiqueta «Demo ·», un producto real puede llamarse igual (índice único por
+            # nombre, marca y peso sin mayúsculas). Si existe, se usa ese y no se crea otro; como
+            # su imagen no está en demo/, borrar_demo nunca lo toca.
             existente = session.scalar(
                 select(Producto).where(
-                    Producto.nombre == nombre,
-                    Producto.marca == datos.marca,
-                    Producto.imagen_ruta.startswith(RUTA_IMAGEN),
+                    func.lower(Producto.nombre) == nombre.lower(),
+                    func.lower(Producto.marca) == datos.marca.lower(),
+                    func.lower(func.coalesce(Producto.peso, "")) == datos.peso.lower(),
                 )
             )
-            if existente is not None:  # quedó de una demo anterior usada en un pedido real
+            if existente is not None:
                 productos[datos.clave] = existente
                 continue
             producto_id = uuid.uuid4()

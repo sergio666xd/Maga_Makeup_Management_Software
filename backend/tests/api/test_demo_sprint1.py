@@ -167,7 +167,8 @@ def test_demo_borrar_quita_solo_lo_de_demostracion(
     respuesta = admin.delete(RUTA)
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"clientes": 3, "pedidos": 5, "deudas": 3, "productos": 3}
+    # «Labial mate» ya existía como producto real: la demo lo usa y no lo borra.
+    assert respuesta.json() == {"clientes": 3, "pedidos": 5, "deudas": 3, "productos": 2}
     assert db.scalars(select(Cliente.nombre)).all() == ["Laura Gómez"]
     assert db.scalars(select(Pedido.id)).all() == [real.id]
     assert {p.nombre for p in db.scalars(select(Producto)).unique()} == {
@@ -193,3 +194,25 @@ def test_demo_borra_tambien_la_version_con_etiqueta(admin: TestClient, db: Sessi
 
     assert admin.get(RUTA).json()["cargada"] is True
     assert admin.delete(RUTA).json()["clientes"] == 3
+
+
+def test_demo_usa_el_producto_real_que_se_llama_igual(admin: TestClient, db: Session, almacen):
+    """Un producto real con el mismo nombre, marca y peso no impide cargar la demo ni se borra."""
+    real = Producto(
+        nombre="labial mate",
+        marca="MARCA A",
+        peso="4 g",
+        precio_compra=10_000,
+        valor_venta=20_000,
+        existencia=3,
+        imagen_ruta="productos/real.png",
+    )
+    db.add(real)
+    db.commit()
+
+    assert admin.post(RUTA).status_code == 200
+    assert len(almacen.archivos) == 2  # solo se suben las imágenes de los otros dos productos
+
+    admin.delete(RUTA)
+    db.expire_all()
+    assert db.get(Producto, real.id) is not None
