@@ -30,7 +30,7 @@ Sigue estos pasos en orden. **No escribas código hasta completar el paso 5.**
 
 - **Frontend**: Next.js (App Router) + TypeScript + Tailwind + shadcn/ui, en `src/`. Paquetes con **pnpm**.
 - **Backend**: FastAPI + Pydantic + SQLAlchemy (Python 3.12), en `backend/`, con punto de entrada `api/index.py`. Paquetes con **uv**.
-- **Base de datos**: Supabase (Postgres, RLS). Migraciones SQL en `supabase/migrations/`.
+- **Base de datos**: Postgres de Supabase en la nube (integración de Vercel), con RLS. Migraciones SQL en `supabase/migrations/`. **En local no se instala Supabase**: solo un Postgres en Docker (`compose.yaml`).
 - **Inicio de sesión**: propio en FastAPI con documento y clave, JWT en cookie `HttpOnly` ([ADR 0003](docs/decisiones/0003-login-propio.md)). Protege endpoints con `current_user` o `require_role(...)` de `backend/auth.py`.
 - **Despliegue**: un solo proyecto de Vercel. Todas las rutas de FastAPI empiezan por `/api`.
 
@@ -38,8 +38,9 @@ Sigue estos pasos en orden. **No escribas código hasta completar el paso 5.**
 pnpm dev                               # Next (:3000) + FastAPI (:8000)
 pnpm lint && pnpm typecheck            # frontend
 uv run ruff check . && uv run ruff format --check . && uv run pytest   # backend
-pnpm supabase migration new <nombre>   # nueva migración
-pnpm supabase db reset                 # reaplica migraciones + seed en local
+pnpm db:up                             # Postgres local en Docker (:54322)
+pnpm db:new <nombre>                   # nueva migración vacía en supabase/migrations/
+pnpm db:reset                          # base local desde cero: migraciones + seed (se niega si no es local)
 pnpm db:migrate                        # aplica migraciones pendientes a DATABASE_URL (producción lo hace solo al desplegar)
 ```
 

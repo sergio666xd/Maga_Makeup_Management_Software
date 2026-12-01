@@ -49,7 +49,7 @@ Por eso **todas** las rutas de FastAPI empiezan con `/api` y Next.js no define r
 │   ├── main.py               # Crea la app, CORS, incluye routers con prefijo /api
 │   ├── config.py             # Variables de entorno (pydantic-settings)
 │   ├── db.py                 # Engine y sesión de SQLAlchemy
-│   ├── auth.py               # Verifica JWT de Supabase y rol (dependencias de FastAPI)
+│   ├── auth.py               # Sesión propia (ADR 0003): JWT en cookie y rol
 │   ├── modelos/              # Tablas mapeadas con SQLAlchemy
 │   ├── schemas/              # Entradas y salidas Pydantic por módulo
 │   ├── reglas/               # Reglas de negocio puras (sin base de datos)
@@ -77,9 +77,7 @@ Por eso **todas** las rutas de FastAPI empiezan con `/api` y Next.js no define r
 │   └── lib/
 │       ├── api.ts            # cliente de la API con el token de sesión
 │       ├── formato.ts        # formato de pesos y fechas
-│       └── supabase/         # clientes de Supabase solo para Auth
 ├── supabase/
-│   ├── config.toml
 │   ├── migrations/           # SQL versionado (única forma de cambiar el esquema)
 │   └── seed.sql              # datos ficticios para desarrollo
 ├── docs/
@@ -92,6 +90,8 @@ Por eso **todas** las rutas de FastAPI empiezan con `/api` y Next.js no define r
 Cada HU crea las tablas que necesita en su migración. Esta es la forma acordada para que no choquen. Dinero en `bigint` (pesos), fechas en `timestamptz`.
 
 **Las migraciones se aplican solas en cada despliegue de producción.** `pnpm build` corre primero `scripts/migrate.mjs`, que aplica a `DATABASE_URL` las migraciones de `supabase/migrations/` que falten, cada una en su transacción, y las registra en `supabase_migrations.schema_migrations` (la misma tabla de la CLI de Supabase). Si una falla, el build falla y el despliegue no sale. Los builds de preview y los locales no migran, para que un PR sin fusionar no cambie la base de producción. A mano: `pnpm db:migrate` (usa la `DATABASE_URL` de `.env.local`).
+
+**En local la base es un Postgres 17 en Docker** (`compose.yaml`, `pnpm db:up`), no Supabase: el login es propio (ADR 0003) y las imágenes caen a `IMAGENES_DIR`, así que no hace falta nada más. `pnpm db:reset` borra la base local, crea lo mínimo de Supabase que usan las migraciones (`scripts/local-db/supabase-stub.sql`, hoy solo `storage.buckets`), aplica las migraciones con el mismo `scripts/migrate.mjs` de producción y carga `supabase/seed.sql`. Se niega a correr si `DATABASE_URL` no apunta a esta máquina. Si una migración nueva usa otro objeto propio de Supabase (roles `anon`/`authenticated`, `auth.*`, extensiones), agrégalo al stub en el mismo PR.
 
 | Tabla | Columnas principales | HU |
 | --- | --- | --- |
@@ -226,7 +226,7 @@ Decisión: [ADR 0003](decisiones/0003-login-propio.md). Lo técnico de esta part
 | `IMAGENES_DIR` | Back | Solo local: carpeta para las imágenes cuando no hay Supabase Storage (por defecto `.local/imagenes`) |
 | `WHATSAPP_*` | Back | Cloud API de Meta, ver [ADR 0002](decisiones/0002-whatsapp-cloud-api.md) |
 
-Entornos: **local** (Supabase con Docker), **preview** (un deploy de Vercel por PR) y **producción** (rama `main`). Preview y producción usan el proyecto de Supabase en la nube; la configuración de Vercel y Supabase la administra Sergio.
+Entornos: **local** (solo Postgres 17 en Docker con `compose.yaml`; no se instala Supabase ni su CLI), **preview** (un deploy de Vercel por PR) y **producción** (rama `main`). Preview y producción usan el proyecto de Supabase en la nube; la configuración de Vercel y Supabase la administra Sergio.
 
 ## Decisiones pendientes
 
