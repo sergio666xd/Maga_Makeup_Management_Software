@@ -7,17 +7,17 @@ Requisitos: Python 3.8 o superior (Tkinter y SQLite vienen incluidos).
 Los datos se guardan en el archivo maga_makeup.db, junto a este programa.
 Para empezar la demostración desde cero, basta con borrar ese archivo.
 """
+
 from __future__ import annotations
 
 import os
 import sqlite3
 import sys
-from datetime import datetime
-
 import tkinter as tk
-from tkinter import ttk, messagebox, simpledialog
+from datetime import datetime
+from tkinter import messagebox, simpledialog, ttk
 
-UMBRAL_CUOTA = 100_000          # RN01: pedidos a crédito desde $100.000 requieren cuota inicial
+UMBRAL_CUOTA = 100_000  # RN01: pedidos a crédito desde $100.000 requieren cuota inicial
 CONTADO, CREDITO = "Contado", "Crédito"
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "maga_makeup.db")
 
@@ -56,7 +56,8 @@ def requiere_cuota_inicial(total: int, modalidad: str) -> bool:
 
 def estado_inicial(total: int, modalidad: str) -> str:
     """HU01 - CA1: un pedido sin cuota inicial queda "Registrado".
-    Un pedido a crédito desde $100.000 queda "Esperando cuota inicial" (la cuota se registra en la HU04)."""
+    Un pedido a crédito desde $100.000 queda "Esperando cuota inicial"
+    (la cuota se registra en la HU04)."""
     return "Esperando cuota inicial" if requiere_cuota_inicial(total, modalidad) else "Registrado"
 
 
@@ -136,16 +137,20 @@ class Repositorio:
     def _cargar_datos_demo(self):
         with self.con:
             if self.con.execute("SELECT COUNT(*) FROM productos").fetchone()[0] == 0:
-                self.con.executemany("INSERT INTO productos (referencia, nombre, valor) VALUES (?,?,?)",
-                                     PRODUCTOS_DEMO)
+                self.con.executemany(
+                    "INSERT INTO productos (referencia, nombre, valor) VALUES (?,?,?)",
+                    PRODUCTOS_DEMO,
+                )
             if self.con.execute("SELECT COUNT(*) FROM clientas").fetchone()[0] == 0:
-                self.con.executemany("INSERT INTO clientas (nombre, telefono, local) VALUES (?,?,?)",
-                                     CLIENTAS_DEMO)
+                self.con.executemany(
+                    "INSERT INTO clientas (nombre, telefono, local) VALUES (?,?,?)", CLIENTAS_DEMO
+                )
 
     # --- clientas ---
     def buscar_clienta(self, telefono: str) -> dict | None:
-        fila = self.con.execute("SELECT * FROM clientas WHERE telefono = ?",
-                                (limpiar_telefono(telefono),)).fetchone()
+        fila = self.con.execute(
+            "SELECT * FROM clientas WHERE telefono = ?", (limpiar_telefono(telefono),)
+        ).fetchone()
         return dict(fila) if fila else None
 
     def registrar_clienta(self, nombre: str, telefono: str, local: str = "") -> dict:
@@ -156,8 +161,10 @@ class Repositorio:
         if self.buscar_clienta(tel):
             raise ValueError("Ya existe una clienta con ese teléfono.")
         with self.con:
-            self.con.execute("INSERT INTO clientas (nombre, telefono, local) VALUES (?,?,?)",
-                             (nombre.strip(), tel, local.strip()))
+            self.con.execute(
+                "INSERT INTO clientas (nombre, telefono, local) VALUES (?,?,?)",
+                (nombre.strip(), tel, local.strip()),
+            )
         return self.buscar_clienta(tel)
 
     # --- productos ---
@@ -173,26 +180,46 @@ class Repositorio:
         estado = estado_inicial(total, modalidad)
         with self.con:
             cur = self.con.execute(
-                "INSERT INTO pedidos (clienta_id, fecha, modalidad_pago, total, estado) VALUES (?,?,?,?,?)",
-                (clienta["id"], datetime.now().strftime("%Y-%m-%d %H:%M"), modalidad, total, estado))
+                "INSERT INTO pedidos (clienta_id, fecha, modalidad_pago, total, estado) "
+                "VALUES (?,?,?,?,?)",
+                (
+                    clienta["id"],
+                    datetime.now().strftime("%Y-%m-%d %H:%M"),
+                    modalidad,
+                    total,
+                    estado,
+                ),
+            )
             numero = cur.lastrowid
             self.con.executemany(
-                "INSERT INTO detalle_pedido (pedido, producto_id, cantidad, valor_unitario) VALUES (?,?,?,?)",
-                [(numero, i["producto_id"], i["cantidad"], i["valor_unitario"]) for i in items])
+                "INSERT INTO detalle_pedido (pedido, producto_id, cantidad, valor_unitario) "
+                "VALUES (?,?,?,?)",
+                [(numero, i["producto_id"], i["cantidad"], i["valor_unitario"]) for i in items],
+            )
         return {"numero": numero, "estado": estado, "total": total}
 
     def pedidos(self) -> list[dict]:
-        return [dict(f) for f in self.con.execute("""
-            SELECT p.numero, p.fecha, c.nombre AS clienta, c.telefono, p.modalidad_pago, p.total, p.estado
+        return [
+            dict(f)
+            for f in self.con.execute("""
+            SELECT p.numero, p.fecha, c.nombre AS clienta, c.telefono,
+                   p.modalidad_pago, p.total, p.estado
             FROM pedidos p JOIN clientas c ON c.id = p.clienta_id
-            ORDER BY p.numero DESC""")]
+            ORDER BY p.numero DESC""")
+        ]
 
     def detalle(self, numero: int) -> list[dict]:
-        return [dict(f) for f in self.con.execute("""
+        return [
+            dict(f)
+            for f in self.con.execute(
+                """
             SELECT pr.referencia, pr.nombre, d.cantidad, d.valor_unitario,
                    d.cantidad * d.valor_unitario AS subtotal
             FROM detalle_pedido d JOIN productos pr ON pr.id = d.producto_id
-            WHERE d.pedido = ?""", (numero,))]
+            WHERE d.pedido = ?""",
+                (numero,),
+            )
+        ]
 
 
 # ======================================================================
@@ -204,7 +231,7 @@ ROJO, VERDE, NARANJA, GRIS = "#c62828", "#2e7d32", "#e65100", "#616161"
 class DialogoClienta(tk.Toplevel):
     """HU01 - CA3 y CA4: registrar una clienta nueva (teléfono obligatorio)."""
 
-    def __init__(self, padre: "App", telefono: str = ""):
+    def __init__(self, padre: App, telefono: str = ""):
         super().__init__(padre)
         self.app = padre
         self.resultado = None
@@ -218,7 +245,11 @@ class DialogoClienta(tk.Toplevel):
         self.var_tel = tk.StringVar(value=telefono)
         self.var_local = tk.StringVar()
 
-        campos = [("Nombre *", self.var_nombre), ("Teléfono *", self.var_tel), ("Local (opcional)", self.var_local)]
+        campos = [
+            ("Nombre *", self.var_nombre),
+            ("Teléfono *", self.var_tel),
+            ("Local (opcional)", self.var_local),
+        ]
         self.entradas = []
         for fila, (texto, var) in enumerate(campos):
             ttk.Label(marco, text=texto).grid(row=fila, column=0, sticky="w", pady=4)
@@ -231,7 +262,9 @@ class DialogoClienta(tk.Toplevel):
         botones = ttk.Frame(marco)
         botones.grid(row=4, column=0, columnspan=2, sticky="e", pady=(12, 0))
         ttk.Button(botones, text="Cancelar", command=self.destroy).pack(side="right")
-        ttk.Button(botones, text="Guardar clienta", command=self.guardar).pack(side="right", padx=(0, 8))
+        ttk.Button(botones, text="Guardar clienta", command=self.guardar).pack(
+            side="right", padx=(0, 8)
+        )
 
         self.bind("<Return>", lambda _e: self.guardar())
         self.bind("<Escape>", lambda _e: self.destroy())
@@ -245,7 +278,8 @@ class DialogoClienta(tk.Toplevel):
     def guardar(self):
         try:
             self.resultado = self.app.repo.registrar_clienta(
-                self.var_nombre.get(), self.var_tel.get(), self.var_local.get())
+                self.var_nombre.get(), self.var_tel.get(), self.var_local.get()
+            )
         except ValueError as err:
             self.lbl_error.config(text=str(err))
             return
@@ -268,8 +302,9 @@ class App(tk.Tk):
         encabezado = ttk.Frame(self, padding=(16, 12, 16, 0))
         encabezado.pack(fill="x")
         ttk.Label(encabezado, text="Maga Make Up", style="Titulo.TLabel").pack(side="left")
-        ttk.Label(encabezado, text="  HU01 Registrar pedido  ·  HU03 Calcular total",
-                  foreground=GRIS).pack(side="left", pady=(6, 0))
+        ttk.Label(
+            encabezado, text="  HU01 Registrar pedido  ·  HU03 Calcular total", foreground=GRIS
+        ).pack(side="left", pady=(6, 0))
 
         self.pestanas = ttk.Notebook(self)
         self.pestanas.pack(fill="both", expand=True, padx=16, pady=12)
@@ -312,8 +347,11 @@ class App(tk.Tk):
         self.ent_tel.grid(row=0, column=1, padx=6)
         self.ent_tel.bind("<Return>", lambda _e: self.buscar_clienta())
         ttk.Button(f_cli, text="Buscar", command=self.buscar_clienta).grid(row=0, column=2)
-        ttk.Button(f_cli, text="Registrar clienta nueva",
-                   command=lambda: self.abrir_registro_clienta(self.var_tel.get())).grid(row=0, column=3, padx=(6, 0))
+        ttk.Button(
+            f_cli,
+            text="Registrar clienta nueva",
+            command=lambda: self.abrir_registro_clienta(self.var_tel.get()),
+        ).grid(row=0, column=3, padx=(6, 0))
         self.lbl_clienta = tk.Label(f_cli, text="", anchor="w", justify="left")
         self.lbl_clienta.grid(row=1, column=0, columnspan=4, sticky="w", pady=(8, 0))
         self.err_clienta = tk.Label(f_cli, text="", fg=ROJO, anchor="w")
@@ -321,13 +359,16 @@ class App(tk.Tk):
         self.var_tel.trace_add("write", lambda *_: self._telefono_editado())
 
         # --- 3. Modalidad de pago ---------------------------------------
-        f_mod = ttk.LabelFrame(t, text=" 3. Modalidad de pago ", style="Seccion.TLabelframe", padding=10)
+        f_mod = ttk.LabelFrame(
+            t, text=" 3. Modalidad de pago ", style="Seccion.TLabelframe", padding=10
+        )
         f_mod.grid(row=0, column=1, sticky="nsew", pady=(0, 8))
         self.var_mod = tk.StringVar(value="")
         self.var_mod.trace_add("write", lambda *_: self._modalidad_cambiada())
         for col, texto in enumerate((CONTADO, CREDITO)):
-            ttk.Radiobutton(f_mod, text=texto, value=texto,
-                            variable=self.var_mod).grid(row=0, column=col, sticky="w", padx=(0, 16))
+            ttk.Radiobutton(f_mod, text=texto, value=texto, variable=self.var_mod).grid(
+                row=0, column=col, sticky="w", padx=(0, 16)
+            )
         self.err_mod = tk.Label(f_mod, text="", fg=ROJO, anchor="w")
         self.err_mod.grid(row=1, column=0, columnspan=2, sticky="w", pady=(8, 0))
 
@@ -341,8 +382,13 @@ class App(tk.Tk):
         barra.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 8))
         ttk.Label(barra, text="Producto:").pack(side="left")
         self.var_prod = tk.StringVar()
-        self.cmb_prod = ttk.Combobox(barra, textvariable=self.var_prod, state="readonly", width=28,
-                                     values=[self._texto_producto(p) for p in self.catalogo])
+        self.cmb_prod = ttk.Combobox(
+            barra,
+            textvariable=self.var_prod,
+            state="readonly",
+            width=28,
+            values=[self._texto_producto(p) for p in self.catalogo],
+        )
         self.cmb_prod.pack(side="left", padx=6)
         ttk.Label(barra, text="Cantidad:").pack(side="left", padx=(6, 0))
         self.var_cant = tk.StringVar(value="1")
@@ -351,10 +397,16 @@ class App(tk.Tk):
         ttk.Button(barra, text="Agregar", command=self.agregar_producto).pack(side="left")
 
         columnas = ("ref", "producto", "cantidad", "valor", "subtotal")
-        self.tree = ttk.Treeview(f_prod, columns=columnas, show="headings", height=8, selectmode="browse")
-        for col, titulo, ancho, ancla in [("ref", "Referencia", 90, "w"), ("producto", "Producto", 130, "w"),
-                                           ("cantidad", "Cantidad", 80, "center"),
-                                           ("valor", "Valor unitario", 112, "e"), ("subtotal", "Subtotal", 100, "e")]:
+        self.tree = ttk.Treeview(
+            f_prod, columns=columnas, show="headings", height=8, selectmode="browse"
+        )
+        for col, titulo, ancho, ancla in [
+            ("ref", "Referencia", 90, "w"),
+            ("producto", "Producto", 130, "w"),
+            ("cantidad", "Cantidad", 80, "center"),
+            ("valor", "Valor unitario", 112, "e"),
+            ("subtotal", "Subtotal", 100, "e"),
+        ]:
             self.tree.heading(col, text=titulo)
             self.tree.column(col, width=ancho, anchor=ancla, stretch=(col == "producto"))
         self.tree.grid(row=1, column=0, columnspan=2, sticky="nsew")
@@ -362,35 +414,65 @@ class App(tk.Tk):
 
         acciones = ttk.Frame(f_prod)
         acciones.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(8, 0))
-        ttk.Button(acciones, text="Cambiar cantidad", command=self.cambiar_cantidad).pack(side="left")
-        ttk.Button(acciones, text="Quitar producto", command=self.quitar_producto).pack(side="left", padx=6)
+        ttk.Button(acciones, text="Cambiar cantidad", command=self.cambiar_cantidad).pack(
+            side="left"
+        )
+        ttk.Button(acciones, text="Quitar producto", command=self.quitar_producto).pack(
+            side="left", padx=6
+        )
         self.err_prod = tk.Label(acciones, text="", fg=ROJO)
         self.err_prod.pack(side="left", padx=8)
 
         # --- Resumen (HU03) ---------------------------------------------
-        f_res = ttk.LabelFrame(t, text=" Resumen del pedido ", style="Seccion.TLabelframe", padding=14)
+        f_res = ttk.LabelFrame(
+            t, text=" Resumen del pedido ", style="Seccion.TLabelframe", padding=14
+        )
         f_res.grid(row=1, column=1, sticky="nsew")
         f_res.columnconfigure(0, weight=1)
         ttk.Label(f_res, text="Total del pedido").grid(row=0, column=0, sticky="w")
         self.lbl_total = ttk.Label(f_res, text="$0", style="Total.TLabel")
         self.lbl_total.grid(row=1, column=0, sticky="w", pady=(0, 6))
-        self.lbl_formula = tk.Label(f_res, text="", fg=GRIS, justify="left", anchor="w", wraplength=330)
+        self.lbl_formula = tk.Label(
+            f_res, text="", fg=GRIS, justify="left", anchor="w", wraplength=330
+        )
         self.lbl_formula.grid(row=2, column=0, sticky="ew")
-        self.lbl_cuota = tk.Label(f_res, text="", fg="white", padx=10, pady=8, justify="left",
-                                  anchor="w", wraplength=330, font=("Segoe UI", 10, "bold"))
+        self.lbl_cuota = tk.Label(
+            f_res,
+            text="",
+            fg="white",
+            padx=10,
+            pady=8,
+            justify="left",
+            anchor="w",
+            wraplength=330,
+            font=("Segoe UI", 10, "bold"),
+        )
         self.lbl_cuota.grid(row=3, column=0, sticky="ew", pady=(12, 0))
-        tk.Label(f_res, text="RN01: los pedidos a crédito desde $100.000 (inclusive) requieren cuota inicial.",
-                 fg=GRIS, justify="left", wraplength=330).grid(row=4, column=0, sticky="w", pady=(6, 0))
+        tk.Label(
+            f_res,
+            text="RN01: los pedidos a crédito desde $100.000 (inclusive) requieren cuota inicial.",
+            fg=GRIS,
+            justify="left",
+            wraplength=330,
+        ).grid(row=4, column=0, sticky="w", pady=(6, 0))
 
         self.lbl_rn01 = f_res.grid_slaves(row=4, column=0)[0]
-        f_res.bind("<Configure>", lambda e: [w.config(wraplength=max(200, e.width - 40)) for w in
-                                             (self.lbl_formula, self.lbl_cuota, self.lbl_rn01)])
+        f_res.bind(
+            "<Configure>",
+            lambda e: [
+                w.config(wraplength=max(200, e.width - 40))
+                for w in (self.lbl_formula, self.lbl_cuota, self.lbl_rn01)
+            ],
+        )
         f_res.rowconfigure(5, weight=1)
         botones = ttk.Frame(f_res)
         botones.grid(row=6, column=0, sticky="ew")
-        ttk.Button(botones, text="Guardar pedido", style="Guardar.TButton",
-                   command=self.guardar_pedido).pack(side="right")
-        ttk.Button(botones, text="Limpiar", command=self.limpiar_formulario).pack(side="right", padx=8)
+        ttk.Button(
+            botones, text="Guardar pedido", style="Guardar.TButton", command=self.guardar_pedido
+        ).pack(side="right")
+        ttk.Button(botones, text="Limpiar", command=self.limpiar_formulario).pack(
+            side="right", padx=8
+        )
 
     def _construir_lista(self):
         t = self.tab_lista
@@ -399,27 +481,39 @@ class App(tk.Tk):
         t.rowconfigure(3, weight=1)
         barra = ttk.Frame(t)
         barra.grid(row=0, column=0, sticky="ew", pady=(0, 8))
-        ttk.Label(barra, text="Selecciona un pedido para ver sus productos.", foreground=GRIS).pack(side="left")
+        ttk.Label(barra, text="Selecciona un pedido para ver sus productos.", foreground=GRIS).pack(
+            side="left"
+        )
         ttk.Button(barra, text="Actualizar", command=self.refrescar_lista).pack(side="right")
 
         cols = ("numero", "fecha", "clienta", "telefono", "modalidad", "total", "estado")
         self.tree_ped = ttk.Treeview(t, columns=cols, show="headings", selectmode="browse")
-        for col, titulo, ancho, ancla in [("numero", "N.º pedido", 90, "center"), ("fecha", "Fecha", 130, "center"),
-                                           ("clienta", "Clienta", 170, "w"), ("telefono", "Teléfono", 110, "center"),
-                                           ("modalidad", "Modalidad", 90, "center"), ("total", "Total", 110, "e"),
-                                           ("estado", "Estado", 180, "center")]:
+        for col, titulo, ancho, ancla in [
+            ("numero", "N.º pedido", 90, "center"),
+            ("fecha", "Fecha", 130, "center"),
+            ("clienta", "Clienta", 170, "w"),
+            ("telefono", "Teléfono", 110, "center"),
+            ("modalidad", "Modalidad", 90, "center"),
+            ("total", "Total", 110, "e"),
+            ("estado", "Estado", 180, "center"),
+        ]:
             self.tree_ped.heading(col, text=titulo)
             self.tree_ped.column(col, width=ancho, anchor=ancla)
         self.tree_ped.grid(row=1, column=0, sticky="nsew")
         self.tree_ped.bind("<<TreeviewSelect>>", lambda _e: self.mostrar_detalle())
 
-        ttk.Label(t, text="Productos del pedido seleccionado", style="Seccion.TLabelframe.Label").grid(
-            row=2, column=0, sticky="w", pady=(12, 4))
+        ttk.Label(
+            t, text="Productos del pedido seleccionado", style="Seccion.TLabelframe.Label"
+        ).grid(row=2, column=0, sticky="w", pady=(12, 4))
         cols_d = ("ref", "producto", "cantidad", "valor", "subtotal")
         self.tree_det = ttk.Treeview(t, columns=cols_d, show="headings", height=5)
-        for col, titulo, ancho, ancla in [("ref", "Referencia", 100, "w"), ("producto", "Producto", 220, "w"),
-                                           ("cantidad", "Cantidad", 90, "center"),
-                                           ("valor", "Valor unitario", 120, "e"), ("subtotal", "Subtotal", 120, "e")]:
+        for col, titulo, ancho, ancla in [
+            ("ref", "Referencia", 100, "w"),
+            ("producto", "Producto", 220, "w"),
+            ("cantidad", "Cantidad", 90, "center"),
+            ("valor", "Valor unitario", 120, "e"),
+            ("subtotal", "Subtotal", 120, "e"),
+        ]:
             self.tree_det.heading(col, text=titulo)
             self.tree_det.column(col, width=ancho, anchor=ancla)
         self.tree_det.grid(row=3, column=0, sticky="nsew")
@@ -438,7 +532,9 @@ class App(tk.Tk):
         self.clienta = clienta
         if clienta:
             local = f"  ·  {clienta['local']}" if clienta.get("local") else ""
-            self.lbl_clienta.config(text=f"✔ {clienta['nombre']}  ·  Tel. {clienta['telefono']}{local}", fg=VERDE)
+            self.lbl_clienta.config(
+                text=f"✔ {clienta['nombre']}  ·  Tel. {clienta['telefono']}{local}", fg=VERDE
+            )
             self.err_clienta.config(text="")
         else:
             self.lbl_clienta.config(text="Busca a la clienta por su número de teléfono.", fg=GRIS)
@@ -455,9 +551,12 @@ class App(tk.Tk):
         # HU01 - CA3: la clienta no existe -> avisar y permitir registrarla
         self.seleccionar_clienta(None)
         self.lbl_clienta.config(text=f"✖ No existe una clienta con el teléfono {tel}.", fg=ROJO)
-        if messagebox.askyesno("Clienta no registrada",
-                               f"No existe una clienta con el teléfono {tel}.\n\n"
-                               "¿Quieres registrarla antes de continuar con el pedido?", parent=self):
+        if messagebox.askyesno(
+            "Clienta no registrada",
+            f"No existe una clienta con el teléfono {tel}.\n\n"
+            "¿Quieres registrarla antes de continuar con el pedido?",
+            parent=self,
+        ):
             self.abrir_registro_clienta(tel)
 
     def abrir_registro_clienta(self, telefono: str = ""):
@@ -485,8 +584,15 @@ class App(tk.Tk):
         if existente:
             existente["cantidad"] += cantidad
         else:
-            self.items.append({"producto_id": prod["id"], "referencia": prod["referencia"],
-                               "nombre": prod["nombre"], "cantidad": cantidad, "valor_unitario": prod["valor"]})
+            self.items.append(
+                {
+                    "producto_id": prod["id"],
+                    "referencia": prod["referencia"],
+                    "nombre": prod["nombre"],
+                    "cantidad": cantidad,
+                    "valor_unitario": prod["valor"],
+                }
+            )
         self.err_prod.config(text="")
         self.var_cant.set("1")
         self.refrescar_resumen()
@@ -502,8 +608,14 @@ class App(tk.Tk):
         item = self._item_seleccionado()
         if not item:
             return
-        nueva = simpledialog.askinteger("Cambiar cantidad", f"Nueva cantidad de {item['nombre']}:",
-                                        initialvalue=item["cantidad"], minvalue=1, maxvalue=999, parent=self)
+        nueva = simpledialog.askinteger(
+            "Cambiar cantidad",
+            f"Nueva cantidad de {item['nombre']}:",
+            initialvalue=item["cantidad"],
+            minvalue=1,
+            maxvalue=999,
+            parent=self,
+        )
         if nueva:
             item["cantidad"] = nueva
             self.refrescar_resumen()
@@ -521,12 +633,22 @@ class App(tk.Tk):
 
     def refrescar_resumen(self):
         """HU03 - CA1 y CA2: el total se recalcula cada vez que cambia el pedido."""
-        seleccion_previa = self.tree.index(self.tree.selection()[0]) if self.tree.selection() else None
+        seleccion_previa = (
+            self.tree.index(self.tree.selection()[0]) if self.tree.selection() else None
+        )
         self.tree.delete(*self.tree.get_children())
         for i in self.items:
-            self.tree.insert("", "end", values=(i["referencia"], i["nombre"], i["cantidad"],
-                                                formato_pesos(i["valor_unitario"]),
-                                                formato_pesos(i["cantidad"] * i["valor_unitario"])))
+            self.tree.insert(
+                "",
+                "end",
+                values=(
+                    i["referencia"],
+                    i["nombre"],
+                    i["cantidad"],
+                    formato_pesos(i["valor_unitario"]),
+                    formato_pesos(i["cantidad"] * i["valor_unitario"]),
+                ),
+            )
         hijos = self.tree.get_children()
         if seleccion_previa is not None and seleccion_previa < len(hijos):
             self.tree.selection_set(hijos[seleccion_previa])
@@ -535,25 +657,37 @@ class App(tk.Tk):
 
         total = calcular_total(self.items)
         self.lbl_total.config(text=formato_pesos(total))
-        self.lbl_formula.config(text=" + ".join(
-            f"{i['cantidad']} × {formato_pesos(i['valor_unitario'])}" for i in self.items) or
-            "Agrega productos para calcular el total.")
+        self.lbl_formula.config(
+            text=" + ".join(
+                f"{i['cantidad']} × {formato_pesos(i['valor_unitario'])}" for i in self.items
+            )
+            or "Agrega productos para calcular el total."
+        )
 
         # HU03 - CA3 y CA4 (RN01)
         modalidad = self.var_mod.get()
         if not self.items:
             self.lbl_cuota.config(text="Sin productos todavía.", bg=GRIS)
         elif modalidad not in (CONTADO, CREDITO):
-            self.lbl_cuota.config(text="Selecciona la modalidad de pago para saber si el pedido "
-                                       "requiere cuota inicial.", bg=GRIS)
+            self.lbl_cuota.config(
+                text="Selecciona la modalidad de pago para saber si el pedido "
+                "requiere cuota inicial.",
+                bg=GRIS,
+            )
         elif requiere_cuota_inicial(total, modalidad):
-            self.lbl_cuota.config(text="⚠ El pedido REQUIERE cuota inicial (RN01)\n"
-                                       "Pedido a crédito desde $100.000. Se guardará en estado "
-                                       "\"Esperando cuota inicial\".", bg=NARANJA)
+            self.lbl_cuota.config(
+                text="⚠ El pedido REQUIERE cuota inicial (RN01)\n"
+                "Pedido a crédito desde $100.000. Se guardará en estado "
+                '"Esperando cuota inicial".',
+                bg=NARANJA,
+            )
         else:
             motivo = "es de contado" if modalidad == CONTADO else "es menor a $100.000"
-            self.lbl_cuota.config(text=f"✔ El pedido NO requiere cuota inicial\n"
-                                       f"El pedido {motivo}. Se guardará en estado \"Registrado\".", bg=VERDE)
+            self.lbl_cuota.config(
+                text=f"✔ El pedido NO requiere cuota inicial\n"
+                f'El pedido {motivo}. Se guardará en estado "Registrado".',
+                bg=VERDE,
+            )
 
     # --- Guardar (HU01) -----------------------------------------------
     def guardar_pedido(self):
@@ -561,19 +695,27 @@ class App(tk.Tk):
         self.err_clienta.config(text=faltantes.get("clienta", ""))
         self.err_prod.config(text=faltantes.get("productos", ""))
         self.err_mod.config(text=faltantes.get("modalidad", ""))
-        if faltantes:   # HU01 - CA2
-            messagebox.showwarning("Faltan datos obligatorios",
-                                   "El pedido NO se guardó. Falta:\n\n• " + "\n• ".join(faltantes.values()),
-                                   parent=self)
+        if faltantes:  # HU01 - CA2
+            messagebox.showwarning(
+                "Faltan datos obligatorios",
+                "El pedido NO se guardó. Falta:\n\n• " + "\n• ".join(faltantes.values()),
+                parent=self,
+            )
             return
-        res = self.repo.guardar_pedido(self.clienta, self.items, self.var_mod.get())   # HU01 - CA1
-        extra = ("\n\nEste pedido requiere cuota inicial; su valor y su pago se registran en la HU04."
-                 if res["estado"] == "Esperando cuota inicial" else "")
-        messagebox.showinfo("Pedido guardado",
-                            f"Pedido N.º {res['numero']:04d} guardado.\n\n"
-                            f"Clienta: {self.clienta['nombre']}\n"
-                            f"Total: {formato_pesos(res['total'])}\n"
-                            f"Estado: {res['estado']}{extra}", parent=self)
+        res = self.repo.guardar_pedido(self.clienta, self.items, self.var_mod.get())  # HU01 - CA1
+        extra = (
+            "\n\nEste pedido requiere cuota inicial; su valor y su pago se registran en la HU04."
+            if res["estado"] == "Esperando cuota inicial"
+            else ""
+        )
+        messagebox.showinfo(
+            "Pedido guardado",
+            f"Pedido N.º {res['numero']:04d} guardado.\n\n"
+            f"Clienta: {self.clienta['nombre']}\n"
+            f"Total: {formato_pesos(res['total'])}\n"
+            f"Estado: {res['estado']}{extra}",
+            parent=self,
+        )
         self.limpiar_formulario()
         self.refrescar_lista()
 
@@ -592,9 +734,20 @@ class App(tk.Tk):
     def refrescar_lista(self):
         self.tree_ped.delete(*self.tree_ped.get_children())
         for p in self.repo.pedidos():
-            self.tree_ped.insert("", "end", iid=str(p["numero"]), values=(
-                f"{p['numero']:04d}", p["fecha"], p["clienta"], p["telefono"], p["modalidad_pago"],
-                formato_pesos(p["total"]), p["estado"]))
+            self.tree_ped.insert(
+                "",
+                "end",
+                iid=str(p["numero"]),
+                values=(
+                    f"{p['numero']:04d}",
+                    p["fecha"],
+                    p["clienta"],
+                    p["telefono"],
+                    p["modalidad_pago"],
+                    formato_pesos(p["total"]),
+                    p["estado"],
+                ),
+            )
         self.tree_det.delete(*self.tree_det.get_children())
 
     def mostrar_detalle(self):
@@ -603,15 +756,24 @@ class App(tk.Tk):
         if not sel:
             return
         for d in self.repo.detalle(int(sel[0])):
-            self.tree_det.insert("", "end", values=(d["referencia"], d["nombre"], d["cantidad"],
-                                                    formato_pesos(d["valor_unitario"]),
-                                                    formato_pesos(d["subtotal"])))
+            self.tree_det.insert(
+                "",
+                "end",
+                values=(
+                    d["referencia"],
+                    d["nombre"],
+                    d["cantidad"],
+                    formato_pesos(d["valor_unitario"]),
+                    formato_pesos(d["subtotal"]),
+                ),
+            )
 
 
 def main():
-    if sys.platform == "win32":   # texto nítido en pantallas con escalado
+    if sys.platform == "win32":  # texto nítido en pantallas con escalado
         try:
             import ctypes
+
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
         except Exception:
             pass
