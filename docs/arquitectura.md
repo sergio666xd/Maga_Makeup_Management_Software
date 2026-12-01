@@ -141,6 +141,19 @@ Vistas derivadas (no se guardan a mano, así se cumple RN07):
 - Endpoints (con `current_user`): `GET /api/deudas?estado=abierta|cerrada` (tabla de Cartera) y `GET /api/clientes/{id}/deudas` (deudas del cliente, la más antigua primero, con productos, saldo de cada una y `saldo_total` de las abiertas; lo usa **HU11**). Cliente inexistente: `404` "El cliente no existe.".
 - Pantalla: `/cartera` con las deudas abiertas.
 
+### Estado de cuenta (HU11)
+
+- Endpoints (con `current_user`, los tres roles):
+  - `GET /api/clientes/{id}/estado-de-cuenta`: `{ cliente, fecha_consulta, situacion, saldo_total, compras }`. Cada compra es una deuda (abierta o cerrada) con `pedido_consecutivo`, `fecha_compra` (fecha del pedido), `productos`, `valor_total`, `costo_envio`, `valor_compra` (= total + envío), `cuota_inicial`, `abonos`, `saldo` y `estado`. Ordenadas por fecha de compra, la más antigua primero. `fecha_consulta` va en hora de Colombia (UTC−5).
+  - `GET /api/clientes/{id}/estado-de-cuenta.pdf`: el mismo contenido en PDF (`Content-Disposition: attachment`, `estado-de-cuenta-<teléfono>-<fecha>.pdf`). `409` "El cliente no tiene movimientos: no hay estado de cuenta para exportar." si no tiene deudas.
+  - `GET /api/clientes/buscar?q=`: hasta 20 clientes (`id`, `nombre`, `telefono`) cuyo nombre contiene `q` o cuyo teléfono empieza por esos dígitos; incluye clientes sin deudas. `422` en `q` si tiene menos de 2 caracteres.
+  - Cliente inexistente: `404` "El cliente no existe.".
+- `situacion` la decide `situacion_estado_cuenta` (`backend/reglas/cartera.py`): `sin_movimientos` (nunca tuvo deudas, E4), `al_dia` (tuvo deudas y el saldo total es $0, E3) o `con_saldo` (E1). La interfaz no la recalcula.
+- **Abonos**: la lista `abonos` de cada compra va vacía hasta HU14. Cuando exista la tabla `abonos`, basta con llenarla en `_compra` (`backend/servicios/cartera.py`); la pantalla y el PDF ya muestran cada abono con fecha, medio y valor. HU15 no necesita otro endpoint: el estado de cuenta se arma en cada consulta (RN07).
+- **PDF**: `backend/servicios/estado_cuenta_pdf.py` con **fpdf2** (Python puro, sin binarios). Fuente base Helvetica: cubre el español; un carácter fuera de ella (un emoji) se cambia por "?" en vez de romper la descarga. HU12 puede reutilizar `generar_pdf(estado)` para el envío por WhatsApp.
+- Pantallas: buscador *Estado de cuenta* en `/cartera`, el nombre del cliente en la tabla de deudas abre su estado de cuenta, y la página `/cartera/clientes/[id]` muestra el saldo, cada compra (tabla en escritorio, tarjetas en celular) y el botón *Exportar PDF* (deshabilitado si no hay movimientos).
+- La página exporta `instant = false`: es la primera ruta dinámica del panel y el menú del layout (`MenuPanel`) lee la URL con `usePathname()` fuera de `<Suspense>`. La próxima ruta dinámica (p. ej. un detalle de pedido) tendrá el mismo aviso; la solución de fondo es envolver el menú en `<Suspense>` en el layout.
+
 ## Estados del pedido
 
 `pedidos.estado` (flujo del pedido):
@@ -206,5 +219,5 @@ Entornos: **local** (Supabase con Docker), **preview** (un deploy de Vercel por 
 
 ## Decisiones pendientes
 
-- **PDF del estado de cuenta** (HU11): generarlo en el backend con una librería pura de Python (`fpdf2` o `reportlab`) para poder reutilizarlo en el envío por WhatsApp.
+- **PDF del estado de cuenta** (HU11): se genera en el backend con `fpdf2` (librería pura de Python) para poder reutilizarlo en el envío por WhatsApp (HU12).
 - **WhatsApp**: decidido, Cloud API de Meta con plantillas *utility* para estados de cuenta y notificaciones de pedido ([ADR 0002](decisiones/0002-whatsapp-cloud-api.md)). Código en `backend/whatsapp/`.

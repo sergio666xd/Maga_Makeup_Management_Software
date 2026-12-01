@@ -1,8 +1,19 @@
-"""HU10 · Reglas de cartera y de envío: cuándo nace la deuda y con qué saldo."""
+"""HU10 · Reglas de cartera y de envío: cuándo nace la deuda y con qué saldo.
+HU11 · Cómo se lee el estado de cuenta del cliente."""
 
 import pytest
 
-from backend.reglas.cartera import genera_deuda, momento_de_deuda, saldo_cliente, saldo_inicial
+from backend.reglas.cartera import (
+    AL_DIA,
+    CON_SALDO,
+    SIN_MOVIMIENTOS,
+    genera_deuda,
+    momento_de_deuda,
+    saldo_cliente,
+    saldo_inicial,
+    situacion_estado_cuenta,
+    valor_compra,
+)
 from backend.reglas.envio import envio_a_cargo_del_cliente, envio_cargado_al_cliente
 
 
@@ -55,3 +66,23 @@ def test_hu10_envio_con_2_o_mas_unidades_lo_asume_la_duena():
 def test_hu10_sin_costo_de_envio_no_se_carga_nada():
     assert envio_cargado_al_cliente(None, 1) == 0
     assert envio_cargado_al_cliente(0, 1) == 0
+
+
+# --- HU11 · Estado de cuenta -----------------------------------------------------------------
+
+
+def test_hu11_e1_valor_de_la_compra_incluye_el_envio_cargado():
+    assert valor_compra(25_000, 8_000) == 33_000
+    assert valor_compra(138_000) == 138_000
+
+
+def test_hu11_e1_cliente_con_saldo():
+    assert situacion_estado_cuenta(cantidad_deudas=2, saldo_total=141_000) == CON_SALDO
+
+
+def test_hu11_e3_cliente_al_dia_cuando_todas_sus_deudas_estan_en_cero():
+    assert situacion_estado_cuenta(cantidad_deudas=3, saldo_total=0) == AL_DIA
+
+
+def test_hu11_e4_cliente_sin_movimientos_cuando_nunca_tuvo_deudas():
+    assert situacion_estado_cuenta(cantidad_deudas=0, saldo_total=0) == SIN_MOVIMIENTOS

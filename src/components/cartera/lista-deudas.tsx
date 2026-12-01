@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { CircleAlert, CircleCheck, RotateCw } from "lucide-react";
 
 import { api, type DeudaEnLista } from "@/lib/api";
@@ -8,6 +9,7 @@ import { formatearFechaCorta, formatearPesos, formatearTelefono } from "@/lib/fo
 
 import { EstadoPedido } from "../estado-pedido";
 import { claseBoton } from "../formulario";
+import { BuscarCliente } from "./buscar-cliente";
 
 type Carga =
   | { tipo: "cargando" }
@@ -16,7 +18,8 @@ type Carga =
 
 /**
  * Deudas abiertas (HU10). Las genera el sistema al cambiar el estado del pedido: aquí solo se
- * consultan. El saldo lo calcula el backend; esta tabla solo lo muestra.
+ * consultan. El saldo lo calcula el backend; esta tabla solo lo muestra. El nombre del cliente
+ * abre su estado de cuenta (HU11), y el buscador de arriba llega también a los clientes sin deudas.
  */
 export function ListaDeudas() {
   const [carga, setCarga] = useState<Carga>({ tipo: "cargando" });
@@ -64,7 +67,9 @@ export function ListaDeudas() {
         )}
       </div>
 
-      <section aria-label="Deudas abiertas" className="mt-8 rounded-xl bg-card shadow-card">
+      <BuscarCliente />
+
+      <section aria-label="Deudas abiertas" className="mt-6 rounded-xl bg-card shadow-card">
         {carga.tipo === "cargando" && (
           <div className="space-y-3 p-5" aria-label="Cargando deudas">
             {Array.from({ length: 4 }, (_, i) => (
@@ -111,7 +116,12 @@ export function ListaDeudas() {
               <li key={deuda.id} className="space-y-2 px-4 py-3 text-sm">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="break-words font-medium">{deuda.cliente.nombre}</p>
+                    <Link
+                      href={`/cartera/clientes/${deuda.cliente.id}`}
+                      className="break-words font-medium text-primary underline-offset-2 hover:underline"
+                    >
+                      {deuda.cliente.nombre}
+                    </Link>
                     <p className="text-xs tabular-nums text-muted-foreground">
                       {formatearTelefono(deuda.cliente.telefono)}
                     </p>
@@ -153,7 +163,12 @@ export function ListaDeudas() {
                 {deudas.map((deuda) => (
                   <tr key={deuda.id} className="transition-colors duration-150 hover:bg-fila-hover">
                     <td className="px-5 py-3">
-                      <p className="font-medium">{deuda.cliente.nombre}</p>
+                      <Link
+                        href={`/cartera/clientes/${deuda.cliente.id}`}
+                        className="font-medium text-primary underline-offset-2 hover:underline"
+                      >
+                        {deuda.cliente.nombre}
+                      </Link>
                       <p className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                         {formatearTelefono(deuda.cliente.telefono)}
                       </p>

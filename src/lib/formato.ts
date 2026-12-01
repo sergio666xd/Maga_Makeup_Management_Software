@@ -41,6 +41,14 @@ export function formatearFechaCorta(fecha: string | Date): string {
   return `${dia} ${mes}`;
 }
 
+/** "24 nov 2026" para documentos que abarcan varios meses (p. ej. el estado de cuenta). */
+export function formatearFechaConAnio(fecha: string | Date): string {
+  const anio = new Intl.DateTimeFormat("es-CO", { year: "numeric", timeZone: ZONA }).format(
+    new Date(fecha),
+  );
+  return `${formatearFechaCorta(fecha)} ${anio}`;
+}
+
 /** "29 nov, 9:45 p. m." para tablas que necesitan la hora (p. ej. registro del pedido). */
 export function formatearFechaHora(fecha: string | Date): string {
   const partes = hora.formatToParts(new Date(fecha));
