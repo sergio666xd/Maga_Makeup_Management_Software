@@ -122,8 +122,17 @@ Vistas derivadas (no se guardan a mano, así se cumple RN07):
 
 - Endpoints: `GET /api/clientes?telefono=`, `POST /api/clientes`, `GET /api/productos?q=`, `POST /api/productos`, `GET /api/productos/{id}/imagen`, `GET /api/proveedores`, `GET /api/pedidos`, `POST /api/pedidos`. Todos con `current_user`.
 - El total lo calcula el backend con `calcular_total` (`backend/reglas/pedido.py`) y el precio de venta queda congelado en `detalle_pedido.valor_unitario`. Un producto repetido en el pedido se suma en una sola línea.
-- Un pedido a crédito con total ≥ $100.000 responde `422` en `modalidad_pago` hasta que HU03 y HU04 conecten la cuota inicial; los demás quedan en `registrado` (contado con `estado_pago = pendiente_de_pago`).
+- El estado inicial lo decide `estado_inicial` (`backend/reglas/pedido.py`, HU03): un pedido a crédito con total ≥ $100.000 queda en `esperando_cuota_inicial` con `cuota_inicial` vacía; los demás quedan en `registrado` (contado con `estado_pago = pendiente_de_pago`).
+- La respuesta de `POST /api/pedidos` incluye `requiere_cuota_inicial` (RN01).
 - La imagen del producto llega en base64 dentro del JSON (JPG, PNG o WebP de máximo 2 MB) para no agregar dependencias de formularios multipart. El backend la sube al bucket privado `productos` (necesita `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`); sin ellas, en local se guarda en `IMAGENES_DIR` y en Vercel responde `503`. El navegador la pide a `/api/productos/{id}/imagen`, que exige sesión.
+
+### Calcular total (HU03)
+
+- `POST /api/pedidos/calculo` (`current_user`) recibe `{ "lineas": [{ "producto_id", "cantidad" }], "modalidad_pago": "contado" | "credito" | null }` y responde `{ "lineas": [{ "producto_id", "cantidad", "valor_unitario", "subtotal" }], "total", "requiere_cuota_inicial" }`. **No guarda nada.**
+- Usa los mismos precios del catálogo y las mismas reglas que `POST /api/pedidos` (`_lineas_con_precio`, `calcular_total`, `requiere_cuota_inicial`), así que el total que se ve es el que se guarda.
+- `requiere_cuota_inicial` es `null` mientras no se elija la modalidad de pago.
+- Errores `422` igual que al guardar: `lineas` ("Agrega al menos un producto." o "Uno de los productos ya no existe…"), `cantidad` y `modalidad_pago`.
+- La pantalla de nuevo pedido lo llama cada vez que cambian productos, cantidades o modalidad (espera 300 ms). Mientras responde muestra un "Total provisional" con los precios que ya tiene; si falla, lo dice y el backend vuelve a calcular al guardar.
 
 ### Cartera: generación de la deuda (HU10)
 
@@ -139,7 +148,7 @@ Vistas derivadas (no se guardan a mano, así se cumple RN07):
 | Valor | Significado | Se llega cuando |
 | --- | --- | --- |
 | `registrado` | Pedido guardado | Se crea un pedido que no requiere cuota inicial (HU01) |
-| `esperando_cuota_inicial` | Falta pagar la cuota | Se crea un pedido a crédito con total ≥ $100.000 y cuota válida (HU04) |
+| `esperando_cuota_inicial` | Falta pagar la cuota | Se crea un pedido a crédito con total ≥ $100.000 (HU03). HU04 registra el valor de la cuota y su pago |
 | `cuota_inicial_abonada` | Cuota pagada completa | Se registra el pago de la cuota; se crea la deuda (HU04, HU10) |
 | `autorizado` | Compra al proveedor autorizada | Requiere compra y (no requiere cuota, o ya está abonada) (HU05) |
 | `listo_para_recoger` | Listo en bodega | Pasa la verificación de despacho con modalidad bodega (HU08) |

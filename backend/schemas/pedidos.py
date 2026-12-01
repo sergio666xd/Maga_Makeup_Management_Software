@@ -93,6 +93,50 @@ class PedidoNuevo(BaseModel):
         return texto_opcional(valor)
 
 
+class PedidoParaCalcular(BaseModel):
+    """Pedido en armado, para calcular su total y si requiere cuota inicial (HU03). No se guarda.
+
+    La modalidad de pago es opcional: mientras no se elija, no se sabe si hay cuota inicial.
+    """
+
+    lineas: list[LineaNueva] = Field(None, validate_default=True)
+    modalidad_pago: ModalidadPago | None = None
+
+    @field_validator("lineas", mode="before")
+    @classmethod
+    def check_lineas(cls, valor: Any) -> Any:
+        if not valor or not isinstance(valor, list):
+            raise error("lineas", MENSAJES["lineas"])
+        return valor
+
+    @field_validator("modalidad_pago", mode="before")
+    @classmethod
+    def check_modalidad_pago(cls, valor: Any) -> str | None:
+        if valor in (None, ""):
+            return None
+        if valor not in MODALIDADES_PAGO:
+            raise error("modalidad_pago", MENSAJES["modalidad_pago"])
+        return valor
+
+
+class LineaCalculada(BaseModel):
+    producto_id: uuid.UUID
+    cantidad: int
+    valor_unitario: int
+    subtotal: int
+
+
+class CalculoPedido(BaseModel):
+    """Total del pedido y si requiere cuota inicial (HU03, RN01).
+
+    `requiere_cuota_inicial` es `null` mientras no se haya elegido la modalidad de pago.
+    """
+
+    lineas: list[LineaCalculada]
+    total: int
+    requiere_cuota_inicial: bool | None
+
+
 class ClienteResumen(BaseModel):
     id: uuid.UUID
     nombre: str
@@ -117,6 +161,7 @@ class PedidoSalida(BaseModel):
     estado: str
     estado_pago: str | None
     total: int
+    requiere_cuota_inicial: bool
     modalidad_entrega: ModalidadEntrega | None
     direccion_entrega: str | None
     fecha_entrega_acordada: datetime | None

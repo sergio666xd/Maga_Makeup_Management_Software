@@ -1,6 +1,7 @@
-"""Pedidos (HU01): registrar y listar.
+"""Pedidos (HU01, HU03): registrar, listar y calcular el total.
 
 `crear_pedido` guarda el pedido y su detalle en una sola transacción: o queda todo o nada.
+`calcular_pedido` usa los mismos precios y reglas, pero no guarda nada (HU03).
 """
 
 import uuid
@@ -13,36 +14,32 @@ from backend.reglas.pedido import (
     LineaPedido,
     agrupar_lineas,
     calcular_total,
+    estado_inicial,
     estado_pago_inicial,
     requiere_cuota_inicial,
 )
 from backend.schemas.pedidos import (
+    CalculoPedido,
     ClienteResumen,
+    LineaCalculada,
+    LineaNueva,
     LineaSalida,
     PedidoEnLista,
     PedidoNuevo,
+    PedidoParaCalcular,
     PedidoSalida,
 )
 from backend.servicios.errores import ErrorCampo
 
 LIMITE_LISTA = 200
-ESTADO_INICIAL = "registrado"
 
 CLIENTE_NO_EXISTE = "El cliente no existe. Búscalo de nuevo por su teléfono."
 PRODUCTO_NO_EXISTE = "Uno de los productos ya no existe. Quítalo y búscalo de nuevo."
-# Hasta que HU03 y HU04 conecten la cuota inicial (RN01), estos pedidos no se pueden guardar.
-CUOTA_INICIAL_NO_DISPONIBLE = (
-    "Este pedido a crédito es de $100.000 o más y necesita cuota inicial. "
-    "El registro de la cuota inicial todavía no está disponible."
-)
 
 
-def crear_pedido(session: Session, datos: PedidoNuevo, documento_usuario: str) -> Pedido:
-    cliente = session.get(Cliente, datos.cliente_id)
-    if cliente is None:
-        raise ErrorCampo("cliente_id", CLIENTE_NO_EXISTE)
-
-    cantidades = agrupar_lineas((linea.producto_id, linea.cantidad) for linea in datos.lineas)
+def _lineas_con_precio(session: Session, lineas_nuevas: list[LineaNueva]) -> list[LineaPedido]:
+    """Agrupa los productos repetidos y les pone el precio de venta actual del catálogo."""
+    cantidades = agrupar_lineas((linea.producto_id, linea.cantidad) for linea in lineas_nuevas)
     productos = {
         producto.id: producto
         for producto in session.scalars(
@@ -51,15 +48,43 @@ def crear_pedido(session: Session, datos: PedidoNuevo, documento_usuario: str) -
     }
     if len(productos) != len(cantidades):
         raise ErrorCampo("lineas", PRODUCTO_NO_EXISTE)
-
-    # El precio de venta del catálogo queda congelado en el detalle del pedido.
-    lineas = [
+    return [
         LineaPedido(producto_id, cantidad, productos[producto_id].valor_venta)
         for producto_id, cantidad in cantidades.items()
     ]
+
+
+def calcular_pedido(session: Session, datos: PedidoParaCalcular) -> CalculoPedido:
+    """Total y cuota inicial de un pedido en armado (HU03, E1 a E4). No guarda nada."""
+    lineas = _lineas_con_precio(session, datos.lineas)
     total = calcular_total(lineas)
-    if requiere_cuota_inicial(datos.modalidad_pago, total):
-        raise ErrorCampo("modalidad_pago", CUOTA_INICIAL_NO_DISPONIBLE)
+    return CalculoPedido(
+        lineas=[
+            LineaCalculada(
+                producto_id=linea.producto_id,
+                cantidad=linea.cantidad,
+                valor_unitario=linea.valor_unitario,
+                subtotal=linea.cantidad * linea.valor_unitario,
+            )
+            for linea in lineas
+        ],
+        total=total,
+        requiere_cuota_inicial=(
+            None
+            if datos.modalidad_pago is None
+            else requiere_cuota_inicial(datos.modalidad_pago, total)
+        ),
+    )
+
+
+def crear_pedido(session: Session, datos: PedidoNuevo, documento_usuario: str) -> Pedido:
+    cliente = session.get(Cliente, datos.cliente_id)
+    if cliente is None:
+        raise ErrorCampo("cliente_id", CLIENTE_NO_EXISTE)
+
+    # El precio de venta del catálogo queda congelado en el detalle del pedido.
+    lineas = _lineas_con_precio(session, datos.lineas)
+    total = calcular_total(lineas)
 
     direccion = None
     if datos.modalidad_entrega == "domicilio":
@@ -68,7 +93,8 @@ def crear_pedido(session: Session, datos: PedidoNuevo, documento_usuario: str) -
     pedido = Pedido(
         cliente_id=cliente.id,
         modalidad_pago=datos.modalidad_pago,
-        estado=ESTADO_INICIAL,
+        # Crédito desde $100.000: Esperando cuota inicial (HU03, RN01); si no, Registrado.
+        estado=estado_inicial(datos.modalidad_pago, total),
         estado_pago=estado_pago_inicial(datos.modalidad_pago),
         total=total,
         modalidad_entrega=datos.modalidad_entrega,
@@ -112,6 +138,7 @@ def a_salida(pedido: Pedido) -> PedidoSalida:
         estado=pedido.estado,
         estado_pago=pedido.estado_pago,
         total=pedido.total,
+        requiere_cuota_inicial=requiere_cuota_inicial(pedido.modalidad_pago, pedido.total),
         modalidad_entrega=pedido.modalidad_entrega,  # type: ignore[arg-type]
         direccion_entrega=pedido.direccion_entrega,
         fecha_entrega_acordada=pedido.fecha_entrega_acordada,

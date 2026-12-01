@@ -1,4 +1,4 @@
-"""Pedidos (HU01): registrar y listar."""
+"""Pedidos (HU01, HU03): registrar, listar y calcular el total."""
 
 from typing import Annotated, Literal
 
@@ -8,7 +8,13 @@ from sqlalchemy.orm import Session
 from backend.auth import current_user
 from backend.db import get_session
 from backend.schemas.auth import CurrentUser
-from backend.schemas.pedidos import PedidoEnLista, PedidoNuevo, PedidoSalida
+from backend.schemas.pedidos import (
+    CalculoPedido,
+    PedidoEnLista,
+    PedidoNuevo,
+    PedidoParaCalcular,
+    PedidoSalida,
+)
 from backend.servicios import pedidos as servicio
 
 router = APIRouter(prefix="/pedidos", tags=["pedidos"])
@@ -31,8 +37,20 @@ def registrar_pedido(
     session: Annotated[Session, Depends(get_session)],
     usuario: Annotated[CurrentUser, Depends(current_user)],
 ) -> PedidoSalida:
-    """Guarda el pedido con número consecutivo y estado Registrado (E1)."""
+    """Guarda el pedido con número consecutivo (HU01 E1).
+
+    Queda Registrado, o Esperando cuota inicial si es a crédito desde $100.000 (HU03, RN01).
+    """
     return servicio.a_salida(servicio.crear_pedido(session, datos, usuario.document))
+
+
+@router.post("/calculo", response_model=CalculoPedido, dependencies=[Depends(current_user)])
+def calcular_pedido(
+    datos: PedidoParaCalcular,
+    session: Annotated[Session, Depends(get_session)],
+) -> CalculoPedido:
+    """Total del pedido en armado y si requiere cuota inicial (HU03). No guarda nada."""
+    return servicio.calcular_pedido(session, datos)
 
 
 @router.get("", response_model=list[PedidoEnLista], dependencies=[Depends(current_user)])

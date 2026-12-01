@@ -54,7 +54,10 @@ export function ListaPedidos() {
   function guardado(pedido: Pedido) {
     setPanelAbierto(false);
     setFiltro(null);
-    setAviso(`Pedido #${pedido.consecutivo} registrado por ${formatearPesos(pedido.total)}.`);
+    const texto = `Pedido #${pedido.consecutivo} registrado por ${formatearPesos(pedido.total)}.`;
+    setAviso(
+      pedido.requiere_cuota_inicial ? `${texto} Queda en «${nombreEstado(pedido.estado)}».` : texto,
+    );
     void cargar();
   }
 

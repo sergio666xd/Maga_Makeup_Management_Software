@@ -6,6 +6,7 @@ import { LoaderCircle, Minus, Plus, Search, Trash2, UserPlus, PackagePlus } from
 import {
   api,
   ApiError,
+  type CalculoPedido,
   type Cliente,
   type ModalidadEntrega,
   type ModalidadPago,
@@ -16,6 +17,7 @@ import { formatearPesos, formatearTelefono } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
 import { FormularioCliente } from "../clientes/formulario-cliente";
+import { nombreEstado } from "../estado-pedido";
 import {
   Campo,
   claseBoton,
@@ -43,9 +45,13 @@ const MENSAJES = {
   telefono: "Escribe el teléfono del cliente.",
   busqueda: "No pudimos buscar. Revisa tu conexión e inténtalo de nuevo.",
   red: "No pudimos guardar el pedido. Revisa tu conexión e inténtalo de nuevo.",
+  calculo: "No pudimos confirmar el total. Se vuelve a calcular al guardar.",
 };
 
-/** Panel "Nuevo pedido" (HU01): cliente, productos, pago y entrega. */
+/** Respuesta del backend junto con el pedido que se mandó a calcular (HU03). */
+type Calculo = { firma: string; resultado: CalculoPedido } | { firma: string; error: string };
+
+/** Panel "Nuevo pedido" (HU01, HU03): cliente, productos, pago y entrega, con el total. */
 export function NuevoPedido({
   abierto,
   onCerrar,
@@ -68,6 +74,7 @@ export function NuevoPedido({
   const [fecha, setFecha] = useState("");
   const [errores, setErrores] = useState<Errores>({});
   const [guardando, setGuardando] = useState(false);
+  const [calculo, setCalculo] = useState<Calculo | null>(null);
 
   function reiniciar() {
     setVista("pedido");
@@ -83,6 +90,7 @@ export function NuevoPedido({
     setFecha("");
     setErrores({});
     setGuardando(false);
+    setCalculo(null);
   }
 
   function cerrar() {
@@ -157,7 +165,48 @@ export function NuevoPedido({
     setLineas((actuales) => actuales.map((l, i) => (i === indice ? { ...l, cantidad } : l)));
   }
 
-  const total = lineas.reduce((suma, l) => suma + (l.cantidad ?? 0) * l.producto.valor_venta, 0);
+  // HU03: el total y la cuota inicial los decide el backend. Mientras responde, se muestra
+  // un total provisional con los precios que ya tiene la pantalla.
+  const lineasValidas = lineas
+    .filter((l) => (l.cantidad ?? 0) > 0)
+    .map((l) => ({ producto_id: l.producto.id, cantidad: l.cantidad as number }));
+  const firma = JSON.stringify({ lineas: lineasValidas, modalidad_pago: modalidadPago });
+  // Solo cuenta la respuesta del pedido tal como está ahora, no la de un cambio anterior.
+  const vigente = calculo?.firma === firma ? calculo : null;
+  const calculoActual = vigente && "resultado" in vigente ? vigente.resultado : null;
+  const errorCalculo = vigente && "error" in vigente ? vigente.error : "";
+  const totalProvisional = lineas.reduce(
+    (suma, l) => suma + (l.cantidad ?? 0) * l.producto.valor_venta,
+    0,
+  );
+  const total = calculoActual?.total ?? totalProvisional;
+  const requiereCuota = modalidadPago ? (calculoActual?.requiere_cuota_inicial ?? null) : null;
+
+  // Recalcular con el backend cada vez que cambian productos, cantidades o modalidad (300 ms).
+  useEffect(() => {
+    const pedido = JSON.parse(firma) as Parameters<typeof api.calcularPedido>[0];
+    if (pedido.lineas.length === 0) return;
+    const control = new AbortController();
+    const temporizador = setTimeout(() => {
+      api
+        .calcularPedido(pedido, { signal: control.signal })
+        .then((resultado) => setCalculo({ firma, resultado }))
+        .catch((error: unknown) => {
+          if (control.signal.aborted) return;
+          setCalculo({
+            firma,
+            error:
+              error instanceof ApiError && error.status === 422
+                ? (error.fields.lineas ?? MENSAJES.calculo)
+                : MENSAJES.calculo,
+          });
+        });
+    }, 300);
+    return () => {
+      clearTimeout(temporizador);
+      control.abort();
+    };
+  }, [firma]);
 
   async function guardar(evento?: FormEvent) {
     evento?.preventDefault();
@@ -195,11 +244,16 @@ export function NuevoPedido({
     vista === "pedido" ? (
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs text-muted-foreground">Total provisional</p>
+          <div className="min-w-0" aria-live="polite">
+            <p className="text-xs text-muted-foreground">
+              {calculoActual ? "Total" : "Total provisional"}
+            </p>
             <p className="font-serif text-2xl font-semibold tabular-nums">
               {formatearPesos(total)}
             </p>
+            {errorCalculo && (
+              <p className="text-xs text-estado-error-foreground">{errorCalculo}</p>
+            )}
           </div>
           <button
             type="submit"
@@ -502,6 +556,14 @@ export function NuevoPedido({
               }}
               error={errores.modalidad_pago || undefined}
             />
+            {/* HU03 · E3 y E4: lo decide el backend (RN01); sin modalidad no se muestra nada. */}
+            {requiereCuota === true && (
+              <Nota tono="advertencia">
+                Este pedido requiere cuota inicial. Al guardarlo queda en «
+                {nombreEstado("esperando_cuota_inicial")}» hasta que se registre la cuota.
+              </Nota>
+            )}
+            {requiereCuota === false && <Nota>Este pedido no requiere cuota inicial.</Nota>}
             {modalidadPago === "contado" && (
               <Nota>
                 Un pedido de contado no genera deuda. Queda pendiente de pago hasta que se confirme.

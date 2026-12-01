@@ -155,6 +155,8 @@ export type Pedido = {
   estado: EstadoPedido;
   estado_pago: EstadoPago | null;
   total: number;
+  /** RN01: crédito desde $100.000. Lo decide el backend (HU03). */
+  requiere_cuota_inicial: boolean;
   modalidad_entrega: ModalidadEntrega | null;
   direccion_entrega: string | null;
   fecha_entrega_acordada: string | null;
@@ -168,6 +170,25 @@ export type Pedido = {
     valor_unitario: number;
     subtotal: number;
   }[];
+};
+
+/** Pedido en armado que se manda a calcular (HU03). No se guarda. */
+export type PedidoParaCalcular = {
+  lineas: { producto_id: string; cantidad: number }[];
+  modalidad_pago: ModalidadPago | null;
+};
+
+/** Total y cuota inicial calculados por el backend (HU03, RN01). */
+export type CalculoPedido = {
+  lineas: {
+    producto_id: string;
+    cantidad: number;
+    valor_unitario: number;
+    subtotal: number;
+  }[];
+  total: number;
+  /** `null` mientras no se haya elegido la modalidad de pago. */
+  requiere_cuota_inicial: boolean | null;
 };
 
 export type PedidoEnLista = {
@@ -250,6 +271,13 @@ export const api = {
   proveedores: (init?: RequestInit) => request<Proveedor[]>("/proveedores", init),
   pedidos: (init?: RequestInit) => request<PedidoEnLista[]>("/pedidos", init),
   registrarPedido: (datos: PedidoNuevo) => postJson<Pedido>("/pedidos", datos),
+  calcularPedido: (datos: PedidoParaCalcular, init?: RequestInit) =>
+    request<CalculoPedido>("/pedidos/calculo", {
+      ...init,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    }),
 
   deudas: (estado?: EstadoDeuda, init?: RequestInit) =>
     request<DeudaEnLista[]>(estado ? `/deudas?estado=${estado}` : "/deudas", init),
