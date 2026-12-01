@@ -154,6 +154,17 @@ Vistas derivadas (no se guardan a mano, así se cumple RN07):
 - Pantallas: buscador *Estado de cuenta* en `/cartera`, el nombre del cliente en la tabla de deudas abre su estado de cuenta, y la página `/cartera/clientes/[id]` muestra el saldo, cada compra (tabla en escritorio, tarjetas en celular) y el botón *Exportar PDF* (deshabilitado si no hay movimientos).
 - La página exporta `instant = false`: es la primera ruta dinámica del panel y el menú del layout (`MenuPanel`) lee la URL con `usePathname()` fuera de `<Suspense>`. La próxima ruta dinámica (p. ej. un detalle de pedido) tendrá el mismo aviso; la solución de fondo es envolver el menú en `<Suspense>` en el layout.
 
+### Demostración del sprint 1 (no es una HU)
+
+HU10 y HU11 dependen de estados que llegan después: *Cuota Inicial Abonada* (HU04) y *Entregado* (HU08) en el sprint 2, y el cierre de la deuda (HU14, HU16) en el sprint 3. Para mostrarlas en el despliegue (decisión del equipo para la entrega del sprint 1, 1 dic 2026):
+
+- `backend/servicios/demo.py` crea, en una sola transacción, 3 clientes «Demo ·» (teléfonos `3990000001`–`3990000003`, `acepta_whatsapp = false`), 3 productos «Demo ·» con una imagen de muestra y 5 pedidos. El total y el estado inicial salen de las reglas de HU01 y HU03, y los cambios de estado pasan por `al_cambiar_estado` (HU10): **las deudas las genera el código real**.
+- Lo único simulado: asignar la cuota inicial y el envío (lo harán HU04 y HU08) y cerrar en $0 la deuda de un cliente (lo harán HU14 y HU16).
+- Escenarios: Laura con saldo (crédito < $100.000 entregado con envío, crédito ≥ $100.000 con cuota pagada y un pedido de contado que no genera deuda), Camila al día (deuda cerrada) y Valentina sin movimientos (pedido a crédito registrado, sin entregar).
+- Endpoints, solo Administrador (`require_role()`): `GET /api/demo/sprint1` (si está cargada), `POST /api/demo/sprint1` (`409` si ya está cargada o si un cliente real usa uno de esos teléfonos) y `DELETE /api/demo/sprint1` (borra los clientes «Demo ·» con todos sus pedidos y deudas, también los registrados en vivo, y los productos «Demo ·» que ningún pedido real use).
+- Pantalla: tarjeta *Datos de demostración del sprint 1* en Inicio, visible solo para el Administrador.
+- **Uso**: el día de la entrega, entrar como Administrador → *Cargar* → hacer la demostración → *Borrar*. Cuando HU04, HU08, HU14 y HU16 estén en `main`, se borran `backend/servicios/demo.py`, `backend/routers/demo.py`, `backend/schemas/demo.py`, sus pruebas y `src/components/demo-sprint1.tsx`.
+
 ## Estados del pedido
 
 `pedidos.estado` (flujo del pedido):

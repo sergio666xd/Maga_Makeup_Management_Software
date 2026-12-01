@@ -293,6 +293,17 @@ async function requestArchivo(path: string, nombrePorDefecto: string): Promise<A
   return { contenido: await response.blob(), nombre };
 }
 
+// --- Demostración del sprint 1 (solo Administrador; no es una HU) -----------------------
+
+export type EstadoDemo = { cargada: boolean; clientes: ClienteResumen[] };
+export type DemoCargada = {
+  clientes: ClienteResumen[];
+  pedidos: number;
+  deudas: number;
+  escenarios: string[];
+};
+export type DemoBorrada = { clientes: number; pedidos: number; deudas: number; productos: number };
+
 function postJson<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, {
     method: "POST",
@@ -347,6 +358,9 @@ export const api = {
     request<ClienteResumen[]>(`/clientes/buscar?q=${encodeURIComponent(texto)}`, init),
   estadoDeCuenta: (clienteId: string, init?: RequestInit) =>
     request<EstadoCuenta>(`/clientes/${encodeURIComponent(clienteId)}/estado-de-cuenta`, init),
+  estadoDemo: (init?: RequestInit) => request<EstadoDemo>("/demo/sprint1", init),
+  cargarDemo: () => request<DemoCargada>("/demo/sprint1", { method: "POST" }),
+  borrarDemo: () => request<DemoBorrada>("/demo/sprint1", { method: "DELETE" }),
   estadoDeCuentaPdf: (clienteId: string) =>
     requestArchivo(
       `/clientes/${encodeURIComponent(clienteId)}/estado-de-cuenta.pdf`,
