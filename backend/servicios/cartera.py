@@ -7,7 +7,7 @@ propia transacción, para que el cambio de estado y la deuda queden juntos o no 
 """
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -142,7 +142,7 @@ def estado_de_cuenta(
     `abonos` en `_compra` y el resto (pantalla, PDF) ya los muestra.
     """
     cliente, deudas = _cliente_y_deudas(session, cliente_id)
-    compras = sorted((_compra(d) for d in deudas), key=lambda c: c.fecha_compra)
+    compras = sorted((_compra(d) for d in deudas), key=lambda c: _en_utc(c.fecha_compra))
     saldo_total = _saldo_total(deudas)
     return EstadoCuenta(
         cliente=_cliente(cliente),
@@ -151,6 +151,11 @@ def estado_de_cuenta(
         saldo_total=saldo_total,
         compras=compras,
     )
+
+
+def _en_utc(fecha: datetime) -> datetime:
+    """Para ordenar: una fecha sin zona horaria (SQLite en las pruebas) se toma como UTC."""
+    return fecha if fecha.tzinfo else fecha.replace(tzinfo=UTC)
 
 
 def _compra(deuda: Deuda) -> CompraEstadoCuenta:
