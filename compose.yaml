@@ -1,0 +1,25 @@
+# Base de datos local: Postgres en Docker, nada más.
+# En la nube la base es Supabase (integración de Vercel); en local basta Postgres.
+#   pnpm db:up      levanta Postgres en 127.0.0.1:54322
+#   pnpm db:reset   borra los datos, aplica las migraciones y el seed
+#   pnpm db:down    lo apaga (los datos quedan en el volumen)
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:54322:5432"
+    volumes:
+      - maga-db:/var/lib/postgresql/data
+      - ./scripts/local-db/supabase-stub.sql:/docker-entrypoint-initdb.d/00-supabase-stub.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  maga-db:
