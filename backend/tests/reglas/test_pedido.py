@@ -6,6 +6,7 @@ from backend.reglas.pedido import (
     agrupar_lineas,
     calcular_total,
     cuota_inicial_valida,
+    estado_inicial,
     estado_pago_inicial,
     requiere_cuota_inicial,
 )
@@ -34,6 +35,36 @@ def test_rn01_credito_desde_100000_inclusive_requiere_cuota():
     assert requiere_cuota_inicial("credito", 100_000)
     assert not requiere_cuota_inicial("credito", 99_999)
     assert not requiere_cuota_inicial("contado", 500_000)
+
+
+def test_hu03_e1_total_es_suma_de_cantidad_por_valor_unitario():
+    lineas = [LineaPedido(A, 1, 62_000), LineaPedido(B, 2, 18_000)]
+
+    assert calcular_total(lineas) == 98_000
+
+
+def test_hu03_e2_total_se_recalcula_al_cambiar_el_pedido():
+    lineas = [LineaPedido(A, 1, 62_000), LineaPedido(B, 2, 18_000)]
+
+    con_mas_cantidad = [LineaPedido(A, 1, 62_000), LineaPedido(B, 3, 18_000)]
+    sin_un_producto = [LineaPedido(A, 1, 62_000)]
+
+    assert calcular_total(lineas) == 98_000
+    assert calcular_total(con_mas_cantidad) == 116_000
+    assert calcular_total(sin_un_producto) == 62_000
+
+
+def test_hu03_e3_credito_desde_100000_requiere_cuota():
+    assert requiere_cuota_inicial("credito", 100_000)  # exactamente $100.000 (inclusive)
+    assert requiere_cuota_inicial("credito", 116_000)
+    assert estado_inicial("credito", 100_000) == "esperando_cuota_inicial"
+
+
+def test_hu03_e4_contado_o_credito_menor_a_100000_no_requiere_cuota():
+    assert not requiere_cuota_inicial("contado", 500_000)
+    assert not requiere_cuota_inicial("credito", 99_999)
+    assert estado_inicial("contado", 500_000) == "registrado"
+    assert estado_inicial("credito", 99_999) == "registrado"
 
 
 def test_rn01_cuota_inicial_entre_10000_y_100000():

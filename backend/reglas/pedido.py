@@ -1,4 +1,4 @@
-"""Reglas del pedido: total (HU01, HU03) y cuota inicial (RN01)."""
+"""Reglas del pedido: total (HU01, HU03), estado inicial y cuota inicial (RN01)."""
 
 import uuid
 from collections.abc import Iterable
@@ -32,6 +32,17 @@ def calcular_total(lineas: Iterable[LineaPedido]) -> int:
 def requiere_cuota_inicial(modalidad_pago: str, total: int) -> bool:
     """RN01: un pedido a crédito desde $100.000 (inclusive) exige cuota inicial."""
     return modalidad_pago == "credito" and total >= UMBRAL_CUOTA_INICIAL
+
+
+def estado_inicial(modalidad_pago: str, total: int) -> str:
+    """Estado con el que nace un pedido (HU01, HU03).
+
+    Un pedido a crédito desde $100.000 queda esperando la cuota inicial (RN01); el valor y el
+    pago de la cuota los registra HU04. Los demás pedidos quedan Registrado.
+    """
+    if requiere_cuota_inicial(modalidad_pago, total):
+        return "esperando_cuota_inicial"
+    return "registrado"
 
 
 def cuota_inicial_valida(cuota: int) -> bool:

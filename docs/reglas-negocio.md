@@ -22,6 +22,7 @@ Todos los valores de dinero son **pesos colombianos enteros**.
 - Un pedido **a crédito** con total **≥ $100.000** requiere cuota inicial. Un pedido de contado nunca la requiere, sin importar su valor.
 - La Dueña fija la cuota entre **$10.000 y $100.000** (ambos incluidos). Fuera de ese rango el pedido no se guarda y se muestra: *"La cuota inicial debe estar entre $10.000 y $100.000"*.
 - No se valida que la cuota sea proporcional al total.
+- El pedido a crédito desde $100.000 se guarda en *Esperando cuota inicial* sin valor de cuota (HU03, decisión del 1 dic 2026). HU04 registra el valor de la cuota (con el rango de arriba) y su pago.
 - La cuota se paga **en un solo pago** por su valor completo. Un pago menor se rechaza.
 - Al pagarse, el pedido pasa a *Cuota Inicial Abonada*, se genera la deuda por *total − cuota* y la compra se autoriza.
 - Pedidos que no requieren cuota se autorizan de inmediato si necesitan compra al proveedor.

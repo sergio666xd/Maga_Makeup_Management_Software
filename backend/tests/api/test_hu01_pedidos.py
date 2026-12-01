@@ -162,21 +162,6 @@ def test_hu01_e2_senala_todos_los_datos_que_faltan_a_la_vez(duena: TestClient, d
     assert _cuantos(db) == 0
 
 
-def test_hu01_credito_desde_100000_aun_no_se_puede_guardar(
-    duena: TestClient, db: Session, cliente, productos
-):
-    lineas = [{"producto_id": str(productos[0].id), "cantidad": 4}]  # $100.000 justos (RN01)
-
-    respuesta = duena.post(
-        "/api/pedidos",
-        json=_pedido(cliente, productos, modalidad_pago="credito", lineas=lineas),
-    )
-
-    assert respuesta.status_code == 422
-    assert "necesita cuota inicial" in _campos(respuesta)["modalidad_pago"]
-    assert _cuantos(db) == 0
-
-
 def test_hu01_contado_desde_100000_si_se_guarda(duena: TestClient, cliente, productos):
     lineas = [{"producto_id": str(productos[0].id), "cantidad": 4}]
 
