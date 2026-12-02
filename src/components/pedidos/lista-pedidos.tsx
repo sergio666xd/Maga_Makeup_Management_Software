@@ -9,6 +9,7 @@ import { formatearFechaHora, formatearPesos, formatearTelefono } from "@/lib/for
 import { Chip } from "../chip";
 import { BadgeInventario, EstadoPedido, nombreEstado } from "../estado-pedido";
 import { claseBoton, Toast } from "../formulario";
+import { avisoPedidoRegistrado } from "./aviso-pedido";
 import { NuevoPedido } from "./nuevo-pedido";
 
 /** Un estado del pedido, o los pedidos con faltantes de inventario (HU02). */
@@ -63,13 +64,7 @@ export function ListaPedidos() {
   function guardado(pedido: Pedido) {
     setPanelAbierto(false);
     setFiltro(null);
-    const partes = [`Pedido #${pedido.consecutivo} registrado por ${formatearPesos(pedido.total)}.`];
-    if (pedido.requiere_cuota_inicial) partes.push(`Queda en «${nombreEstado(pedido.estado)}».`);
-    // HU02 · E1 y E2: el resultado de verificar el inventario al guardar.
-    partes.push(
-      pedido.requiere_compra ? "Requiere compra al proveedor." : "No requiere compra al proveedor.",
-    );
-    setAviso(partes.join(" "));
+    setAviso(avisoPedidoRegistrado(pedido));
     void cargar();
   }
 

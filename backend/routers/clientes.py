@@ -1,5 +1,7 @@
-"""Clientes (HU01). Los tres roles tienen acceso (docs/arquitectura.md, Permisos)."""
+"""Clientes (HU01, HU11 y la sección Clientes). Los tres roles tienen acceso
+(docs/arquitectura.md, Permisos)."""
 
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -7,7 +9,12 @@ from sqlalchemy.orm import Session
 
 from backend.auth import current_user
 from backend.db import get_session
-from backend.schemas.clientes import ClienteNuevo, ClienteSalida, validar_telefono
+from backend.schemas.clientes import (
+    ClienteEnLista,
+    ClienteNuevo,
+    ClienteSalida,
+    validar_telefono,
+)
 from backend.schemas.pedidos import ClienteResumen
 from backend.servicios import clientes as servicio
 from backend.servicios.errores import ErrorCampo, NoEncontrado
@@ -48,6 +55,29 @@ def buscar_clientes(
         ClienteResumen(id=c.id, nombre=c.nombre, telefono=c.telefono)
         for c in servicio.buscar(session, texto)
     ]
+
+
+@router.get("/lista", response_model=list[ClienteEnLista])
+def listar_clientes(session: Annotated[Session, Depends(get_session)]) -> list[ClienteEnLista]:
+    """Todos los clientes en orden alfabético, con su saldo pendiente (sección Clientes)."""
+    return servicio.listar_con_saldo(session)
+
+
+@router.get("/{cliente_id}", response_model=ClienteSalida)
+def ver_cliente(
+    cliente_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]
+) -> ClienteSalida:
+    """Datos de un cliente (sección Clientes). 404 si no existe."""
+    return ClienteSalida.model_validate(servicio.obtener(session, cliente_id))
+
+
+@router.put("/{cliente_id}", response_model=ClienteSalida)
+def actualizar_cliente(
+    cliente_id: uuid.UUID, datos: ClienteNuevo, session: Annotated[Session, Depends(get_session)]
+) -> ClienteSalida:
+    """Corrige los datos de un cliente con las validaciones del registro. 409 si el teléfono
+    es de otro cliente, 404 si el cliente no existe."""
+    return ClienteSalida.model_validate(servicio.actualizar_cliente(session, cliente_id, datos))
 
 
 @router.post("", response_model=ClienteSalida, status_code=status.HTTP_201_CREATED)
