@@ -110,9 +110,10 @@ export type Cliente = {
   direccion_residencia: string;
   numero_local: string | null;
   acepta_whatsapp: boolean;
+  ultimo_envio_estado_cuenta?: string | null;
 };
 
-export type ClienteNuevo = Omit<Cliente, "id">;
+export type ClienteNuevo = Omit<Cliente, "id" | "ultimo_envio_estado_cuenta">;
 
 export type Producto = {
   id: string;
@@ -267,7 +268,7 @@ export type DeudasCliente = {
   deudas: Deuda[];
 };
 
-// --- HU11 · Estado de cuenta ----------------------------------------------------------
+// --- HU11 y HU12 · Estado de cuenta y envío por WhatsApp ------------------------------
 
 /** sin_movimientos (E4), al_dia (E3) o con_saldo (E1). La decide el backend. */
 export type SituacionEstadoCuenta = "sin_movimientos" | "al_dia" | "con_saldo";
@@ -303,7 +304,31 @@ export type EstadoCuenta = {
   fecha_consulta: string;
   situacion: SituacionEstadoCuenta;
   saldo_total: number;
+  ultimo_envio?: string | null;
   compras: CompraEstadoCuenta[];
+};
+
+export type EstadoEntregaWhatsApp = "sent" | "delivered" | "read" | "failed";
+
+/** Registro de un envío de estado de cuenta en PDF por WhatsApp (HU12). */
+export type EnvioEstadoCuenta = {
+  id: string;
+  cliente_id: string;
+  cliente_nombre: string;
+  cliente_telefono: string;
+  fecha: string;
+  saldo_enviado: number;
+  whatsapp_message_id: string | null;
+  estado_entrega: EstadoEntregaWhatsApp;
+};
+
+/** Resultado del envío quincenal de estados de cuenta por WhatsApp (HU12 E1, E4). */
+export type ResultadoEnvioMasivo = {
+  fecha_envio: string;
+  enviados: number;
+  omitidos_al_dia: number;
+  fallidos: number;
+  detalles: EnvioEstadoCuenta[];
 };
 
 /** Un archivo descargado de la API, con el nombre que propone el backend. */
@@ -367,6 +392,8 @@ export const api = {
 
   buscarCliente: (telefono: string, init?: RequestInit) =>
     request<Cliente>(`/clientes?telefono=${encodeURIComponent(telefono)}`, init),
+  obtenerCliente: (clienteId: string, init?: RequestInit) =>
+    request<Cliente>(`/clientes/${encodeURIComponent(clienteId)}`, init),
   registrarCliente: (datos: ClienteNuevo) => postJson<Cliente>("/clientes", datos),
   buscarProductos: (texto: string, init?: RequestInit) =>
     request<Producto[]>(`/productos?q=${encodeURIComponent(texto)}`, init),
@@ -395,6 +422,15 @@ export const api = {
     request<ClienteResumen[]>(`/clientes/buscar?q=${encodeURIComponent(texto)}`, init),
   estadoDeCuenta: (clienteId: string, init?: RequestInit) =>
     request<EstadoCuenta>(`/clientes/${encodeURIComponent(clienteId)}/estado-de-cuenta`, init),
+  enviarEstadoCuenta: (clienteId: string) =>
+    request<EnvioEstadoCuenta>(
+      `/clientes/${encodeURIComponent(clienteId)}/estado-de-cuenta/enviar`,
+      { method: "POST" },
+    ),
+  enviarEstadosCuentaQuincenal: () =>
+    request<ResultadoEnvioMasivo>("/cartera/enviar-estados-cuenta", {
+      method: "POST",
+    }),
   estadoDemo: (init?: RequestInit) => request<EstadoDemo>("/demo/sprint1", init),
   cargarDemo: () => request<DemoCargada>("/demo/sprint1", { method: "POST" }),
   borrarDemo: () => request<DemoBorrada>("/demo/sprint1", { method: "DELETE" }),
