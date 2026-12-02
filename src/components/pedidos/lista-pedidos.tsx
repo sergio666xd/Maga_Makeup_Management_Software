@@ -7,7 +7,7 @@ import { api, type EstadoPedido as Estado, type Pedido, type PedidoEnLista } fro
 import { formatearFechaHora, formatearPesos, formatearTelefono } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
-import { EstadoPedido, nombreEstado } from "../estado-pedido";
+import { BadgeRequiereCompra, EstadoPedido, nombreEstado } from "../estado-pedido";
 import { claseBoton, Toast } from "../formulario";
 import { NuevoPedido } from "./nuevo-pedido";
 
@@ -16,10 +16,12 @@ type Carga =
   | { tipo: "listo"; pedidos: PedidoEnLista[] }
   | { tipo: "error" };
 
-/** Lista de pedidos con filtros por estado y el botón "Nuevo pedido" (HU01). */
+type FiltroPedidos = Estado | "requiere_compra" | null;
+
+/** Lista de pedidos con filtros por estado, alerta de compra y "Nuevo pedido" (HU01, HU02). */
 export function ListaPedidos() {
   const [carga, setCarga] = useState<Carga>({ tipo: "cargando" });
-  const [filtro, setFiltro] = useState<Estado | null>(null);
+  const [filtro, setFiltro] = useState<FiltroPedidos>(null);
   const [panelAbierto, setPanelAbierto] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -39,25 +41,42 @@ export function ListaPedidos() {
     return () => control.abort();
   }, [cargar]);
 
-  const conteos = useMemo(() => {
+  const { conteos, totalRequiereCompra } = useMemo(() => {
     const mapa = new Map<Estado, number>();
-    if (carga.tipo === "listo")
-      for (const p of carga.pedidos) mapa.set(p.estado, (mapa.get(p.estado) ?? 0) + 1);
-    return mapa;
+    let requierenCompra = 0;
+    if (carga.tipo === "listo") {
+      for (const p of carga.pedidos) {
+        mapa.set(p.estado, (mapa.get(p.estado) ?? 0) + 1);
+        if (p.requiere_compra) requierenCompra += 1;
+      }
+    }
+    return { conteos: mapa, totalRequiereCompra: requierenCompra };
   }, [carga]);
 
   const visibles =
     carga.tipo === "listo"
-      ? carga.pedidos.filter((p) => !filtro || p.estado === filtro)
+      ? carga.pedidos.filter((p) => {
+          if (!filtro) return true;
+          if (filtro === "requiere_compra") return p.requiere_compra;
+          return p.estado === filtro;
+        })
       : [];
 
   function guardado(pedido: Pedido) {
     setPanelAbierto(false);
     setFiltro(null);
-    const texto = `Pedido #${pedido.consecutivo} registrado por ${formatearPesos(pedido.total)}.`;
-    setAviso(
-      pedido.requiere_cuota_inicial ? `${texto} Queda en «${nombreEstado(pedido.estado)}».` : texto,
+    const partes = [
+      `Pedido #${pedido.consecutivo} registrado por ${formatearPesos(pedido.total)}.`,
+    ];
+    if (pedido.requiere_cuota_inicial) {
+      partes.push(`Queda en «${nombreEstado(pedido.estado)}».`);
+    }
+    partes.push(
+      pedido.requiere_compra
+        ? "Requiere compra al proveedor."
+        : "No requiere compra al proveedor.",
     );
+    setAviso(partes.join(" "));
     void cargar();
   }
 
@@ -88,6 +107,14 @@ export function ListaPedidos() {
             <Chip activo={filtro === null} onClick={() => setFiltro(null)}>
               Todos <span className="tabular-nums">{carga.pedidos.length}</span>
             </Chip>
+            {totalRequiereCompra > 0 && (
+              <Chip
+                activo={filtro === "requiere_compra"}
+                onClick={() => setFiltro("requiere_compra")}
+              >
+                Requiere compra <span className="tabular-nums">{totalRequiereCompra}</span>
+              </Chip>
+            )}
             {[...conteos.entries()].map(([estado, cuantos]) => (
               <Chip key={estado} activo={filtro === estado} onClick={() => setFiltro(estado)}>
                 {nombreEstado(estado)} <span className="tabular-nums">{cuantos}</span>
@@ -146,6 +173,7 @@ export function ListaPedidos() {
                   <div className="flex flex-wrap gap-1.5">
                     <EstadoPedido estado={pedido.estado} />
                     {pedido.estado_pago && <EstadoPedido estado={pedido.estado_pago} />}
+                    {pedido.requiere_compra && <BadgeRequiereCompra />}
                   </div>
                 </div>
                 <div className="flex items-end justify-between gap-3">
@@ -208,6 +236,7 @@ export function ListaPedidos() {
                       <div className="flex flex-wrap gap-1.5">
                         <EstadoPedido estado={pedido.estado} />
                         {pedido.estado_pago && <EstadoPedido estado={pedido.estado_pago} />}
+                        {pedido.requiere_compra && <BadgeRequiereCompra />}
                       </div>
                     </td>
                   </tr>
