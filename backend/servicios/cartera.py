@@ -199,9 +199,7 @@ def enviar_estado_cuenta_cliente(
             cliente.nombre, estado.saldo_total, estado.fecha_consulta, archivo
         )
     else:
-        plantilla = plantilla_estado_cuenta_actualizado(
-            cliente.nombre, estado.saldo_total, archivo
-        )
+        plantilla = plantilla_estado_cuenta_actualizado(cliente.nombre, estado.saldo_total, archivo)
 
     try:
         resultado = whatsapp.enviar_documento_plantilla(
