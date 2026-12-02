@@ -113,6 +113,8 @@ class ProductoSalida(BaseModel):
     precio_compra: int
     valor_venta: int
     existencia: int
+    # HU02: existencia 0 (regla `esta_agotado`).
+    agotado: bool
     proveedor_id: uuid.UUID | None
     proveedor_nombre: str | None
     imagen_url: str

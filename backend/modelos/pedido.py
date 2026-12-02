@@ -60,6 +60,9 @@ class DetallePedido(Base):
     )
     cantidad: Mapped[int] = mapped_column(Integer)
     valor_unitario: Mapped[int] = mapped_column(BigInteger)
+    # HU02: lo que se verificó al guardar el pedido. Null en pedidos anteriores a HU02.
+    existencia_al_registrar: Mapped[int | None] = mapped_column(Integer)
+    faltantes: Mapped[int | None] = mapped_column(Integer)
 
     pedido: Mapped[Pedido] = relationship(back_populates="detalle")
     producto: Mapped[Producto] = relationship(lazy="joined")

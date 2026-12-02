@@ -61,3 +61,29 @@ export function EstadoPedido({
     </span>
   );
 }
+
+/** Disponibilidad de inventario (HU02, docs/diseno.md "Badges de inventario"). */
+const INVENTARIO = {
+  disponible: { texto: "Disponible", tono: "exito" },
+  agotado: { texto: "Agotado", tono: "advertencia" },
+  requiere_compra: { texto: "Requiere compra", tono: "advertencia" },
+} as const satisfies Record<string, { texto: string; tono: Tono }>;
+
+export type Inventario = keyof typeof INVENTARIO;
+
+/** Badge de disponibilidad de un producto o de un pedido. Siempre con texto, nunca solo color. */
+export function BadgeInventario({ valor, className }: { valor: Inventario; className?: string }) {
+  const { texto, tono } = INVENTARIO[valor];
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium",
+        TONOS[tono],
+        className,
+      )}
+    >
+      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+      {texto}
+    </span>
+  );
+}

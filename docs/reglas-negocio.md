@@ -139,6 +139,6 @@ HU relacionadas: HU13, HU16.
 - **Teléfono del cliente** obligatorio y único (HU01).
 - **Proveedor** único por teléfono; nombre y teléfono obligatorios (HU06).
 - **Total del pedido** = Σ cantidad × valor unitario; se recalcula con cada cambio (HU03).
-- **Inventario**: existencia ≥ cantidad pedida → *Disponible*; si no, se muestran las unidades que faltan y el pedido requiere compra (HU02).
+- **Inventario**: existencia ≥ cantidad pedida → *Disponible*; si no, se muestran la existencia y las unidades que faltan y el pedido requiere compra (HU02). La verificación se hace al guardar el pedido y queda registrada; no aparta ni descuenta unidades. Un producto con existencia 0 está *Agotado*.
 - **Llegada de productos**: solo se suman al inventario las unidades recibidas que pasan la revisión de calidad; los faltantes y rechazos quedan registrados en la compra; cantidades y valores deben ser > 0 (HU07).
 - **Pedido de contado** queda *Pendiente de pago* hasta que la Dueña registra el pago (HU09).

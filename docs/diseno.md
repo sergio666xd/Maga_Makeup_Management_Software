@@ -217,6 +217,20 @@ Un único componente `EstadoPedido` (en `src/components/`) traduce el valor de l
 
 Si [arquitectura.md](arquitectura.md#estados-del-pedido) agrega un estado, se agrega aquí en el mismo PR.
 
+### Badges de inventario
+
+El mismo archivo (`src/components/estado-pedido.tsx`) tiene `BadgeInventario`, para la disponibilidad de HU02. Nadie escribe estos nombres o colores a mano.
+
+| Valor | Texto | Tono | Dónde |
+| --- | --- | --- | --- |
+| `disponible` | Disponible | Éxito | Producto que alcanza (Nuevo pedido) o con existencia (Inventario) |
+| `agotado` | Agotado | Advertencia | Producto con existencia 0 |
+| `requiere_compra` | Requiere compra | Advertencia | Producto con existencia que no alcanza, y pedidos con faltantes en la lista de Pedidos |
+
+### Sección Inventario (HU02)
+
+`/inventario`: encabezado *Existencias* con el conteo de productos y agotados, y la acción *Registrar producto* (el mismo formulario de HU01 en panel lateral). Debajo, chips *Todos* / *Agotados* y el buscador por nombre, marca o peso. En escritorio, tabla con imagen, producto, marca, peso, precio de venta, existencia y badge; en celular, tarjetas con todos esos datos. Sin coincidencias: "Producto no encontrado" y ninguna existencia. Las existencias solo se consultan aquí; suben con la llegada de productos (HU07).
+
 ### Recorrido del pedido
 
 En el detalle de cada pedido se muestra la línea de tiempo vertical de sus estados (hechos en rosa, actual con anillo, siguientes en gris), con una línea de explicación por paso. El camino depende del pedido: con cuota inicial empieza en *Esperando cuota inicial → Cuota Inicial Abonada*; sin cuota, en *Registrado*; *Autorizado* aparece solo si hubo que comprar al proveedor; luego *Despachado* o *Listo para recoger*, *Entregado* y *Cerrado*.

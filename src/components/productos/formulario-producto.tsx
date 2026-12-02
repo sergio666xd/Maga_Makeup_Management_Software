@@ -48,10 +48,13 @@ export function FormularioProducto({
   nombreInicial,
   onGuardado,
   onCancelar,
+  textoCancelar = "Volver al pedido",
 }: {
   nombreInicial: string;
   onGuardado: (producto: Producto) => void;
   onCancelar: () => void;
+  /** Texto del botón secundario: en Nuevo pedido vuelve al pedido; en Inventario, cancela. */
+  textoCancelar?: string;
 }) {
   const [datos, setDatos] = useState<ProductoNuevo>({
     nombre: nombreInicial,
@@ -266,7 +269,7 @@ export function FormularioProducto({
 
       <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
         <button type="button" onClick={onCancelar} className={claseBoton.secundario}>
-          Volver al pedido
+          {textoCancelar}
         </button>
         <button type="submit" disabled={guardando} className={claseBoton.principal}>
           {guardando && (

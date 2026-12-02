@@ -1,4 +1,7 @@
-"""Productos (HU01): buscar, registrar y ver la imagen. Proveedores: solo la lista (HU06)."""
+"""Productos (HU01, HU02): buscar y consultar existencias, registrar y ver la imagen.
+
+Proveedores: solo la lista (HU06).
+"""
 
 import uuid
 from typing import Annotated
@@ -19,8 +22,17 @@ router = APIRouter(tags=["productos"], dependencies=[Depends(current_user)])
 def buscar_productos(
     session: Annotated[Session, Depends(get_session)],
     q: Annotated[str, Query(max_length=100)] = "",
+    agotados: Annotated[bool, Query()] = False,
+    limite: Annotated[int, Query(ge=1, le=servicio.LIMITE_INVENTARIO)] = servicio.LIMITE_BUSQUEDA,
 ) -> list[ProductoSalida]:
-    return [servicio.a_salida(p) for p in servicio.buscar_productos(session, q)]
+    """Productos con su existencia (HU01; HU02 E3). Lista vacía si ninguno coincide (HU02 E4).
+
+    Nuevo pedido usa el límite de 20; la sección Inventario pide hasta 500.
+    """
+    return [
+        servicio.a_salida(p)
+        for p in servicio.buscar_productos(session, q, solo_agotados=agotados, limite=limite)
+    ]
 
 
 @router.post("/productos", response_model=ProductoSalida, status_code=status.HTTP_201_CREATED)
