@@ -167,7 +167,7 @@ class PedidoSalida(BaseModel):
     requiere_compra: bool
     modalidad_entrega: Literal["domicilio", "bodega"]
     direccion_entrega: str | None
-    fecha_entrega_acordada: date | None
+    fecha_entrega_acordada: datetime | None
     creado_en: datetime
     lineas: list[LineaSalida]
 
