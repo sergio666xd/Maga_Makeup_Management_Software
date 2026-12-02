@@ -55,8 +55,6 @@ def verificar_inventario(
     - E2: si al menos uno tiene existencia menor a la pedida o igual a 0,
       `requiere_compra` es `True`.
     """
-    detalle = [
-        verificar_linea(item.producto_id, item.cantidad, item.existencia) for item in items
-    ]
+    detalle = [verificar_linea(item.producto_id, item.cantidad, item.existencia) for item in items]
     requiere_compra = any(not linea.disponible for linea in detalle)
     return requiere_compra, detalle
