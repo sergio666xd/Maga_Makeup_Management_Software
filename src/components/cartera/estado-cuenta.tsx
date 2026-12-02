@@ -9,6 +9,7 @@ import {
   LoaderCircle,
   ReceiptText,
   RotateCw,
+  Send,
   UserX,
 } from "lucide-react";
 
@@ -42,8 +43,8 @@ const MEDIOS: Record<string, string> = {
 };
 
 /**
- * Estado de cuenta de un cliente (HU11): compras a crédito con su valor, la cuota inicial, los
- * abonos y el saldo, y exportarlo a PDF. Todo lo calcula el backend; aquí solo se muestra.
+ * Estado de cuenta de un cliente (HU11, HU12): compras a crédito con su valor, la cuota inicial,
+ * los abonos y el saldo, exportarlo a PDF o enviarlo por WhatsApp si tiene saldo pendiente.
  */
 export function EstadoCuenta({ clienteId }: { clienteId: string }) {
   const [carga, setCarga] = useState<Carga>({ tipo: "cargando" });
@@ -124,7 +125,10 @@ export function EstadoCuenta({ clienteId }: { clienteId: string }) {
 }
 
 function Contenido({ estado, clienteId }: { estado: Estado; clienteId: string }) {
+  const [ultimoEnvioLocal, setUltimoEnvioLocal] = useState<string | null>(null);
   const sinMovimientos = estado.situacion === "sin_movimientos";
+  const sinSaldo = estado.saldo_total <= 0;
+  const ultimoEnvio = ultimoEnvioLocal ?? estado.ultimo_envio ?? null;
 
   return (
     <>
@@ -144,9 +148,28 @@ function Contenido({ estado, clienteId }: { estado: Estado; clienteId: string })
             <time dateTime={estado.fecha_consulta} className="whitespace-nowrap tabular-nums">
               {formatearFechaHora(estado.fecha_consulta)}
             </time>
+            {ultimoEnvio ? (
+              <>
+                {" "}
+                · Último envío el{" "}
+                <time
+                  dateTime={ultimoEnvio}
+                  className="whitespace-nowrap font-medium tabular-nums text-foreground"
+                >
+                  {formatearFechaHora(ultimoEnvio)}
+                </time>
+              </>
+            ) : (
+              !sinMovimientos && <> · Sin envíos previos</>
+            )}
           </p>
         </div>
-        <ExportarPdf clienteId={clienteId} deshabilitado={sinMovimientos} />
+        <AccionesEstadoCuenta
+          clienteId={clienteId}
+          sinMovimientos={sinMovimientos}
+          sinSaldo={sinSaldo}
+          onEnviado={setUltimoEnvioLocal}
+        />
       </div>
 
       {estado.situacion === "sin_movimientos" ? (
@@ -299,8 +322,19 @@ function Fila({ etiqueta, valor, fuerte }: { etiqueta: string; valor: string; fu
   );
 }
 
-function ExportarPdf({ clienteId, deshabilitado }: { clienteId: string; deshabilitado: boolean }) {
+function AccionesEstadoCuenta({
+  clienteId,
+  sinMovimientos,
+  sinSaldo,
+  onEnviado,
+}: {
+  clienteId: string;
+  sinMovimientos: boolean;
+  sinSaldo: boolean;
+  onEnviado: (fecha: string) => void;
+}) {
   const [exportando, setExportando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const cerrarAviso = useCallback(() => setAviso(null), []);
@@ -330,27 +364,70 @@ function ExportarPdf({ clienteId, deshabilitado }: { clienteId: string; deshabil
     }
   }
 
+  async function enviarPorWhatsApp() {
+    setEnviando(true);
+    setError(null);
+    try {
+      const envio = await api.enviarEstadoCuenta(clienteId);
+      onEnviado(envio.fecha);
+      setAviso("Enviamos el estado de cuenta en PDF por WhatsApp.");
+    } catch (causa) {
+      setError(
+        causa instanceof ApiError
+          ? causa.message
+          : "No pudimos enviar el estado de cuenta por WhatsApp. Intenta de nuevo.",
+      );
+    } finally {
+      setEnviando(false);
+    }
+  }
+
   return (
     <div className="flex flex-col items-start gap-2 md:items-end">
-      <button
-        type="button"
-        onClick={() => void exportar()}
-        disabled={deshabilitado || exportando}
-        aria-describedby={deshabilitado ? "exportar-pdf-motivo" : undefined}
-        className={claseBoton.secundario}
-      >
-        {exportando ? (
-          <LoaderCircle className="size-[18px] animate-spin" strokeWidth={1.5} aria-hidden="true" />
-        ) : (
-          <FileDown className="size-[18px]" strokeWidth={1.5} aria-hidden="true" />
-        )}
-        {exportando ? "Generando PDF…" : "Exportar PDF"}
-      </button>
-      {deshabilitado && (
-        <p id="exportar-pdf-motivo" className="text-[12.5px] text-muted-foreground">
-          No hay movimientos para exportar.
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void exportar()}
+          disabled={sinMovimientos || exportando}
+          aria-describedby={sinMovimientos ? "acciones-estado-motivo" : undefined}
+          className={claseBoton.secundario}
+        >
+          {exportando ? (
+            <LoaderCircle className="size-[18px] animate-spin" strokeWidth={1.5} aria-hidden="true" />
+          ) : (
+            <FileDown className="size-[18px]" strokeWidth={1.5} aria-hidden="true" />
+          )}
+          {exportando ? "Generando PDF…" : "Exportar PDF"}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void enviarPorWhatsApp()}
+          disabled={sinSaldo || enviando}
+          aria-describedby={sinSaldo ? "acciones-estado-motivo" : undefined}
+          className={claseBoton.principal}
+        >
+          {enviando ? (
+            <LoaderCircle className="size-[18px] animate-spin" strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <Send className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+          )}
+          {enviando ? "Enviando…" : "Enviar por WhatsApp"}
+        </button>
+      </div>
+
+      {sinMovimientos ? (
+        <p id="acciones-estado-motivo" className="text-[12.5px] text-muted-foreground">
+          No hay movimientos para exportar ni enviar.
         </p>
+      ) : (
+        sinSaldo && (
+          <p id="acciones-estado-motivo" className="text-[12.5px] text-muted-foreground">
+            Al día: no tiene saldo pendiente para enviar por WhatsApp.
+          </p>
+        )
       )}
+
       {error && <Nota tono="error">{error}</Nota>}
       <Toast mensaje={aviso} onCerrar={cerrarAviso} />
     </div>
