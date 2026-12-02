@@ -76,9 +76,7 @@ def obtener_pedido(
     """Detalle de un pedido por su identificador."""
     pedido = servicio.obtener_pedido(session, pedido_id)
     if pedido is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=servicio.PEDIDO_NO_EXISTE
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=servicio.PEDIDO_NO_EXISTE)
     return servicio.a_salida(pedido)
 
 
