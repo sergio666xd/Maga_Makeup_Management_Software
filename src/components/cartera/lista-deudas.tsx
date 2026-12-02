@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CircleAlert, CircleCheck, LoaderCircle, RotateCw, Send } from "lucide-react";
+import { CircleAlert, CircleCheck, RotateCw } from "lucide-react";
 
-import { api, ApiError, type DeudaEnLista } from "@/lib/api";
+import { api, type DeudaEnLista } from "@/lib/api";
 import { formatearFechaCorta, formatearPesos, formatearTelefono } from "@/lib/formato";
 
 import { EstadoPedido } from "../estado-pedido";
-import { claseBoton, Nota, Toast } from "../formulario";
+import { claseBoton } from "../formulario";
 import { BuscarCliente } from "./buscar-cliente";
 
 type Carga =
@@ -17,15 +17,12 @@ type Carga =
   | { tipo: "error" };
 
 /**
- * Deudas abiertas (HU10) y envío quincenal de estados de cuenta por WhatsApp (HU12).
- * El nombre del cliente abre su estado de cuenta (HU11), y el buscador de arriba llega también
- * a los clientes sin deudas.
+ * Deudas abiertas (HU10). Las genera el sistema al cambiar el estado del pedido: aquí solo se
+ * consultan. El saldo lo calcula el backend; esta tabla solo lo muestra. El nombre del cliente
+ * abre su estado de cuenta (HU11), y el buscador de arriba llega también a los clientes sin deudas.
  */
 export function ListaDeudas() {
   const [carga, setCarga] = useState<Carga>({ tipo: "cargando" });
-  const [enviandoMasivo, setEnviandoMasivo] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
 
   const cargar = useCallback(async (signal?: AbortSignal) => {
     setCarga({ tipo: "cargando" });
@@ -49,88 +46,26 @@ export function ListaDeudas() {
   const deudas = carga.tipo === "listo" ? carga.deudas : [];
   const porCobrar = deudas.reduce((suma, deuda) => suma + deuda.saldo, 0);
 
-  async function enviarQuincenal() {
-    setEnviandoMasivo(true);
-    setErrorEnvio(null);
-    try {
-      const resultado = await api.enviarEstadosCuentaQuincenal();
-      if (resultado.enviados === 0 && resultado.fallidos === 0) {
-        setAviso("No hay clientes con saldo pendiente para enviar.");
-      } else {
-        const partes = [
-          `Envío quincenal completado: ${resultado.enviados} ${
-            resultado.enviados === 1 ? "estado enviado" : "estados enviados"
-          } por WhatsApp.`,
-        ];
-        if (resultado.omitidos_al_dia > 0) {
-          partes.push(
-            `Se omitieron ${resultado.omitidos_al_dia} ${
-              resultado.omitidos_al_dia === 1 ? "cliente al día" : "clientes al día"
-            }.`,
-          );
-        }
-        if (resultado.fallidos > 0) {
-          partes.push(
-            `${resultado.fallidos} ${resultado.fallidos === 1 ? "envío falló" : "envíos fallaron"}.`,
-          );
-        }
-        setAviso(partes.join(" "));
-      }
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setErrorEnvio(error.message);
-      } else {
-        setErrorEnvio("No pudimos enviar los estados de cuenta. Revisa tu conexión.");
-      }
-    } finally {
-      setEnviandoMasivo(false);
-    }
-  }
-
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Cartera
-          </p>
-          <h1 className="mt-2 text-balance font-serif text-[30px] font-semibold leading-tight">
-            Deudas abiertas
-          </h1>
-          {carga.tipo === "listo" && deudas.length > 0 && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              <span className="tabular-nums">{deudas.length}</span>{" "}
-              {deudas.length === 1 ? "deuda" : "deudas"} ·{" "}
-              <span className="font-medium tabular-nums text-foreground">
-                {formatearPesos(porCobrar)}
-              </span>{" "}
-              por cobrar
-            </p>
-          )}
-        </div>
-
+      <div>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Cartera
+        </p>
+        <h1 className="mt-2 text-balance font-serif text-[30px] font-semibold leading-tight">
+          Deudas abiertas
+        </h1>
         {carga.tipo === "listo" && deudas.length > 0 && (
-          <button
-            type="button"
-            disabled={enviandoMasivo}
-            onClick={() => void enviarQuincenal()}
-            className={claseBoton.principal}
-          >
-            {enviandoMasivo ? (
-              <LoaderCircle className="size-[18px] animate-spin" strokeWidth={2} aria-hidden="true" />
-            ) : (
-              <Send className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-            )}
-            {enviandoMasivo ? "Enviando estados…" : "Enviar estados de cuenta"}
-          </button>
+          <p className="mt-2 text-sm text-muted-foreground">
+            <span className="tabular-nums">{deudas.length}</span>{" "}
+            {deudas.length === 1 ? "deuda" : "deudas"} ·{" "}
+            <span className="font-medium tabular-nums text-foreground">
+              {formatearPesos(porCobrar)}
+            </span>{" "}
+            por cobrar
+          </p>
         )}
       </div>
-
-      {errorEnvio && (
-        <div className="mt-4">
-          <Nota tono="error">{errorEnvio}</Nota>
-        </div>
-      )}
 
       <BuscarCliente />
 
@@ -260,8 +195,6 @@ export function ListaDeudas() {
           </div>
         )}
       </section>
-
-      <Toast mensaje={aviso} onCerrar={() => setAviso(null)} />
     </>
   );
 }
