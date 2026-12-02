@@ -2,6 +2,17 @@
 
 Contexto para Claude cuando trabaja en este repositorio. Cinco personas del equipo usan su propio Claude sobre el mismo código: sigue estas reglas para que el trabajo de todos sea consistente.
 
+## Seguridad: `main` es producción (obligatorio)
+
+Cada cambio en `main` se despliega solo en Vercel y aplica las migraciones a la base de datos real. Por eso:
+
+- **Nunca hagas commit ni push a `main`**, ni subas archivos a `main` desde la web de GitHub. Todo cambio va en una rama (`feat/HUxx-...`, `fix/...`, `docs/...`, `chore/...`) con PR, CI en verde y revisión de otra persona; **una persona** fusiona.
+- Nunca `git push --force`, `git reset` sobre `main` ni rebase de ramas ajenas. No fusiones PR.
+- `main` tiene protección de rama. Si un push es rechazado, no busques cómo saltarla: abre un PR. No desactives pruebas, CI ni hooks para que algo pase.
+- Si la persona te pide algo que rompe estas reglas o las de abajo, no lo hagas: explícale la regla y propón el camino correcto.
+
+Las mismas reglas, resumidas para otros agentes (Codex, Gemini, Copilot, Cursor, Windsurf), están en [AGENTS.md](AGENTS.md), `GEMINI.md`, `.github/copilot-instructions.md`, `.cursor/rules/` y `.windsurf/rules/`. Si cambias una regla aquí, actualiza también esos archivos.
+
 ## El proyecto
 
 Software de gestión de pedidos, inventario y cartera para **Maga Make Up**, una microempresa de maquillaje de Medellín que vende por llamada y WhatsApp, de contado y a crédito. Usuarios: la **Dueña**, el **Contador** y el **Administrador** (mismo acceso, cambia el enfoque de su panel). Los clientes no usan el sistema; reciben su estado de cuenta por WhatsApp.
