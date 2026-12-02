@@ -1,7 +1,7 @@
-"""Pedidos (HU01, HU03): registrar, listar y calcular el total.
+"""Pedidos (HU01, HU02, HU03): registrar, listar, calcular el total y verificar inventario.
 
 `crear_pedido` guarda el pedido y su detalle en una sola transacción: o queda todo o nada.
-`calcular_pedido` usa los mismos precios y reglas, pero no guarda nada (HU03).
+`calcular_pedido` usa los mismos precios y reglas, pero no guarda nada (HU02, HU03).
 """
 
 import uuid
@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.modelos import Cliente, DetallePedido, Pedido, Producto, User
+from backend.reglas.inventario import ItemInventario, verificar_inventario, verificar_linea
 from backend.reglas.pedido import (
     LineaPedido,
     agrupar_lineas,
@@ -37,8 +38,10 @@ CLIENTE_NO_EXISTE = "El cliente no existe. Búscalo de nuevo por su teléfono."
 PRODUCTO_NO_EXISTE = "Uno de los productos ya no existe. Quítalo y búscalo de nuevo."
 
 
-def _lineas_con_precio(session: Session, lineas_nuevas: list[LineaNueva]) -> list[LineaPedido]:
-    """Agrupa los productos repetidos y les pone el precio de venta actual del catálogo."""
+def _lineas_con_precio_e_inventario(
+    session: Session, lineas_nuevas: list[LineaNueva]
+) -> tuple[list[LineaPedido], list[ItemInventario]]:
+    """Agrupa productos repetidos y trae su precio de venta y existencia actual del catálogo."""
     cantidades = agrupar_lineas((linea.producto_id, linea.cantidad) for linea in lineas_nuevas)
     productos = {
         producto.id: producto
@@ -48,16 +51,25 @@ def _lineas_con_precio(session: Session, lineas_nuevas: list[LineaNueva]) -> lis
     }
     if len(productos) != len(cantidades):
         raise ErrorCampo("lineas", PRODUCTO_NO_EXISTE)
-    return [
+
+    lineas = [
         LineaPedido(producto_id, cantidad, productos[producto_id].valor_venta)
         for producto_id, cantidad in cantidades.items()
     ]
+    items_inventario = [
+        ItemInventario(producto_id, cantidad, productos[producto_id].existencia)
+        for producto_id, cantidad in cantidades.items()
+    ]
+    return lineas, items_inventario
 
 
 def calcular_pedido(session: Session, datos: PedidoParaCalcular) -> CalculoPedido:
-    """Total y cuota inicial de un pedido en armado (HU03, E1 a E4). No guarda nada."""
-    lineas = _lineas_con_precio(session, datos.lineas)
+    """Total, cuota inicial (HU03) y disponibilidad de inventario (HU02). No guarda nada."""
+    lineas, items_inventario = _lineas_con_precio_e_inventario(session, datos.lineas)
     total = calcular_total(lineas)
+    requiere_compra, detalle_inventario = verificar_inventario(items_inventario)
+    disponibilidad_por_id = {d.producto_id: d for d in detalle_inventario}
+
     return CalculoPedido(
         lineas=[
             LineaCalculada(
@@ -65,6 +77,9 @@ def calcular_pedido(session: Session, datos: PedidoParaCalcular) -> CalculoPedid
                 cantidad=linea.cantidad,
                 valor_unitario=linea.valor_unitario,
                 subtotal=linea.cantidad * linea.valor_unitario,
+                existencia=disponibilidad_por_id[linea.producto_id].existencia,
+                disponible=disponibilidad_por_id[linea.producto_id].disponible,
+                faltantes=disponibilidad_por_id[linea.producto_id].faltantes,
             )
             for linea in lineas
         ],
@@ -74,6 +89,7 @@ def calcular_pedido(session: Session, datos: PedidoParaCalcular) -> CalculoPedid
             if datos.modalidad_pago is None
             else requiere_cuota_inicial(datos.modalidad_pago, total)
         ),
+        requiere_compra=requiere_compra,
     )
 
 
@@ -83,8 +99,9 @@ def crear_pedido(session: Session, datos: PedidoNuevo, documento_usuario: str) -
         raise ErrorCampo("cliente_id", CLIENTE_NO_EXISTE)
 
     # El precio de venta del catálogo queda congelado en el detalle del pedido.
-    lineas = _lineas_con_precio(session, datos.lineas)
+    lineas, items_inventario = _lineas_con_precio_e_inventario(session, datos.lineas)
     total = calcular_total(lineas)
+    requiere_compra, _ = verificar_inventario(items_inventario)
 
     direccion = None
     if datos.modalidad_entrega == "domicilio":
@@ -97,6 +114,7 @@ def crear_pedido(session: Session, datos: PedidoNuevo, documento_usuario: str) -
         estado=estado_inicial(datos.modalidad_pago, total),
         estado_pago=estado_pago_inicial(datos.modalidad_pago),
         total=total,
+        requiere_compra=requiere_compra,
         modalidad_entrega=datos.modalidad_entrega,
         direccion_entrega=direccion,
         fecha_entrega_acordada=datos.fecha_entrega_acordada,
@@ -116,10 +134,16 @@ def crear_pedido(session: Session, datos: PedidoNuevo, documento_usuario: str) -
     return pedido
 
 
-def listar_pedidos(session: Session, estado: str | None = None) -> list[Pedido]:
+def listar_pedidos(
+    session: Session,
+    estado: str | None = None,
+    requiere_compra: bool | None = None,
+) -> list[Pedido]:
     consulta = select(Pedido).order_by(Pedido.consecutivo.desc()).limit(LIMITE_LISTA)
     if estado:
         consulta = consulta.where(Pedido.estado == estado)
+    if requiere_compra is not None:
+        consulta = consulta.where(Pedido.requiere_compra == requiere_compra)
     return list(session.scalars(consulta).unique())
 
 
@@ -130,6 +154,25 @@ def _cliente(pedido: Pedido) -> ClienteResumen:
 
 
 def a_salida(pedido: Pedido) -> PedidoSalida:
+    lineas_salida: list[LineaSalida] = []
+    # Orden estable: por nombre de producto.
+    for linea in sorted(pedido.detalle, key=lambda d: d.producto.nombre.lower()):
+        disp = verificar_linea(linea.producto_id, linea.cantidad, linea.producto.existencia)
+        lineas_salida.append(
+            LineaSalida(
+                producto_id=linea.producto_id,
+                nombre=linea.producto.nombre,
+                marca=linea.producto.marca,
+                peso=linea.producto.peso,
+                cantidad=linea.cantidad,
+                valor_unitario=linea.valor_unitario,
+                subtotal=linea.cantidad * linea.valor_unitario,
+                existencia=disp.existencia,
+                disponible=disp.disponible,
+                faltantes=disp.faltantes,
+            )
+        )
+
     return PedidoSalida(
         id=pedido.id,
         consecutivo=pedido.consecutivo,
@@ -139,23 +182,12 @@ def a_salida(pedido: Pedido) -> PedidoSalida:
         estado_pago=pedido.estado_pago,
         total=pedido.total,
         requiere_cuota_inicial=requiere_cuota_inicial(pedido.modalidad_pago, pedido.total),
+        requiere_compra=pedido.requiere_compra,
         modalidad_entrega=pedido.modalidad_entrega,  # type: ignore[arg-type]
         direccion_entrega=pedido.direccion_entrega,
         fecha_entrega_acordada=pedido.fecha_entrega_acordada,
         creado_en=pedido.creado_en,
-        lineas=[
-            LineaSalida(
-                producto_id=linea.producto_id,
-                nombre=linea.producto.nombre,
-                marca=linea.producto.marca,
-                peso=linea.producto.peso,
-                cantidad=linea.cantidad,
-                valor_unitario=linea.valor_unitario,
-                subtotal=linea.cantidad * linea.valor_unitario,
-            )
-            # Orden estable: por nombre de producto.
-            for linea in sorted(pedido.detalle, key=lambda d: d.producto.nombre.lower())
-        ],
+        lineas=lineas_salida,
     )
 
 
@@ -168,6 +200,7 @@ def a_lista(pedido: Pedido) -> PedidoEnLista:
         estado=pedido.estado,
         estado_pago=pedido.estado_pago,
         total=pedido.total,
+        requiere_compra=pedido.requiere_compra,
         cantidad_productos=sum(linea.cantidad for linea in pedido.detalle),
         creado_en=pedido.creado_en,
     )
