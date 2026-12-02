@@ -24,7 +24,15 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from backend.modelos import Cliente, DetallePedido, Deuda, Pedido, Producto, User
+from backend.modelos import (
+    Cliente,
+    DetallePedido,
+    Deuda,
+    Pedido,
+    Producto,
+    ProductoProveedor,
+    User,
+)
 from backend.reglas.pedido import (
     LineaPedido,
     calcular_total,
@@ -238,6 +246,7 @@ def cargar_demo(
                 valor_venta=datos.valor_venta,
                 existencia=10,
                 imagen_ruta=ruta,
+                proveedores=[ProductoProveedor(precio_compra=datos.precio_compra)],
             )
             session.add(producto)
             productos[datos.clave] = producto

@@ -38,6 +38,7 @@ LIMITE_LISTA = 200
 
 CLIENTE_NO_EXISTE = "El cliente no existe. Búscalo de nuevo por su teléfono."
 PRODUCTO_NO_EXISTE = "Uno de los productos ya no existe. Quítalo y búscalo de nuevo."
+PRODUCTO_DESACTIVADO = "{nombre} está desactivado. Quítalo del pedido o reactívalo en Inventario."
 
 
 def _productos_del_pedido(
@@ -53,6 +54,10 @@ def _productos_del_pedido(
     }
     if len(productos) != len(cantidades):
         raise ErrorCampo("lineas", PRODUCTO_NO_EXISTE)
+    # Un producto desactivado en Inventario no entra a pedidos nuevos.
+    for producto in productos.values():
+        if not producto.activo:
+            raise ErrorCampo("lineas", PRODUCTO_DESACTIVADO.format(nombre=producto.nombre))
     return cantidades, productos
 
 

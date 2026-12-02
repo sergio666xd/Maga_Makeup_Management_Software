@@ -227,10 +227,19 @@ El mismo archivo (`src/components/estado-pedido.tsx`) tiene `BadgeInventario`, p
 | `disponible` | Disponible | Éxito | Producto que alcanza (Nuevo pedido) o con existencia (Inventario) |
 | `agotado` | Agotado | Advertencia | Producto con existencia 0 |
 | `requiere_compra` | Requiere compra | Advertencia | Producto con existencia que no alcanza, y pedidos con faltantes en la lista de Pedidos |
+| `inactivo` | Inactivo | Apagado | Producto desactivado en Inventario (no sale en Nuevo pedido) |
 
 ### Sección Inventario (HU02)
 
-`/inventario`: encabezado *Existencias* con el conteo de productos y agotados, y la acción *Registrar producto* (el mismo formulario de HU01 en panel lateral). Debajo, chips *Todos* / *Agotados* y el buscador por nombre, marca o peso. En escritorio, tabla con imagen, producto, marca, peso, precio de venta, existencia y badge; en celular, tarjetas con todos esos datos. Sin coincidencias: "Producto no encontrado" y ninguna existencia. Las existencias solo se consultan aquí; suben con la llegada de productos (HU07).
+`/inventario`: encabezado *Existencias* con el conteo de productos activos y agotados, y la acción *Registrar producto* (el mismo formulario de HU01 en panel lateral). Debajo, chips *Todos* / *Agotados* / *Inactivos* (este solo si hay alguno) y el buscador por nombre, marca o peso. En escritorio, tabla con imagen, producto, marca, peso, precio de venta, existencia, badge y el botón de acciones; en celular, tarjetas con todos esos datos y el mismo botón. Sin coincidencias: "Producto no encontrado" y ninguna existencia. Las existencias suben con la llegada de productos (HU07) o con un ajuste manual.
+
+**Acciones de cada producto** (botón fantasma "⋯" al final de la fila o de la tarjeta, que abre un menú; se navega con flechas y se cierra con Esc o al hacer clic fuera):
+
+- **Editar** (panel lateral): nombre, marca, peso, precio de venta, imagen (opcional: sin elegir otra se conserva) y la lista **Proveedores y precios de compra**, una fila por proveedor con su precio, *Agregar proveedor* y el ícono de quitar (deshabilitado si queda uno). El selector de cada fila no ofrece proveedores que ya están en otra fila, y "Sin proveedor" solo una vez. Con más de un proveedor se muestra el precio de referencia (el más alto). Si cambia el precio de venta, nota informativa: "Los pedidos ya registrados conservan el precio con el que se guardaron". Si el precio de venta queda por debajo del de referencia, nota de advertencia (no bloquea). La existencia no se edita aquí.
+- **Ajustar existencia** (panel lateral): la existencia actual arriba, el campo *¿Cuántas unidades hay ahora?* con la diferencia ("Bajan 3 unidades", "Quedará agotado") y el motivo como tarjetas de opción (*Conteo físico*, *Producto dañado o vencido*, *Corrección de un error*, *Otro*). *Otro* hace obligatoria la nota.
+- **Ver historial** (panel lateral): los ajustes del más reciente al más antiguo con motivo, "10 → 7 (−3)", nota, fecha y hora y quién lo hizo. Vacío: "Aún no hay ajustes".
+- **Desactivar** (en rojo, sin confirmación porque se deshace con *Reactivar*): el producto pasa a *Inactivos*, sale de Nuevo pedido y el toast lo dice. Un producto inactivo tiene *Reactivar*, *Editar* y *Ver historial*, y se muestra atenuado con el badge *Inactivo*.
+- **Producto repetido:** si al registrar o editar el producto queda igual a otro, debajo del nombre aparece un aviso con el botón *Abrir producto*, que abre el existente para agregarle el proveedor en vez de duplicarlo.
 
 ### Recorrido del pedido
 

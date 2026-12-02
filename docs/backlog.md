@@ -45,8 +45,11 @@ Orden sugerido: SETUP primero (día 1). HU01 define `clientes`, `productos`, `pe
 | HU15 | Actualizar estado de cuenta automáticamente (RN07) | Contador | HU11, HU14 | [abrir](https://app.notion.com/p/424ba7e1c16e819989c0fd68bfc134f4) |
 | HU16 | Cerrar deuda automáticamente (RN08) | Contador | HU13, HU14 | [abrir](https://app.notion.com/p/424ba7e1c16e8192a6a2dc88b641bc1d) |
 
+> **HU06, HU05 y HU07: proveedores de cada producto.** Desde el 2 dic 2026 (sección Inventario, pedido de Sergio) un producto puede tener varios proveedores, cada uno con su precio de compra, en la tabla `producto_proveedores`. **HU06** ("productos que ofrece" el proveedor) debe guardar esa relación en la misma tabla, no crear otra; **HU05** y **HU07** eligen ahí el proveedor de cada compra. Detalle en [arquitectura](arquitectura.md#inventario-editar-productos-proveedores-y-ajustes-no-es-una-hu).
+
 ## Fuera del backlog actual
 
+- **Sección Inventario: editar productos, varios proveedores por producto, ajustar existencia con motivo e historial, y desactivar/reactivar** (pedido de Sergio, 2 dic 2026). Implementado sin HU; escenarios en su PR y en [arquitectura](arquitectura.md#inventario-editar-productos-proveedores-y-ajustes-no-es-una-hu).
 - **Sección Clientes** (`/clientes`): lista de clientes con saldo, corregir sus datos, ver sus pedidos y crear un pedido desde el cliente. Pedido de Sergio (2 dic 2026), hecho con el flujo de una HU pero sin agregarlo al Product Backlog. Detalle en [arquitectura.md](arquitectura.md#sección-clientes-no-es-una-hu).
 - **Notificaciones de pedido por WhatsApp** (cuota inicial pendiente, listo para recoger, despachado, abono registrado, deuda saldada): decididas en el [ADR 0002](decisiones/0002-whatsapp-cloud-api.md), sin HU todavía.
 - **Panel de administración** (rol `admin`): configuración de la Cloud API, plantillas y estado del sistema. El rol y las cuentas ya existen (SETUP); el diseño está en [diseno.md](diseno.md#configuración-solo-administrador). Sin HU todavía.

@@ -160,6 +160,8 @@ Seguimiento del estado de cada HU: tablero **PRODUCT BACKLOG** en Notion (Defini
 - Estado de cuenta exportable a **PDF** y enviado por **WhatsApp cada quincena** por el Contador, solo a clientes con saldo pendiente.
 - WhatsApp se integra con la **Cloud API de Meta** (envío real desde el sistema, con plantillas aprobadas), también para notificaciones de pedido ([ADR 0002](decisiones/0002-whatsapp-cloud-api.md)).
 - Actualización del estado de cuenta, cierre de deuda, cierre del pedido y retiro de la lista de deudores son **automáticos**.
+- **Un producto, varios proveedores** (Sergio, 2 dic 2026): un mismo producto (nombre + marca + peso) que llega de varios proveedores a precios distintos es **un solo producto** con un precio de compra por proveedor (tabla `producto_proveedores`), nunca un producto repetido. El precio de referencia para avisar ventas bajo el costo es el **más alto**; se admite un precio "sin proveedor". **HU06** (Boris) guarda "los productos que ofrece" el proveedor en esa misma tabla, y HU05/HU07 eligen ahí el proveedor de cada compra.
+- **Inventario** (Sergio, 2 dic 2026, sin HU): los productos se editan, la existencia se ajusta a mano solo con motivo (queda en un historial con quién y cuándo) y los productos se desactivan en vez de borrarse.
 
 ### Abiertos (confirmar con el Product Owner antes de implementar lo que afecten)
 

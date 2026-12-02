@@ -97,9 +97,10 @@ Cada HU crea las tablas que necesita en su migración. Esta es la forma acordada
 | --- | --- | --- |
 | `users` | `id`, `document` (único, solo números, 5–12 dígitos), `name`, `role` (`admin` \| `duena` \| `contador`), `password_hash` (Argon2id), `must_change_password`, `is_active`, `failed_attempts`, `locked_until`, `created_at` | SETUP |
 | `clientes` | `id`, `nombre`, `telefono` (único, obligatorio, 10 dígitos que empiezan por 3), `direccion_trabajo` (obligatoria, incluye el centro comercial), `direccion_residencia` (obligatoria), `numero_local` (opcional), `acepta_whatsapp` (falso por defecto), `creado_en` | HU01, HU13 |
-| `productos` | `id`, `nombre`, `marca`, `peso` (texto opcional, "30 ml"), `precio_compra` (último precio de compra, > 0), `valor_venta` (> 0), `existencia` (≥ 0), `proveedor_id` (opcional, proveedor habitual), `imagen_ruta` (bucket privado `productos` de Supabase Storage), `creado_en`. Único por nombre + marca + peso sin importar mayúsculas | HU01, HU02, HU07 |
+| `productos` | `id`, `nombre`, `marca`, `peso` (texto opcional, "30 ml"), `precio_compra` (precio de referencia: el **más alto** de `producto_proveedores`, > 0; lo mantiene el backend), `valor_venta` (> 0), `existencia` (≥ 0), `activo` (false: desactivado, no sale en Nuevo pedido), `imagen_ruta` (bucket privado `productos` de Supabase Storage), `creado_en`. Único por nombre + marca + peso sin importar mayúsculas | HU01, HU02, HU07, Inventario |
 | `proveedores` | `id`, `nombre`, `telefono` (único), `creado_en`. HU01 crea la tabla para el proveedor opcional del producto; HU06 agrega su registro | HU01, HU06 |
-| `proveedor_productos` | `proveedor_id`, `producto_id`. Pendiente: HU06 decide si hace falta además de `productos.proveedor_id` | HU06 |
+| `producto_proveedores` | `id`, `producto_id`, `proveedor_id` (null: precio sin proveedor conocido), `precio_compra` (> 0), `actualizado_en`. Único por producto + proveedor (`nulls not distinct`: máximo un precio sin proveedor). Un producto tiene al menos uno. **Un mismo producto que llega de varios proveedores es un solo producto con varias filas aquí**, nunca un producto repetido. **HU06 debe usar esta tabla** para "los productos que ofrece" el proveedor (no crear otra) | Inventario, HU06, HU05, HU07 |
+| `ajustes_inventario` | `id`, `producto_id`, `existencia_anterior`, `existencia_nueva` (≥ 0 y distinta de la anterior), `motivo` (`conteo`, `danado`, `correccion`, `otro`), `nota` (obligatoria si es `otro`), `usuario_id`, `creado_en`. Cambios manuales de existencia; la llegada de compras (HU07) no pasa por aquí | Inventario |
 | `pedidos` | `id`, `consecutivo` (identity, desde 1), `cliente_id`, `modalidad_pago` (`contado` \| `credito`), `estado`, `estado_pago`, `total`, `cuota_inicial`, `requiere_compra`, `modalidad_entrega` (`domicilio` \| `bodega`), `direccion_entrega`, `fecha_entrega_acordada`, `costo_envio`, `mensajero_id`, `creado_en` | HU01–HU05, HU08, HU09 |
 | `detalle_pedido` | `pedido_id`, `producto_id`, `cantidad` (> 0), `valor_unitario`, `existencia_al_registrar` (≥ 0), `faltantes` (0 a `cantidad`); las dos últimas son lo que verificó HU02 al guardar y quedan en `null` en pedidos anteriores | HU01, HU02, HU03 |
 | `pagos` | `id`, `pedido_id`, `tipo` (`cuota_inicial` \| `contado`), `valor`, `fecha`, `medio`, `comprobante`, `registrado_por` | HU04, HU09 |
@@ -141,6 +142,24 @@ Vistas derivadas (no se guardan a mano, así se cumple RN07):
 - **No se apartan ni se descuentan unidades** al guardar (decisión de Sergio, 2 dic 2026): dos pedidos pueden contar con las mismas unidades. La existencia baja al despachar (HU08) y sube con la llegada de productos (HU07). Ver tema abierto en [CONTEXTO.md](CONTEXTO.md).
 - `PedidoSalida.lineas[]` trae `existencia_al_registrar`, `disponible` y `faltantes` (en `null` para pedidos anteriores a HU02 y en las líneas de cartera); `PedidoSalida` y `PedidoEnLista` traen `requiere_compra`. `GET /api/pedidos?requiere_compra=true|false` filtra.
 - Consulta de un producto (E3, E4): `GET /api/productos?q=&agotados=&limite=` busca por nombre, marca o peso sin importar mayúsculas y devuelve `existencia` y `agotado`. `limite` va de 1 a 500 (20 por defecto, el buscador de Nuevo pedido; la sección Inventario pide 500). Sin coincidencias responde `200` con lista vacía y la pantalla muestra "Producto no encontrado".
+
+### Inventario: editar productos, proveedores y ajustes (no es una HU)
+
+Pedido de Sergio (2 dic 2026), migración `20261202144427_inventario_editar_productos.sql`. Escenarios en el PR; pruebas en `backend/tests/api/test_inventario_productos.py`.
+
+- **Varios proveedores por producto.** Un producto (nombre + marca + peso) puede venir de varios proveedores a precios distintos: cada proveedor y su precio es una fila de `producto_proveedores`. Al registrar (`POST /api/productos`) se pide el primero (`precio_compra` y `proveedor_id` opcional, como en HU01); los demás se agregan al editar. `productos.proveedor_id` se eliminó: la migración pasó su dato a la tabla nueva.
+- **Precio de referencia:** `productos.precio_compra` es el más alto de sus proveedores (`precio_compra_de_referencia` en `backend/reglas/producto.py`). Con él se avisa si se vende por debajo del costo.
+- **Reglas de la lista** (`error_en_proveedores`): al menos un precio, sin proveedores repetidos y máximo un precio "sin proveedor". Errores `422` en el campo `proveedores`.
+- Endpoints (con `current_user`):
+  - `GET /api/productos/{id}`: un producto, también desactivado.
+  - `PUT /api/productos/{id}`: `nombre`, `marca`, `peso`, `valor_venta`, `proveedores` (`[{proveedor_id, precio_compra}]`) e `imagen` opcional (sin ella se conserva la actual; con ella se sube con un nombre nuevo y la anterior se borra después del commit). La existencia no se edita aquí. `409` si queda igual a otro producto.
+  - `POST /api/productos/{id}/ajustes` (`existencia`, `motivo`, `nota`) y `GET /api/productos/{id}/ajustes` (historial, el más reciente primero, con `motivo_texto` y `usuario_nombre`). El ajuste y la existencia nueva se guardan en una transacción, con el producto bloqueado (`with_for_update`). Reglas en `error_en_ajuste` (`backend/reglas/inventario.py`).
+  - `POST /api/productos/{id}/desactivar` y `/activar`.
+  - `GET /api/productos?activos=si|no|todos`: `si` por defecto (Nuevo pedido nunca ofrece un desactivado); la sección Inventario pide `todos`.
+- **`409` de producto repetido** (registrar o editar) trae `existente_id`: la sección Inventario ofrece "Abrir producto" para agregarle el proveedor en vez de duplicarlo.
+- **Pedidos:** un producto desactivado no entra a pedidos nuevos (`422` en `lineas`: "X está desactivado. Quítalo del pedido o reactívalo en Inventario."). Cambiar el precio de venta no cambia los pedidos guardados (cada línea guarda su `valor_unitario`).
+- `ProductoSalida` cambió: `proveedor_id` y `proveedor_nombre` se reemplazaron por `proveedores` (`[{proveedor_id, proveedor_nombre, precio_compra}]`, del más alto al más bajo) y se agregó `activo`. `imagen_url` lleva `?v=` para que el navegador no muestre la imagen anterior desde su caché.
+- **Para HU05 y HU07:** qué proveedor se usa en cada compra lo deciden esas HU, eligiendo entre las filas de `producto_proveedores` del producto. Si una compra llega a otro precio, se actualiza la fila de ese proveedor (y así el precio de referencia).
 
 ### Cartera: generación de la deuda (HU10)
 

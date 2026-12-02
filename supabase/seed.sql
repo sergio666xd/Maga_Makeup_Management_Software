@@ -16,9 +16,8 @@ insert into public.proveedores (nombre, telefono)
 values ('Distribuidora de ejemplo', '3000000100')
 on conflict (telefono) do nothing;
 
-insert into public.productos (nombre, marca, peso, precio_compra, valor_venta, existencia, proveedor_id, imagen_ruta)
-select p.nombre, p.marca, p.peso, p.precio_compra, p.valor_venta, p.existencia,
-       (select id from public.proveedores where telefono = '3000000100'), p.imagen_ruta
+insert into public.productos (nombre, marca, peso, precio_compra, valor_venta, existencia, imagen_ruta)
+select p.nombre, p.marca, p.peso, p.precio_compra, p.valor_venta, p.existencia, p.imagen_ruta
 from (values
   ('Labial mate', 'Marca A', '4 g', 12000, 25000, 10, 'seed/labial-mate.png'),
   ('Base líquida', 'Marca B', '30 ml', 30000, 55000, 6, 'seed/base-liquida.png'),
@@ -29,4 +28,11 @@ from (values
   ('Corrector', 'Marca D', '6 ml', 11000, 22000, 3, 'seed/corrector.png'),
   ('Desmaquillante', 'Marca D', '120 ml', 10000, 19000, 9, 'seed/desmaquillante.png')
 ) as p (nombre, marca, peso, precio_compra, valor_venta, existencia, imagen_ruta)
+on conflict do nothing;
+
+-- Cada producto con su precio de compra en el proveedor de ejemplo (producto_proveedores).
+insert into public.producto_proveedores (producto_id, proveedor_id, precio_compra)
+select pr.id, (select id from public.proveedores where telefono = '3000000100'), pr.precio_compra
+from public.productos pr
+where pr.imagen_ruta like 'seed/%'
 on conflict do nothing;

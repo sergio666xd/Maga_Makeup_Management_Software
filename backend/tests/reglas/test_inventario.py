@@ -3,8 +3,13 @@
 import uuid
 
 from backend.reglas.inventario import (
+    EXISTENCIA_IGUAL,
+    EXISTENCIA_NEGATIVA,
+    MOTIVO_INVALIDO,
+    NOTA_OBLIGATORIA,
     DisponibilidadLinea,
     ItemInventario,
+    error_en_ajuste,
     esta_agotado,
     esta_disponible,
     unidades_faltantes,
@@ -133,3 +138,29 @@ def test_hu02_e3_producto_con_existencia_0_esta_agotado() -> None:
     assert esta_agotado(0) is True
     assert esta_agotado(-1) is True
     assert esta_agotado(1) is False
+
+
+# --- Ajustes manuales de existencia (sección Inventario; no es HU del backlog) -------------
+
+
+def test_inventario_e5_ajuste_valido() -> None:
+
+    assert error_en_ajuste(10, 8, "conteo", None) is None
+    assert error_en_ajuste(3, 0, "danado", "Se rompieron") is None
+    assert error_en_ajuste(0, 5, "otro", "Devolución de un cliente") is None
+
+
+def test_inventario_e5_ajuste_debe_cambiar_la_existencia() -> None:
+
+    assert error_en_ajuste(10, 10, "conteo", None) == ("existencia", EXISTENCIA_IGUAL)
+
+
+def test_inventario_e5_ajuste_no_deja_existencia_negativa() -> None:
+
+    assert error_en_ajuste(10, -1, "conteo", None) == ("existencia", EXISTENCIA_NEGATIVA)
+
+
+def test_inventario_e5_ajuste_exige_motivo_valido_y_nota_si_es_otro() -> None:
+
+    assert error_en_ajuste(10, 8, "robo", None) == ("motivo", MOTIVO_INVALIDO)
+    assert error_en_ajuste(10, 8, "otro", "  ") == ("nota", NOTA_OBLIGATORIA)

@@ -22,7 +22,7 @@ const TAMANO_MAX = 2 * 1024 * 1024;
 const TIPOS = ["image/jpeg", "image/png", "image/webp"];
 
 // Los mensajes que cuentan son los de la API (backend/schemas/productos.py).
-const MENSAJES = {
+export const MENSAJES = {
   nombre: "Escribe el nombre del producto.",
   marca: "Escribe la marca del producto.",
   precio_compra: "Escribe a qué precio se compró.",
@@ -43,16 +43,110 @@ function leerComoDataUrl(archivo: File): Promise<string> {
   });
 }
 
+/**
+ * Imagen del producto: vista previa, tipo y tamaño (JPG, PNG o WebP de máximo 2 MB).
+ * Al editar, `actual` muestra la imagen guardada hasta que se elige otra.
+ */
+export function CampoImagen({
+  valor,
+  actual,
+  obligatorio = true,
+  error,
+  onCambio,
+  onError,
+}: {
+  valor: string | null;
+  actual?: string;
+  obligatorio?: boolean;
+  error?: string;
+  onCambio: (dataUrl: string) => void;
+  onError: (mensaje: string) => void;
+}) {
+  async function elegir(archivo: File | undefined) {
+    if (!archivo) return;
+    if (!TIPOS.includes(archivo.type)) return onError(MENSAJES.imagenTipo);
+    if (archivo.size > TAMANO_MAX) return onError(MENSAJES.imagenTamano);
+    onCambio(await leerComoDataUrl(archivo));
+  }
+
+  // La imagen guardada puede no cargar (p. ej. datos de prueba sin archivo): se muestra el ícono.
+  const [falloActual, setFalloActual] = useState(false);
+  const vista = valor ?? (falloActual ? undefined : actual);
+  return (
+    <Campo
+      id="producto-imagen"
+      etiqueta="Imagen"
+      obligatorio={obligatorio}
+      error={error}
+      ayuda="JPG, PNG o WebP de máximo 2 MB."
+    >
+      <label
+        className={cn(
+          "flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-input p-3 text-sm transition-colors duration-150 hover:bg-muted has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
+          error && "border-destructive",
+        )}
+      >
+        {vista ? (
+          // eslint-disable-next-line @next/next/no-img-element -- vista previa local o imagen privada de la API
+          <img
+            src={vista}
+            alt=""
+            onError={() => setFalloActual(true)}
+            className="size-14 rounded-md object-cover"
+          />
+        ) : (
+          <span className="flex size-14 items-center justify-center rounded-md bg-muted">
+            <ImagePlus className="size-5 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
+          </span>
+        )}
+        <span className="font-medium">
+          {valor || actual ? "Cambiar imagen" : "Elegir imagen"}
+        </span>
+        <input
+          {...propsError("producto-imagen", error)}
+          type="file"
+          accept={TIPOS.join(",")}
+          onChange={(e) => void elegir(e.target.files?.[0])}
+          className="sr-only"
+        />
+      </label>
+    </Campo>
+  );
+}
+
+/** Aviso de producto repetido con el botón para abrir el que ya existe (sección Inventario). */
+export function AvisoRepetido({
+  mensaje,
+  onAbrir,
+}: {
+  mensaje: string;
+  onAbrir: () => void;
+}) {
+  return (
+    <div className="space-y-2 rounded-lg bg-estado-advertencia px-3 py-2.5 text-[13px] text-estado-advertencia-foreground">
+      <p className="text-pretty">
+        {mensaje} Si llegó de otro proveedor, ábrelo y agrégale el proveedor con su precio.
+      </p>
+      <button type="button" onClick={onAbrir} className={claseBoton.secundario}>
+        Abrir producto
+      </button>
+    </div>
+  );
+}
+
 /** Registrar un producto nuevo: siempre se piden el precio de compra y el de venta (HU01, E5). */
 export function FormularioProducto({
   nombreInicial,
   onGuardado,
   onCancelar,
+  onAbrirExistente,
   textoCancelar = "Volver al pedido",
 }: {
   nombreInicial: string;
   onGuardado: (producto: Producto) => void;
   onCancelar: () => void;
+  /** Sección Inventario: si ya existe, ofrece abrirlo para agregarle el proveedor. */
+  onAbrirExistente?: (id: string) => void;
   /** Texto del botón secundario: en Nuevo pedido vuelve al pedido; en Inventario, cancela. */
   textoCancelar?: string;
 }) {
@@ -69,6 +163,7 @@ export function FormularioProducto({
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [errores, setErrores] = useState<Errores>({});
   const [guardando, setGuardando] = useState(false);
+  const [existente, setExistente] = useState<string | null>(null);
 
   useEffect(() => {
     const control = new AbortController();
@@ -83,20 +178,6 @@ export function FormularioProducto({
 
   function cambiar<K extends keyof ProductoNuevo>(campo: K, valor: ProductoNuevo[K]) {
     setDatos((anterior) => ({ ...anterior, [campo]: valor }));
-  }
-
-  async function elegirImagen(archivo: File | undefined) {
-    if (!archivo) return;
-    if (!TIPOS.includes(archivo.type)) {
-      setErrores((e) => ({ ...e, imagen: MENSAJES.imagenTipo }));
-      return;
-    }
-    if (archivo.size > TAMANO_MAX) {
-      setErrores((e) => ({ ...e, imagen: MENSAJES.imagenTamano }));
-      return;
-    }
-    cambiar("imagen", await leerComoDataUrl(archivo));
-    setErrores((e) => ({ ...e, imagen: undefined }));
   }
 
   async function guardar(evento: FormEvent<HTMLFormElement>) {
@@ -116,8 +197,10 @@ export function FormularioProducto({
       onGuardado(await api.registrarProducto({ ...datos, peso: datos.peso?.trim() || null }));
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) setErrores(error.fields);
-      else if (error instanceof ApiError && error.status === 409)
+      else if (error instanceof ApiError && error.status === 409) {
         setErrores({ nombre: error.message });
+        setExistente(error.existenteId);
+      }
       else if (error instanceof ApiError && error.status === 503)
         setErrores({ form: error.message });
       else setErrores({ form: MENSAJES.red });
@@ -142,6 +225,9 @@ export function FormularioProducto({
           className={cn(claseCampo, errores.nombre && claseCampoError)}
         />
       </Campo>
+      {existente && onAbrirExistente && errores.nombre && (
+        <AvisoRepetido mensaje="Este producto ya está registrado." onAbrir={() => onAbrirExistente(existente)} />
+      )}
 
       <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
         <Campo id="producto-marca" etiqueta="Marca" obligatorio error={errores.marca}>
@@ -235,37 +321,15 @@ export function FormularioProducto({
         </Campo>
       </div>
 
-      <Campo
-        id="producto-imagen"
-        etiqueta="Imagen"
-        obligatorio
+      <CampoImagen
+        valor={datos.imagen}
         error={errores.imagen}
-        ayuda="JPG, PNG o WebP de máximo 2 MB."
-      >
-        <label
-          className={cn(
-            "flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-input p-3 text-sm transition-colors duration-150 hover:bg-muted has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
-            errores.imagen && "border-destructive",
-          )}
-        >
-          {datos.imagen ? (
-            // eslint-disable-next-line @next/next/no-img-element -- vista previa local (data URL)
-            <img src={datos.imagen} alt="" className="size-14 rounded-md object-cover" />
-          ) : (
-            <span className="flex size-14 items-center justify-center rounded-md bg-muted">
-              <ImagePlus className="size-5 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" />
-            </span>
-          )}
-          <span className="font-medium">{datos.imagen ? "Cambiar imagen" : "Elegir imagen"}</span>
-          <input
-            {...propsError("producto-imagen", errores.imagen)}
-            type="file"
-            accept={TIPOS.join(",")}
-            onChange={(e) => void elegirImagen(e.target.files?.[0])}
-            className="sr-only"
-          />
-        </label>
-      </Campo>
+        onCambio={(imagen) => {
+          cambiar("imagen", imagen);
+          setErrores((e) => ({ ...e, imagen: undefined }));
+        }}
+        onError={(mensaje) => setErrores((e) => ({ ...e, imagen: mensaje }))}
+      />
 
       <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
         <button type="button" onClick={onCancelar} className={claseBoton.secundario}>

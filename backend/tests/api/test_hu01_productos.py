@@ -84,16 +84,21 @@ def test_hu01_e5_se_puede_vender_por_debajo_del_costo(duena: TestClient):
 
 
 def test_hu01_e5_proveedor_es_opcional_pero_debe_existir(duena: TestClient, productos):
-    con_proveedor = {**NUEVO, "proveedor_id": str(productos[0].proveedor_id)}
+    con_proveedor = {**NUEVO, "proveedor_id": str(productos[0].proveedores[0].proveedor_id)}
     proveedor_falso = {
         **NUEVO,
         "nombre": "Otro",
         "proveedor_id": "00000000-0000-0000-0000-000000000000",
     }
 
-    assert duena.post("/api/productos", json=con_proveedor).json()["proveedor_nombre"] == (
-        "Distribuidora Ejemplo"
-    )
+    registrado = duena.post("/api/productos", json=con_proveedor).json()
+    assert registrado["proveedores"] == [
+        {
+            "proveedor_id": con_proveedor["proveedor_id"],
+            "proveedor_nombre": "Distribuidora Ejemplo",
+            "precio_compra": 30_000,
+        }
+    ]
     respuesta = duena.post("/api/productos", json=proveedor_falso)
     assert respuesta.status_code == 422
     assert _campos(respuesta) == {"proveedor_id": "El proveedor no existe."}
