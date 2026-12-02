@@ -124,17 +124,16 @@ class LineaCalculada(BaseModel):
     cantidad: int
     valor_unitario: int
     subtotal: int
+    existencia: int
+    disponible: bool
+    faltantes: int
 
 
 class CalculoPedido(BaseModel):
-    """Total del pedido y si requiere cuota inicial (HU03, RN01).
-
-    `requiere_cuota_inicial` es `null` mientras no se haya elegido la modalidad de pago.
-    """
-
     lineas: list[LineaCalculada]
     total: int
     requiere_cuota_inicial: bool | None
+    requiere_compra: bool
 
 
 class ClienteResumen(BaseModel):
@@ -151,20 +150,24 @@ class LineaSalida(BaseModel):
     cantidad: int
     valor_unitario: int
     subtotal: int
+    existencia: int | None = None
+    disponible: bool | None = None
+    faltantes: int | None = None
 
 
 class PedidoSalida(BaseModel):
     id: uuid.UUID
     consecutivo: int
     cliente: ClienteResumen
-    modalidad_pago: ModalidadPago
+    modalidad_pago: Literal["contado", "credito"]
     estado: str
-    estado_pago: str | None
+    estado_pago: str
     total: int
     requiere_cuota_inicial: bool
-    modalidad_entrega: ModalidadEntrega | None
+    requiere_compra: bool
+    modalidad_entrega: Literal["domicilio", "bodega"]
     direccion_entrega: str | None
-    fecha_entrega_acordada: datetime | None
+    fecha_entrega_acordada: date | None
     creado_en: datetime
     lineas: list[LineaSalida]
 
@@ -173,9 +176,10 @@ class PedidoEnLista(BaseModel):
     id: uuid.UUID
     consecutivo: int
     cliente: ClienteResumen
-    modalidad_pago: ModalidadPago
+    modalidad_pago: Literal["contado", "credito"]
     estado: str
-    estado_pago: str | None
+    estado_pago: str
     total: int
+    requiere_compra: bool
     cantidad_productos: int
     creado_en: datetime
