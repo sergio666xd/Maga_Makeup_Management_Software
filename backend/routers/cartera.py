@@ -1,4 +1,9 @@
-"""Cartera (HU10, HU11, HU12): deudas, estado de cuenta y envío por WhatsApp."""
+"""Cartera (HU10, HU11): deudas y estado de cuenta. Los tres roles tienen acceso
+(docs/arquitectura.md, Permisos).
+
+La deuda no se crea desde un endpoint: la genera el servicio al cambiar el estado del pedido
+(`backend.servicios.cartera.al_cambiar_estado`).
+"""
 
 import uuid
 from typing import Annotated
@@ -9,18 +14,10 @@ from sqlalchemy.orm import Session
 from backend.auth import current_user
 from backend.db import get_session
 from backend.reglas.cartera import SIN_MOVIMIENTOS
-from backend.schemas.cartera import (
-    DeudaEnLista,
-    DeudasCliente,
-    EnvioEstadoCuentaSalida,
-    EstadoCuenta,
-    EstadoDeuda,
-    ResultadoEnvioMasivo,
-)
+from backend.schemas.cartera import DeudaEnLista, DeudasCliente, EstadoCuenta, EstadoDeuda
 from backend.servicios import cartera as servicio
 from backend.servicios.errores import Conflicto
 from backend.servicios.estado_cuenta_pdf import generar_pdf, nombre_archivo
-from backend.whatsapp.cliente import ClienteWhatsApp, get_whatsapp_client
 
 SIN_MOVIMIENTOS_PDF = "El cliente no tiene movimientos: no hay estado de cuenta para exportar."
 
@@ -48,7 +45,7 @@ def deudas_de_cliente(
 def estado_de_cuenta(
     cliente_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]
 ) -> EstadoCuenta:
-    """Estado de cuenta del cliente (HU11, HU12, E1, E3, E4). 404 si el cliente no existe."""
+    """Estado de cuenta del cliente (HU11, E1, E3, E4). 404 si el cliente no existe."""
     return servicio.estado_de_cuenta(session, cliente_id)
 
 
@@ -73,25 +70,3 @@ def estado_de_cuenta_pdf(
             "Cache-Control": "no-store",
         },
     )
-
-
-@router.post(
-    "/clientes/{cliente_id}/estado-de-cuenta/enviar",
-    response_model=EnvioEstadoCuentaSalida,
-)
-def enviar_estado_cuenta_individual(
-    cliente_id: uuid.UUID,
-    session: Annotated[Session, Depends(get_session)],
-    whatsapp: Annotated[ClienteWhatsApp, Depends(get_whatsapp_client)],
-) -> EnvioEstadoCuentaSalida:
-    """Envía por WhatsApp el estado de cuenta en PDF a un cliente con saldo pendiente (HU12 E2)."""
-    return servicio.enviar_estado_cuenta_cliente(session, cliente_id, whatsapp, "individual")
-
-
-@router.post("/cartera/enviar-estados-cuenta", response_model=ResultadoEnvioMasivo)
-def enviar_estados_cuenta_quincenal(
-    session: Annotated[Session, Depends(get_session)],
-    whatsapp: Annotated[ClienteWhatsApp, Depends(get_whatsapp_client)],
-) -> ResultadoEnvioMasivo:
-    """Envío quincenal por WhatsApp en PDF a todos los clientes con saldo > $0 (HU12 E1, E4)."""
-    return servicio.enviar_estados_cuenta_quincenal(session, whatsapp)

@@ -1,5 +1,4 @@
 import uuid
-from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -67,4 +66,3 @@ class ClienteSalida(BaseModel):
     direccion_residencia: str
     numero_local: str | None
     acepta_whatsapp: bool
-    ultimo_envio_estado_cuenta: datetime | None = None

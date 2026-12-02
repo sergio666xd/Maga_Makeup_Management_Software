@@ -61,19 +61,3 @@ export function EstadoPedido({
     </span>
   );
 }
-
-/** Indicador de falta de inventario (HU02). Reusa el tono `advertencia` y siempre muestra texto. */
-export function BadgeRequiereCompra({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium",
-        TONOS.advertencia,
-        className,
-      )}
-    >
-      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-      Requiere compra
-    </span>
-  );
-}

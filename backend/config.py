@@ -22,14 +22,6 @@ class Settings(BaseSettings):
     # Sin Supabase Storage, en local las imágenes se guardan en esta carpeta.
     imagenes_dir: str = ".local/imagenes"
 
-    # WhatsApp Cloud API de Meta (ADR 0002). Vacíos en local/CI.
-    whatsapp_access_token: str = ""
-    whatsapp_phone_number_id: str = ""
-    whatsapp_business_account_id: str = ""
-    whatsapp_app_secret: str = ""
-    whatsapp_verify_token: str = ""
-    whatsapp_api_version: str = "v21.0"
-
 
 @lru_cache
 def get_settings() -> Settings:
