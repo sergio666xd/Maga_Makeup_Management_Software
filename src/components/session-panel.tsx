@@ -109,7 +109,7 @@ export function SessionPanel({ children }: { children: ReactNode }) {
 
       <MenuPanel />
 
-      <main className="flex-1 py-8">
+      <main className="flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:py-8">
         {state.kind === "error" ? (
           <div
             role="alert"

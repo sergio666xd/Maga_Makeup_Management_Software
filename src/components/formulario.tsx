@@ -203,7 +203,7 @@ export function Toast({ mensaje, onCerrar }: { mensaje: string | null; onCerrar:
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 md:bottom-6 flex justify-center px-4"
     >
       {mensaje && (
         <p className="toast-entra flex max-w-md items-start gap-2 rounded-xl bg-secondary px-4 py-3 text-sm text-secondary-foreground shadow-card">
