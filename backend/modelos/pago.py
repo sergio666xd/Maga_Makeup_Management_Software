@@ -17,9 +17,7 @@ class Pago(Base):
     __tablename__ = "pagos"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    pedido_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("pedidos.id", ondelete="CASCADE")
-    )
+    pedido_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("pedidos.id", ondelete="CASCADE"))
     tipo: Mapped[str] = mapped_column(String)
     valor: Mapped[int] = mapped_column(BigInteger)
     fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True))
