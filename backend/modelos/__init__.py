@@ -6,4 +6,4 @@ from backend.modelos.producto import Producto
 from backend.modelos.proveedor import Proveedor
 from backend.modelos.user import User
 
-__all__ = ["Cliente","Deuda","DetallePedido","Pago","Pedido","Producto","Proveedor","User",]
+__all__ = ["Cliente", "Deuda", "DetallePedido", "Pago", "Pedido", "Producto", "Proveedor", "User"]
