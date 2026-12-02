@@ -68,4 +68,3 @@ def plantilla_estado_cuenta_actualizado(
             },
         ],
     }
-    
