@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { BadgeRequiereCompra, EstadoPedido, nombreEstado } from "../estado-pedido";
 import { claseBoton, Toast } from "../formulario";
 import { NuevoPedido } from "./nuevo-pedido";
-import { RegistrarPagoContado } from "./registrar-pago-contado";
+import { RegistrarPagoContado } from "./pago-contado";
 
 type Carga =
   | { tipo: "cargando" }
