@@ -19,7 +19,8 @@ def validar_telefono(valor: Any) -> str:
 
 
 class ClienteNuevo(BaseModel):
-    """Datos para registrar un cliente (HU01, escenarios E3 y E4)."""
+    """Datos para registrar un cliente (HU01, escenarios E3 y E4). La sección Clientes usa los
+    mismos datos y validaciones para corregirlos (`PUT /api/clientes/{id}`)."""
 
     nombre: str = Field(None, validate_default=True)
     telefono: str = Field(None, validate_default=True)
@@ -66,3 +67,9 @@ class ClienteSalida(BaseModel):
     direccion_residencia: str
     numero_local: str | None
     acepta_whatsapp: bool
+
+
+class ClienteEnLista(ClienteSalida):
+    """Fila de la sección Clientes: los datos del cliente y su saldo pendiente (RN07)."""
+
+    saldo_pendiente: int

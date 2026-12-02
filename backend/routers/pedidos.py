@@ -1,5 +1,6 @@
 """Pedidos (HU01, HU02, HU03): registrar, listar, calcular el total y verificar el inventario."""
 
+import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, status
@@ -58,9 +59,11 @@ def listar_pedidos(
     session: Annotated[Session, Depends(get_session)],
     estado: Annotated[EstadoPedido | None, Query()] = None,
     requiere_compra: Annotated[bool | None, Query()] = None,
+    cliente_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> list[PedidoEnLista]:
-    """Los pedidos más recientes primero. `requiere_compra` filtra por faltantes (HU02)."""
-    return [
-        servicio.a_lista(p)
-        for p in servicio.listar_pedidos(session, estado=estado, requiere_compra=requiere_compra)
-    ]
+    """Los pedidos más recientes primero. `requiere_compra` filtra por faltantes (HU02) y
+    `cliente_id` deja solo los de un cliente (sección Clientes)."""
+    pedidos = servicio.listar_pedidos(
+        session, estado=estado, requiere_compra=requiere_compra, cliente_id=cliente_id
+    )
+    return [servicio.a_lista(p) for p in pedidos]

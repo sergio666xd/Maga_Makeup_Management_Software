@@ -19,24 +19,42 @@ const MENSAJES = {
   red: "No pudimos guardar el cliente. Revisa tu conexión e inténtalo de nuevo.",
 };
 
-/** Registrar un cliente nuevo sin salir del pedido (HU01, E3 y E4). */
+/**
+ * Registrar un cliente nuevo sin salir del pedido (HU01, E3 y E4). Con `cliente`, corrige sus
+ * datos con las mismas validaciones (sección Clientes).
+ */
 export function FormularioCliente({
-  telefonoInicial,
+  telefonoInicial = "",
+  cliente,
+  textoCancelar = "Volver al pedido",
   onGuardado,
   onCancelar,
 }: {
-  telefonoInicial: string;
+  telefonoInicial?: string;
+  cliente?: Cliente;
+  textoCancelar?: string;
   onGuardado: (cliente: Cliente) => void;
   onCancelar: () => void;
 }) {
-  const [datos, setDatos] = useState<ClienteNuevo>({
-    nombre: "",
-    telefono: telefonoInicial,
-    direccion_trabajo: "",
-    direccion_residencia: "",
-    numero_local: "",
-    acepta_whatsapp: false,
-  });
+  const [datos, setDatos] = useState<ClienteNuevo>(() =>
+    cliente
+      ? {
+          nombre: cliente.nombre,
+          telefono: cliente.telefono,
+          direccion_trabajo: cliente.direccion_trabajo,
+          direccion_residencia: cliente.direccion_residencia,
+          numero_local: cliente.numero_local ?? "",
+          acepta_whatsapp: cliente.acepta_whatsapp,
+        }
+      : {
+          nombre: "",
+          telefono: telefonoInicial,
+          direccion_trabajo: "",
+          direccion_residencia: "",
+          numero_local: "",
+          acepta_whatsapp: false,
+        },
+  );
   const [errores, setErrores] = useState<Errores>({});
   const [guardando, setGuardando] = useState(false);
 
@@ -57,7 +75,12 @@ export function FormularioCliente({
 
     setGuardando(true);
     try {
-      onGuardado(await api.registrarCliente({ ...datos, numero_local: datos.numero_local || null }));
+      const limpios = { ...datos, numero_local: datos.numero_local || null };
+      onGuardado(
+        await (cliente
+          ? api.actualizarCliente(cliente.id, limpios)
+          : api.registrarCliente(limpios)),
+      );
     } catch (error) {
       if (error instanceof ApiError && error.status === 422) setErrores(error.fields);
       else if (error instanceof ApiError && error.status === 409)
@@ -148,13 +171,13 @@ export function FormularioCliente({
 
       <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
         <button type="button" onClick={onCancelar} className={claseBoton.secundario}>
-          Volver al pedido
+          {textoCancelar}
         </button>
         <button type="submit" disabled={guardando} className={claseBoton.principal}>
           {guardando && (
             <LoaderCircle className="size-[18px] animate-spin" strokeWidth={2} aria-hidden="true" />
           )}
-          {guardando ? "Guardando…" : "Guardar cliente"}
+          {guardando ? "Guardando…" : cliente ? "Guardar cambios" : "Guardar cliente"}
         </button>
       </div>
     </form>

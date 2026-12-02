@@ -113,6 +113,9 @@ export type Cliente = {
 
 export type ClienteNuevo = Omit<Cliente, "id">;
 
+/** Fila de la sección Clientes: datos del cliente y su saldo pendiente (RN07, lo calcula el backend). */
+export type ClienteEnLista = Cliente & { saldo_pendiente: number };
+
 export type Producto = {
   id: string;
   nombre: string;
@@ -362,9 +365,9 @@ export type DemoCargada = {
 };
 export type DemoBorrada = { clientes: number; pedidos: number; deudas: number; productos: number };
 
-function postJson<T>(path: string, body: unknown): Promise<T> {
+function postJson<T>(path: string, body: unknown, method: "POST" | "PUT" = "POST"): Promise<T> {
   return request<T>(path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -393,6 +396,10 @@ export const api = {
   buscarCliente: (telefono: string, init?: RequestInit) =>
     request<Cliente>(`/clientes?telefono=${encodeURIComponent(telefono)}`, init),
   registrarCliente: (datos: ClienteNuevo) => postJson<Cliente>("/clientes", datos),
+  /** Sección Clientes: todos los clientes por nombre, con su saldo pendiente. */
+  clientes: (init?: RequestInit) => request<ClienteEnLista[]>("/clientes/lista", init),
+  actualizarCliente: (id: string, datos: ClienteNuevo) =>
+    postJson<Cliente>(`/clientes/${encodeURIComponent(id)}`, datos, "PUT"),
   buscarProductos: (texto: string, init?: RequestInit) =>
     request<Producto[]>(`/productos?q=${encodeURIComponent(texto)}`, init),
   /** Sección Inventario (HU02 E3, E4): todos los productos, activos e inactivos. */
@@ -418,7 +425,12 @@ export const api = {
   ajustarExistencia: (id: string, datos: AjusteNuevo) =>
     postJson<Producto>(`/productos/${encodeURIComponent(id)}/ajustes`, datos),
   proveedores: (init?: RequestInit) => request<Proveedor[]>("/proveedores", init),
-  pedidos: (init?: RequestInit) => request<PedidoEnLista[]>("/pedidos", init),
+  /** Pedidos, el más reciente primero. Con `clienteId`, solo los de ese cliente (sección Clientes). */
+  pedidos: (init?: RequestInit, clienteId?: string) =>
+    request<PedidoEnLista[]>(
+      clienteId ? `/pedidos?cliente_id=${encodeURIComponent(clienteId)}` : "/pedidos",
+      init,
+    ),
   registrarPedido: (datos: PedidoNuevo) => postJson<Pedido>("/pedidos", datos),
   calcularPedido: (datos: PedidoParaCalcular, init?: RequestInit) =>
     request<CalculoPedido>("/pedidos/calculo", {
