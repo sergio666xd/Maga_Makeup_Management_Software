@@ -86,6 +86,13 @@ export function ListaInventario() {
     }
   }, []);
 
+  // El Inicio abre `/inventario?filtro=agotados`.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("filtro") === "agotados")
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- filtro que llega desde el Inicio
+      setFiltro("agotados");
+  }, []);
+
   useEffect(() => {
     const control = new AbortController();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga desde la API

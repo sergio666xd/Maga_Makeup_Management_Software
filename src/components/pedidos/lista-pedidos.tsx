@@ -12,8 +12,27 @@ import { claseBoton, Toast } from "../formulario";
 import { avisoPedidoRegistrado } from "./aviso-pedido";
 import { NuevoPedido } from "./nuevo-pedido";
 
-/** Un estado del pedido, o los pedidos con faltantes de inventario (HU02). */
-type Filtro = Estado | "requiere_compra";
+/** Un estado del pedido, los pedidos con faltantes (HU02) o los de contado sin pagar (HU09). */
+type Filtro = Estado | "requiere_compra" | "pendiente_de_pago";
+
+/** Filtros que el Inicio puede abrir con `/pedidos?filtro=...`. */
+const FILTROS_DESDE_URL: readonly Filtro[] = [
+  "esperando_cuota_inicial",
+  "requiere_compra",
+  "pendiente_de_pago",
+];
+
+function filtroDeLaUrl(): Filtro | null {
+  const valor = new URLSearchParams(window.location.search).get("filtro");
+  return FILTROS_DESDE_URL.find((f) => f === valor) ?? null;
+}
+
+function cumpleFiltro(pedido: PedidoEnLista, filtro: Filtro | null): boolean {
+  if (!filtro) return true;
+  if (filtro === "requiere_compra") return pedido.requiere_compra;
+  if (filtro === "pendiente_de_pago") return pedido.estado_pago === "pendiente_de_pago";
+  return pedido.estado === filtro;
+}
 
 type Carga =
   | { tipo: "cargando" }
@@ -38,28 +57,27 @@ export function ListaPedidos() {
 
   useEffect(() => {
     const control = new AbortController();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- filtro que llega desde el Inicio
+    setFiltro(filtroDeLaUrl());
     void cargar(control.signal);
     return () => control.abort();
   }, [cargar]);
 
-  const { conteos, conFaltantes } = useMemo(() => {
+  const { conteos, conFaltantes, sinPagar } = useMemo(() => {
     const mapa = new Map<Estado, number>();
     let faltantes = 0;
+    let pendientes = 0;
     if (carga.tipo === "listo")
       for (const p of carga.pedidos) {
         mapa.set(p.estado, (mapa.get(p.estado) ?? 0) + 1);
         if (p.requiere_compra) faltantes += 1;
+        if (p.estado_pago === "pendiente_de_pago") pendientes += 1;
       }
-    return { conteos: mapa, conFaltantes: faltantes };
+    return { conteos: mapa, conFaltantes: faltantes, sinPagar: pendientes };
   }, [carga]);
 
   const visibles =
-    carga.tipo === "listo"
-      ? carga.pedidos.filter((p) =>
-          !filtro ? true : filtro === "requiere_compra" ? p.requiere_compra : p.estado === filtro,
-        )
-      : [];
+    carga.tipo === "listo" ? carga.pedidos.filter((p) => cumpleFiltro(p, filtro)) : [];
 
   function guardado(pedido: Pedido) {
     setPanelAbierto(false);
@@ -106,6 +124,14 @@ export function ListaPedidos() {
                 onClick={() => setFiltro("requiere_compra")}
               >
                 Requiere compra <span className="tabular-nums">{conFaltantes}</span>
+              </Chip>
+            )}
+            {sinPagar > 0 && (
+              <Chip
+                activo={filtro === "pendiente_de_pago"}
+                onClick={() => setFiltro("pendiente_de_pago")}
+              >
+                Contado sin pagar <span className="tabular-nums">{sinPagar}</span>
               </Chip>
             )}
           </div>

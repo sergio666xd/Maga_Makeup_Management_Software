@@ -373,8 +373,33 @@ function postJson<T>(path: string, body: unknown, method: "POST" | "PUT" = "POST
   });
 }
 
+// --- Inicio por rol (docs/diseno.md, "Paneles por rol") -------------------------------
+
+/** Lo que el Inicio de cada rol necesita. Los conteos y saldos los calcula el backend. */
+export type Inicio = {
+  cartera_por_cobrar: number;
+  clientes_con_saldo: number;
+  pedidos_en_curso: number;
+  productos_agotados: number;
+  esperando_cuota_inicial: number;
+  contado_sin_pagar: number;
+  requieren_compra: number;
+  agotados: { id: string; nombre: string; marca: string }[];
+  mayor_saldo: { cliente: ClienteResumen; saldo: number; deudas: number }[];
+  deudas_antiguas: number;
+  deudas_antiguas_lista: {
+    id: string;
+    cliente: ClienteResumen;
+    pedido_consecutivo: number;
+    saldo: number;
+    creada_en: string;
+    dias: number;
+  }[];
+};
+
 export const api = {
   health: (init?: RequestInit) => request<Health>("/health", init),
+  inicio: (init?: RequestInit) => request<Inicio>("/inicio", init),
   me: (init?: RequestInit) => request<CurrentUser>("/me", init),
   login: (document: string, password: string) =>
     request<CurrentUser>("/auth/login", {

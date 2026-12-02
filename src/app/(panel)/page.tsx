@@ -1,15 +1,6 @@
-import { ApiStatus } from "@/components/api-status";
-import { DemoSprint1 } from "@/components/demo-sprint1";
-import { Welcome } from "@/components/welcome";
+import { InicioPorRol } from "@/components/inicio/inicio-por-rol";
 
+/** Inicio: cambia el enfoque según el rol (docs/diseno.md, "Paneles por rol"). */
 export default function HomePage() {
-  return (
-    <div className="space-y-8">
-      <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-start">
-        <Welcome />
-        <ApiStatus />
-      </div>
-      <DemoSprint1 />
-    </div>
-  );
+  return <InicioPorRol />;
 }
