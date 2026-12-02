@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     BigInteger,
@@ -17,6 +18,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from backend.db import Base
 from backend.modelos.cliente import Cliente
 from backend.modelos.producto import Producto
+
+if TYPE_CHECKING:
+    from backend.modelos.pago import Pago
 
 
 class Pedido(Base):
@@ -45,6 +49,9 @@ class Pedido(Base):
 
     cliente: Mapped[Cliente] = relationship(lazy="joined")
     detalle: Mapped[list["DetallePedido"]] = relationship(
+        back_populates="pedido", cascade="all, delete-orphan", lazy="selectin"
+    )
+    pagos: Mapped[list["Pago"]] = relationship(
         back_populates="pedido", cascade="all, delete-orphan", lazy="selectin"
     )
 

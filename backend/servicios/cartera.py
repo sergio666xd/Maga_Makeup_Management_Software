@@ -1,18 +1,14 @@
-"""Cartera (HU10, HU11): generar la deuda de un pedido a crédito, consultarla y armar el estado
-de cuenta del cliente.
-
-Las funciones que escriben (`al_cambiar_estado`, `generar_deuda`, `cargar_envio_a_deuda`) no
-hacen commit: las llama el servicio que cambia el estado del pedido (HU04, HU08) dentro de su
-propia transacción, para que el cambio de estado y la deuda queden juntos o no quede ninguno.
-"""
+"""Cartera (HU10, HU11, HU12): deudas, estado de cuenta y envío por WhatsApp."""
 
 import uuid
 from datetime import UTC, datetime
+from typing import Literal
 
+from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.modelos import Cliente, Deuda, Pedido
+from backend.modelos import Cliente, Deuda, EnvioEstadoCuenta, Pedido
 from backend.reglas.cartera import (
     genera_deuda,
     saldo_cliente,
@@ -26,14 +22,23 @@ from backend.schemas.cartera import (
     DeudaEnLista,
     DeudaSalida,
     DeudasCliente,
+    EnvioEstadoCuentaSalida,
     EstadoCuenta,
+    ResultadoEnvioMasivo,
 )
 from backend.schemas.pedidos import ClienteResumen, LineaSalida
-from backend.servicios.errores import NoEncontrado
-from backend.servicios.estado_cuenta_pdf import HORA_COLOMBIA
+from backend.servicios.errores import Conflicto, NoEncontrado
+from backend.servicios.estado_cuenta_pdf import HORA_COLOMBIA, generar_pdf, nombre_archivo
+from backend.whatsapp.cliente import ClienteWhatsApp, ErrorWhatsApp
+from backend.whatsapp.plantillas import (
+    plantilla_estado_cuenta_actualizado,
+    plantilla_estado_cuenta_quincenal,
+    telefono_e164,
+)
 
 ESTADO_ABIERTA = "abierta"
 CLIENTE_NO_EXISTE = "El cliente no existe."
+CLIENTE_SIN_SALDO = "El cliente está al día: no tiene saldo pendiente para enviar."
 LIMITE_LISTA = 500
 
 
@@ -122,6 +127,16 @@ def _saldo_total(deudas: list[Deuda]) -> int:
     return saldo_cliente(d.saldo for d in deudas if d.estado == ESTADO_ABIERTA)
 
 
+def ultimo_envio_cliente(session: Session, cliente_id: uuid.UUID) -> datetime | None:
+    """Fecha del último envío de estado de cuenta registrado para el cliente (HU12 E3)."""
+    return session.scalar(
+        select(EnvioEstadoCuenta.fecha)
+        .where(EnvioEstadoCuenta.cliente_id == cliente_id)
+        .order_by(EnvioEstadoCuenta.fecha.desc())
+        .limit(1)
+    )
+
+
 def deudas_de_cliente(session: Session, cliente_id: uuid.UUID) -> DeudasCliente:
     """Deudas del cliente, la más antigua primero, con su saldo total (E3, E5)."""
     cliente, deudas = _cliente_y_deudas(session, cliente_id)
@@ -135,12 +150,7 @@ def deudas_de_cliente(session: Session, cliente_id: uuid.UUID) -> DeudasCliente:
 def estado_de_cuenta(
     session: Session, cliente_id: uuid.UUID, ahora: datetime | None = None
 ) -> EstadoCuenta:
-    """Estado de cuenta del cliente (HU11, RN07): cada compra a crédito con su valor, la cuota
-    inicial, los abonos y su saldo, ordenadas por fecha de compra, y el saldo total pendiente.
-
-    Los abonos van vacíos hasta que HU14 cree la tabla `abonos`: ese día basta con llenar
-    `abonos` en `_compra` y el resto (pantalla, PDF) ya los muestra.
-    """
+    """Estado de cuenta del cliente (HU11, HU12, RN07)."""
     cliente, deudas = _cliente_y_deudas(session, cliente_id)
     compras = sorted((_compra(d) for d in deudas), key=lambda c: _en_utc(c.fecha_compra))
     saldo_total = _saldo_total(deudas)
@@ -149,7 +159,117 @@ def estado_de_cuenta(
         fecha_consulta=(ahora or datetime.now(HORA_COLOMBIA)).astimezone(HORA_COLOMBIA),
         situacion=situacion_estado_cuenta(len(deudas), saldo_total),  # type: ignore[arg-type]
         saldo_total=saldo_total,
+        ultimo_envio=ultimo_envio_cliente(session, cliente.id),
         compras=compras,
+    )
+
+
+def _envio_a_salida(envio: EnvioEstadoCuenta, cliente: Cliente) -> EnvioEstadoCuentaSalida:
+    return EnvioEstadoCuentaSalida(
+        id=envio.id,
+        cliente_id=cliente.id,
+        cliente_nombre=cliente.nombre,
+        cliente_telefono=cliente.telefono,
+        fecha=envio.fecha,
+        saldo_enviado=envio.saldo_enviado,
+        whatsapp_message_id=envio.whatsapp_message_id,
+        estado_entrega=envio.estado_entrega,  # type: ignore[arg-type]
+    )
+
+
+def enviar_estado_cuenta_cliente(
+    session: Session,
+    cliente_id: uuid.UUID,
+    whatsapp: ClienteWhatsApp,
+    modalidad: Literal["individual", "quincenal"] = "individual",
+) -> EnvioEstadoCuentaSalida:
+    """Genera el PDF y envía por WhatsApp el estado de cuenta de un cliente con saldo (HU12)."""
+    cliente = session.get(Cliente, cliente_id)
+    if cliente is None:
+        raise NoEncontrado(CLIENTE_NO_EXISTE)
+
+    estado = estado_de_cuenta(session, cliente_id)
+    if estado.saldo_total <= 0:
+        raise Conflicto("cliente", CLIENTE_SIN_SALDO)
+
+    pdf_bytes = generar_pdf(estado)
+    archivo = nombre_archivo(estado)
+    if modalidad == "quincenal":
+        plantilla = plantilla_estado_cuenta_quincenal(
+            cliente.nombre, estado.saldo_total, estado.fecha_consulta, archivo
+        )
+    else:
+        plantilla = plantilla_estado_cuenta_actualizado(cliente.nombre, estado.saldo_total, archivo)
+
+    try:
+        resultado = whatsapp.enviar_documento_plantilla(
+            telefono_e164(cliente.telefono), pdf_bytes, archivo, plantilla
+        )
+    except ErrorWhatsApp as err:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"No se pudo enviar el estado de cuenta por WhatsApp: {err}",
+        ) from err
+
+    envio = EnvioEstadoCuenta(
+        cliente_id=cliente.id,
+        fecha=datetime.now(HORA_COLOMBIA),
+        saldo_enviado=estado.saldo_total,
+        whatsapp_message_id=resultado.message_id,
+        estado_entrega=resultado.estado_entrega,
+    )
+    session.add(envio)
+    session.commit()
+    session.refresh(envio)
+    return _envio_a_salida(envio, cliente)
+
+
+def enviar_estados_cuenta_quincenal(
+    session: Session, whatsapp: ClienteWhatsApp
+) -> ResultadoEnvioMasivo:
+    """Envía por WhatsApp el estado de cuenta en PDF a todos los clientes con saldo > $0."""
+    ahora = datetime.now(HORA_COLOMBIA)
+    clientes = list(session.scalars(select(Cliente).order_by(Cliente.nombre)).unique())
+
+    detalles: list[EnvioEstadoCuentaSalida] = []
+    omitidos_al_dia = 0
+    fallidos = 0
+
+    for cliente in clientes:
+        estado = estado_de_cuenta(session, cliente.id, ahora=ahora)
+        if estado.saldo_total <= 0:
+            omitidos_al_dia += 1
+            continue
+
+        pdf_bytes = generar_pdf(estado)
+        archivo = nombre_archivo(estado)
+        plantilla = plantilla_estado_cuenta_quincenal(
+            cliente.nombre, estado.saldo_total, estado.fecha_consulta, archivo
+        )
+        try:
+            resultado = whatsapp.enviar_documento_plantilla(
+                telefono_e164(cliente.telefono), pdf_bytes, archivo, plantilla
+            )
+            envio = EnvioEstadoCuenta(
+                cliente_id=cliente.id,
+                fecha=datetime.now(HORA_COLOMBIA),
+                saldo_enviado=estado.saldo_total,
+                whatsapp_message_id=resultado.message_id,
+                estado_entrega=resultado.estado_entrega,
+            )
+            session.add(envio)
+            session.commit()
+            session.refresh(envio)
+            detalles.append(_envio_a_salida(envio, cliente))
+        except ErrorWhatsApp:
+            fallidos += 1
+
+    return ResultadoEnvioMasivo(
+        fecha_envio=ahora,
+        enviados=len(detalles),
+        omitidos_al_dia=omitidos_al_dia,
+        fallidos=fallidos,
+        detalles=detalles,
     )
 
 

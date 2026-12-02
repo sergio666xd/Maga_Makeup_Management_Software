@@ -82,6 +82,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export type ModalidadPago = "contado" | "credito";
 export type ModalidadEntrega = "domicilio" | "bodega";
 
+/** RN04: medios de pago aceptados. */
+export type MedioPago =
+  | "efectivo"
+  | "transferencia_bancolombia"
+  | "transferencia_nequi";
+
 /** Valores de pedidos.estado (docs/arquitectura.md#estados-del-pedido). */
 export type EstadoPedido =
   | "registrado"
@@ -104,9 +110,10 @@ export type Cliente = {
   direccion_residencia: string;
   numero_local: string | null;
   acepta_whatsapp: boolean;
+  ultimo_envio_estado_cuenta?: string | null;
 };
 
-export type ClienteNuevo = Omit<Cliente, "id">;
+export type ClienteNuevo = Omit<Cliente, "id" | "ultimo_envio_estado_cuenta">;
 
 export type Producto = {
   id: string;
@@ -147,6 +154,22 @@ export type PedidoNuevo = {
   fecha_entrega_acordada: string | null;
 };
 
+export type Pago = {
+  id: string;
+  tipo: "cuota_inicial" | "contado";
+  valor: number;
+  fecha: string;
+  medio: MedioPago;
+  comprobante: string | null;
+};
+
+export type PagoContadoNuevo = {
+  valor: number | null;
+  fecha: string;
+  medio: MedioPago | null;
+  comprobante: string | null;
+};
+
 export type Pedido = {
   id: string;
   consecutivo: number;
@@ -154,9 +177,12 @@ export type Pedido = {
   modalidad_pago: ModalidadPago;
   estado: EstadoPedido;
   estado_pago: EstadoPago | null;
+  pago_contado?: Pago | null;
   total: number;
   /** RN01: crédito desde $100.000. Lo decide el backend (HU03). */
   requiere_cuota_inicial: boolean;
+  /** HU02: true si al menos un producto no tiene existencia suficiente. */
+  requiere_compra: boolean;
   modalidad_entrega: ModalidadEntrega | null;
   direccion_entrega: string | null;
   fecha_entrega_acordada: string | null;
@@ -169,6 +195,9 @@ export type Pedido = {
     cantidad: number;
     valor_unitario: number;
     subtotal: number;
+    existencia?: number | null;
+    disponible?: boolean | null;
+    faltantes?: number | null;
   }[];
 };
 
@@ -178,17 +207,21 @@ export type PedidoParaCalcular = {
   modalidad_pago: ModalidadPago | null;
 };
 
-/** Total y cuota inicial calculados por el backend (HU03, RN01). */
+/** Total, cuota inicial (HU03) y disponibilidad de inventario (HU02). */
 export type CalculoPedido = {
   lineas: {
     producto_id: string;
     cantidad: number;
     valor_unitario: number;
     subtotal: number;
+    existencia: number;
+    disponible: boolean;
+    faltantes: number;
   }[];
   total: number;
   /** `null` mientras no se haya elegido la modalidad de pago. */
   requiere_cuota_inicial: boolean | null;
+  requiere_compra: boolean;
 };
 
 export type PedidoEnLista = {
@@ -199,6 +232,7 @@ export type PedidoEnLista = {
   estado: EstadoPedido;
   estado_pago: EstadoPago | null;
   total: number;
+  requiere_compra: boolean;
   cantidad_productos: number;
   creado_en: string;
 };
@@ -234,7 +268,7 @@ export type DeudasCliente = {
   deudas: Deuda[];
 };
 
-// --- HU11 · Estado de cuenta ----------------------------------------------------------
+// --- HU11 y HU12 · Estado de cuenta y envío por WhatsApp ------------------------------
 
 /** sin_movimientos (E4), al_dia (E3) o con_saldo (E1). La decide el backend. */
 export type SituacionEstadoCuenta = "sin_movimientos" | "al_dia" | "con_saldo";
@@ -270,7 +304,31 @@ export type EstadoCuenta = {
   fecha_consulta: string;
   situacion: SituacionEstadoCuenta;
   saldo_total: number;
+  ultimo_envio?: string | null;
   compras: CompraEstadoCuenta[];
+};
+
+export type EstadoEntregaWhatsApp = "sent" | "delivered" | "read" | "failed";
+
+/** Registro de un envío de estado de cuenta en PDF por WhatsApp (HU12). */
+export type EnvioEstadoCuenta = {
+  id: string;
+  cliente_id: string;
+  cliente_nombre: string;
+  cliente_telefono: string;
+  fecha: string;
+  saldo_enviado: number;
+  whatsapp_message_id: string | null;
+  estado_entrega: EstadoEntregaWhatsApp;
+};
+
+/** Resultado del envío quincenal de estados de cuenta por WhatsApp (HU12 E1, E4). */
+export type ResultadoEnvioMasivo = {
+  fecha_envio: string;
+  enviados: number;
+  omitidos_al_dia: number;
+  fallidos: number;
+  detalles: EnvioEstadoCuenta[];
 };
 
 /** Un archivo descargado de la API, con el nombre que propone el backend. */
@@ -334,13 +392,19 @@ export const api = {
 
   buscarCliente: (telefono: string, init?: RequestInit) =>
     request<Cliente>(`/clientes?telefono=${encodeURIComponent(telefono)}`, init),
+  obtenerCliente: (clienteId: string, init?: RequestInit) =>
+    request<Cliente>(`/clientes/${encodeURIComponent(clienteId)}`, init),
   registrarCliente: (datos: ClienteNuevo) => postJson<Cliente>("/clientes", datos),
   buscarProductos: (texto: string, init?: RequestInit) =>
     request<Producto[]>(`/productos?q=${encodeURIComponent(texto)}`, init),
   registrarProducto: (datos: ProductoNuevo) => postJson<Producto>("/productos", datos),
   proveedores: (init?: RequestInit) => request<Proveedor[]>("/proveedores", init),
   pedidos: (init?: RequestInit) => request<PedidoEnLista[]>("/pedidos", init),
+  obtenerPedido: (pedidoId: string, init?: RequestInit) =>
+    request<Pedido>(`/pedidos/${encodeURIComponent(pedidoId)}`, init),
   registrarPedido: (datos: PedidoNuevo) => postJson<Pedido>("/pedidos", datos),
+  registrarPagoContado: (pedidoId: string, datos: PagoContadoNuevo) =>
+    postJson<Pedido>(`/pedidos/${encodeURIComponent(pedidoId)}/pago-contado`, datos),
   calcularPedido: (datos: PedidoParaCalcular, init?: RequestInit) =>
     request<CalculoPedido>("/pedidos/calculo", {
       ...init,
@@ -358,6 +422,15 @@ export const api = {
     request<ClienteResumen[]>(`/clientes/buscar?q=${encodeURIComponent(texto)}`, init),
   estadoDeCuenta: (clienteId: string, init?: RequestInit) =>
     request<EstadoCuenta>(`/clientes/${encodeURIComponent(clienteId)}/estado-de-cuenta`, init),
+  enviarEstadoCuenta: (clienteId: string) =>
+    request<EnvioEstadoCuenta>(
+      `/clientes/${encodeURIComponent(clienteId)}/estado-de-cuenta/enviar`,
+      { method: "POST" },
+    ),
+  enviarEstadosCuentaQuincenal: () =>
+    request<ResultadoEnvioMasivo>("/cartera/enviar-estados-cuenta", {
+      method: "POST",
+    }),
   estadoDemo: (init?: RequestInit) => request<EstadoDemo>("/demo/sprint1", init),
   cargarDemo: () => request<DemoCargada>("/demo/sprint1", { method: "POST" }),
   borrarDemo: () => request<DemoBorrada>("/demo/sprint1", { method: "DELETE" }),

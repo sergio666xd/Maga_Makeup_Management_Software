@@ -51,7 +51,7 @@ const MENSAJES = {
 /** Respuesta del backend junto con el pedido que se mandó a calcular (HU03). */
 type Calculo = { firma: string; resultado: CalculoPedido } | { firma: string; error: string };
 
-/** Panel "Nuevo pedido" (HU01, HU03): cliente, productos, pago y entrega, con el total. */
+/** Panel "Nuevo pedido" (HU01, HU02, HU03): cliente, productos, inventario, pago y entrega. */
 export function NuevoPedido({
   abierto,
   onCerrar,
@@ -165,8 +165,8 @@ export function NuevoPedido({
     setLineas((actuales) => actuales.map((l, i) => (i === indice ? { ...l, cantidad } : l)));
   }
 
-  // HU03: el total y la cuota inicial los decide el backend. Mientras responde, se muestra
-  // un total provisional con los precios que ya tiene la pantalla.
+  // HU02 y HU03: el total, la cuota inicial y el inventario los decide el backend. Mientras
+  // responde, se calculan provisionalmente con los datos que ya tiene la pantalla.
   const lineasValidas = lineas
     .filter((l) => (l.cantidad ?? 0) > 0)
     .map((l) => ({ producto_id: l.producto.id, cantidad: l.cantidad as number }));
@@ -181,6 +181,17 @@ export function NuevoPedido({
   );
   const total = calculoActual?.total ?? totalProvisional;
   const requiereCuota = modalidadPago ? (calculoActual?.requiere_cuota_inicial ?? null) : null;
+
+  const disponibilidadPorProducto = new Map(
+    (calculoActual?.lineas ?? []).map((l) => [l.producto_id, l]),
+  );
+  const requiereCompraProvisional = lineas.some(
+    (l) => (l.cantidad ?? 0) > Math.max(l.producto.existencia, 0),
+  );
+  const requiereCompra =
+    lineasValidas.length > 0
+      ? (calculoActual?.requiere_compra ?? requiereCompraProvisional)
+      : null;
 
   // Recalcular con el backend cada vez que cambian productos, cantidades o modalidad (300 ms).
   useEffect(() => {
@@ -420,7 +431,7 @@ export function NuevoPedido({
                 <div className="mt-2 overflow-hidden rounded-lg border border-border bg-card">
                   {resultados.length === 0 ? (
                     <p className="px-3 py-3 text-sm text-muted-foreground">
-                      No hay productos con ese nombre.
+                      Producto no encontrado.
                     </p>
                   ) : (
                     <ul className="max-h-64 divide-y divide-border-soft overflow-y-auto">
@@ -465,6 +476,13 @@ export function NuevoPedido({
               <ul className="divide-y divide-border-soft rounded-lg border border-border">
                 {lineas.map((linea, indice) => {
                   const error = errores[`lineas.${indice}.cantidad`];
+                  const calcLinea = disponibilidadPorProducto.get(linea.producto.id);
+                  const existencia = calcLinea?.existencia ?? Math.max(linea.producto.existencia, 0);
+                  const cantidadPedida = linea.cantidad ?? 0;
+                  const faltantes =
+                    calcLinea?.faltantes ?? Math.max(cantidadPedida - existencia, 0);
+                  const disponible = calcLinea?.disponible ?? faltantes === 0;
+
                   return (
                     <li key={linea.producto.id} className="px-3 py-3">
                       <div className="flex items-center gap-3">
@@ -474,6 +492,16 @@ export function NuevoPedido({
                           <p className="text-xs tabular-nums text-muted-foreground">
                             {formatearPesos(linea.producto.valor_venta)} c/u
                           </p>
+                          {cantidadPedida > 0 &&
+                            (disponible ? (
+                              <p className="mt-0.5 text-xs font-medium text-estado-exito-foreground">
+                                Disponible ({existencia} en inventario)
+                              </p>
+                            ) : (
+                              <p className="mt-0.5 text-xs font-medium text-estado-advertencia-foreground">
+                                Existencia: {existencia} · Faltan {faltantes}
+                              </p>
+                            ))}
                         </div>
                         <p className="text-sm font-medium tabular-nums">
                           {formatearPesos((linea.cantidad ?? 0) * linea.producto.valor_venta)}
@@ -534,6 +562,16 @@ export function NuevoPedido({
                   );
                 })}
               </ul>
+            )}
+
+            {requiereCompra === true && (
+              <Nota tono="advertencia">
+                Este pedido requiere compra al proveedor porque uno o más productos no tienen
+                existencias suficientes. Puedes guardarlo igual.
+              </Nota>
+            )}
+            {requiereCompra === false && (
+              <Nota>Todos los productos están disponibles. No requiere compra al proveedor.</Nota>
             )}
           </section>
 

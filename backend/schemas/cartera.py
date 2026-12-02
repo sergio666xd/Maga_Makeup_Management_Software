@@ -1,4 +1,4 @@
-"""Salidas de cartera (HU10). Dinero en pesos enteros."""
+"""Salidas de cartera (HU10, HU11, HU12). Dinero en pesos enteros."""
 
 import uuid
 from datetime import datetime
@@ -10,6 +10,7 @@ from backend.schemas.pedidos import ClienteResumen, LineaSalida
 
 EstadoDeuda = Literal["abierta", "cerrada"]
 SituacionEstadoCuenta = Literal["sin_movimientos", "al_dia", "con_saldo"]
+EstadoEntregaWhatsApp = Literal["sent", "delivered", "read", "failed"]
 
 
 class DeudaSalida(BaseModel):
@@ -78,10 +79,34 @@ class CompraEstadoCuenta(BaseModel):
 
 
 class EstadoCuenta(BaseModel):
-    """Estado de cuenta de un cliente (HU11, RN07): compras por fecha, la más antigua primero."""
+    """Estado de cuenta de un cliente (HU11, HU12, RN07): compras por fecha y saldo."""
 
     cliente: ClienteResumen
     fecha_consulta: datetime
     situacion: SituacionEstadoCuenta
     saldo_total: int
+    ultimo_envio: datetime | None = None
     compras: list[CompraEstadoCuenta]
+
+
+class EnvioEstadoCuentaSalida(BaseModel):
+    """Registro de un envío de estado de cuenta en PDF por WhatsApp (HU12)."""
+
+    id: uuid.UUID
+    cliente_id: uuid.UUID
+    cliente_nombre: str
+    cliente_telefono: str
+    fecha: datetime
+    saldo_enviado: int
+    whatsapp_message_id: str | None
+    estado_entrega: EstadoEntregaWhatsApp
+
+
+class ResultadoEnvioMasivo(BaseModel):
+    """Resultado del envío quincenal de estados de cuenta por WhatsApp (HU12 E1, E4)."""
+
+    fecha_envio: datetime
+    enviados: int
+    omitidos_al_dia: int
+    fallidos: int
+    detalles: list[EnvioEstadoCuentaSalida]
