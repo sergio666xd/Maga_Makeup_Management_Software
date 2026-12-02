@@ -162,6 +162,19 @@ Vistas derivadas (no se guardan a mano, así se cumple RN07):
 - Pantallas: buscador *Estado de cuenta* en `/cartera`, el nombre del cliente en la tabla de deudas abre su estado de cuenta, y la página `/cartera/clientes/[id]` muestra el saldo, cada compra (tabla en escritorio, tarjetas en celular) y el botón *Exportar PDF* (deshabilitado si no hay movimientos).
 - La página exporta `instant = false`: es la primera ruta dinámica del panel y el menú del layout (`MenuPanel`) lee la URL con `usePathname()` fuera de `<Suspense>`. La próxima ruta dinámica (p. ej. un detalle de pedido) tendrá el mismo aviso; la solución de fondo es envolver el menú en `<Suspense>` en el layout.
 
+### Sección Clientes (no es una HU)
+
+Pedido de Sergio (2 dic 2026): una sección para ver a todos los clientes, corregir sus datos y llegar a sus pedidos. Se trabajó con el flujo de una HU (preguntas, plan aprobado, pruebas por escenario), pero **no está en el Product Backlog** de Notion. Pruebas en `backend/tests/api/test_clientes_seccion.py` (`test_clientes_e1_...` a `e9`).
+
+- Endpoints (con `current_user`):
+  - `GET /api/clientes/lista`: todos los clientes en orden alfabético con sus datos y `saldo_pendiente` (suma de sus deudas abiertas con `saldo_cliente`, RN07).
+  - `GET /api/clientes/{id}`: datos del cliente. `404` "El cliente no existe.".
+  - `PUT /api/clientes/{id}`: corrige los datos con las mismas validaciones del registro (HU01). El teléfono se puede cambiar; si es de otro cliente, `409` "Ya hay un cliente registrado con ese teléfono." (campo `telefono`). Los pedidos y deudas siguen unidos al cliente por su `id`.
+  - `GET /api/pedidos?cliente_id=`: el listado de pedidos de siempre, filtrado por cliente.
+- No se eliminan clientes (tienen pedidos y deudas). No hubo migración.
+- Pantalla `/clientes`: tabla en escritorio y tarjetas en celular, filtro *Con saldo*, buscador por nombre o teléfono (en el navegador, sobre la lista completa) y *Nuevo cliente*. Cada cliente abre un panel lateral con sus datos, su saldo, todos sus pedidos, *Editar datos*, *Ver estado de cuenta* y *Nuevo pedido*, que abre el panel de Nuevo pedido con el cliente ya elegido (`NuevoPedido` recibe `clienteInicial`). Al guardar el pedido se vuelve al panel del cliente.
+- Si se desmarca *Acepta WhatsApp*, el cliente deja de recibir mensajes (HU12 debe respetar `acepta_whatsapp`).
+
 ### Demostración del sprint 1 (no es una HU)
 
 HU10 y HU11 dependen de estados que llegan después: *Cuota Inicial Abonada* (HU04) y *Entregado* (HU08) en el sprint 2, y el cierre de la deuda (HU14, HU16) en el sprint 3. Para mostrarlas en el despliegue (decisión del equipo para la entrega del sprint 1, 1 dic 2026):

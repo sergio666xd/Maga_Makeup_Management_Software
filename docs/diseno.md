@@ -128,13 +128,14 @@ Secciones del menú y su ruta (`src/app/(panel)/...`):
 | --- | --- | --- |
 | Inicio | `/` | Resumen; se arma con lo que ya exista de cada HU |
 | Pedidos | `/pedidos` | HU01, HU02, HU03, HU04, HU05, HU08, HU09 |
+| Clientes | `/clientes` | Sección de apoyo sin HU (pedido de Sergio, 2 dic 2026): lista con saldo, datos editables, pedidos del cliente y *Nuevo pedido* con el cliente elegido |
 | Cartera | `/cartera` | HU10, HU11, HU13, HU14, HU15, HU16 |
 | Inventario | `/inventario` | HU02, HU07 |
 | Proveedores y compras | `/proveedores`, `/compras` | HU05, HU06, HU07 |
 | Envíos WhatsApp | `/envios` | HU12 (y avisos de pedido cuando tengan HU) |
 | Configuración (solo Administrador) | `/configuracion` | Sin HU todavía: Cloud API, plantillas y estado del sistema (ver sección 6) |
 
-Una sección aparece en el menú cuando su primera HU está en `main`.
+Una sección aparece en el menú cuando su primera HU está en `main` (Clientes, que no tiene HU, cuando su PR está en `main`).
 
 ### Paneles por rol
 

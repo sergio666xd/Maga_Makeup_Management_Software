@@ -146,9 +146,14 @@ def crear_pedido(session: Session, datos: PedidoNuevo, documento_usuario: str) -
 
 
 def listar_pedidos(
-    session: Session, estado: str | None = None, requiere_compra: bool | None = None
+    session: Session,
+    estado: str | None = None,
+    requiere_compra: bool | None = None,
+    cliente_id: uuid.UUID | None = None,
 ) -> list[Pedido]:
     consulta = select(Pedido).order_by(Pedido.consecutivo.desc()).limit(LIMITE_LISTA)
+    if cliente_id is not None:
+        consulta = consulta.where(Pedido.cliente_id == cliente_id)
     if estado:
         consulta = consulta.where(Pedido.estado == estado)
     if requiere_compra is not None:

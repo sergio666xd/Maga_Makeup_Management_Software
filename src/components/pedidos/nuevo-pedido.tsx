@@ -51,26 +51,31 @@ const MENSAJES = {
 /** Respuesta del backend junto con el pedido que se mandó a calcular (HU03). */
 type Calculo = { firma: string; resultado: CalculoPedido } | { firma: string; error: string };
 
-/** Panel "Nuevo pedido" (HU01, HU03): cliente, productos, pago y entrega, con el total. */
+/**
+ * Panel "Nuevo pedido" (HU01, HU03): cliente, productos, pago y entrega, con el total.
+ * Con `clienteInicial` abre con ese cliente ya elegido (sección Clientes); se puede cambiar.
+ */
 export function NuevoPedido({
   abierto,
+  clienteInicial = null,
   onCerrar,
   onGuardado,
 }: {
   abierto: boolean;
+  clienteInicial?: Cliente | null;
   onCerrar: () => void;
   onGuardado: (pedido: Pedido) => void;
 }) {
   const [vista, setVista] = useState<Vista>("pedido");
   const [telefono, setTelefono] = useState("");
   const [busqueda, setBusqueda] = useState<Busqueda>("inicial");
-  const [cliente, setCliente] = useState<Cliente | null>(null);
+  const [cliente, setCliente] = useState<Cliente | null>(clienteInicial);
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [textoProducto, setTextoProducto] = useState("");
   const [resultados, setResultados] = useState<Producto[] | null>(null);
   const [modalidadPago, setModalidadPago] = useState<ModalidadPago | null>(null);
   const [modalidadEntrega, setModalidadEntrega] = useState<ModalidadEntrega | null>(null);
-  const [direccion, setDireccion] = useState("");
+  const [direccion, setDireccion] = useState(clienteInicial?.direccion_trabajo ?? "");
   const [fecha, setFecha] = useState("");
   const [errores, setErrores] = useState<Errores>({});
   const [guardando, setGuardando] = useState(false);
@@ -80,13 +85,13 @@ export function NuevoPedido({
     setVista("pedido");
     setTelefono("");
     setBusqueda("inicial");
-    setCliente(null);
+    setCliente(clienteInicial);
     setLineas([]);
     setTextoProducto("");
     setResultados(null);
     setModalidadPago(null);
     setModalidadEntrega(null);
-    setDireccion("");
+    setDireccion(clienteInicial?.direccion_trabajo ?? "");
     setFecha("");
     setErrores({});
     setGuardando(false);

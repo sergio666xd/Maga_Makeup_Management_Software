@@ -47,6 +47,7 @@ Orden sugerido: SETUP primero (día 1). HU01 define `clientes`, `productos`, `pe
 
 ## Fuera del backlog actual
 
+- **Sección Clientes** (`/clientes`): lista de clientes con saldo, corregir sus datos, ver sus pedidos y crear un pedido desde el cliente. Pedido de Sergio (2 dic 2026), hecho con el flujo de una HU pero sin agregarlo al Product Backlog. Detalle en [arquitectura.md](arquitectura.md#sección-clientes-no-es-una-hu).
 - **Notificaciones de pedido por WhatsApp** (cuota inicial pendiente, listo para recoger, despachado, abono registrado, deuda saldada): decididas en el [ADR 0002](decisiones/0002-whatsapp-cloud-api.md), sin HU todavía.
 - **Panel de administración** (rol `admin`): configuración de la Cloud API, plantillas y estado del sistema. El rol y las cuentas ya existen (SETUP); el diseño está en [diseno.md](diseno.md#configuración-solo-administrador). Sin HU todavía.
 - **Preparación de Meta** (no es código, pero bloquea HU12): cuenta de Meta Business, número dedicado y plantillas enviadas a aprobación antes del 5 de diciembre.
