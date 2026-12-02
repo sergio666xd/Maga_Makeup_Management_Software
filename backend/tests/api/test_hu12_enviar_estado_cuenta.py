@@ -254,3 +254,4 @@ def test_hu12_cliente_inexistente_responde_404(contador: TestClient):
 def test_hu12_sin_sesion_responde_401(client: TestClient, almacen, cliente: Cliente):
     assert client.post("/api/cartera/enviar-estados-cuenta").status_code == 401
     assert client.post(f"/api/clientes/{cliente.id}/estado-de-cuenta/enviar").status_code == 401
+
