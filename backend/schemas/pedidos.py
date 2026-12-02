@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime, time, timezone
+from datetime import UTC, date, datetime, time
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -149,9 +149,9 @@ class PagoContadoNuevo(BaseModel):
         if valor is None or valor == "":
             raise error("fecha", MENSAJES["fecha"])
         if isinstance(valor, datetime):
-            return valor if valor.tzinfo else valor.replace(tzinfo=timezone.utc)
+            return valor if valor.tzinfo else valor.replace(tzinfo=UTC)
         if isinstance(valor, date):
-            return datetime.combine(valor, time(12, 0), tzinfo=timezone.utc)
+            return datetime.combine(valor, time(12, 0), tzinfo=UTC)
         if isinstance(valor, str):
             texto = valor.strip()
             if not texto:
@@ -159,9 +159,9 @@ class PagoContadoNuevo(BaseModel):
             try:
                 if len(texto) == 10:
                     fecha_solo = date.fromisoformat(texto)
-                    return datetime.combine(fecha_solo, time(12, 0), tzinfo=timezone.utc)
+                    return datetime.combine(fecha_solo, time(12, 0), tzinfo=UTC)
                 fecha_dt = datetime.fromisoformat(texto)
-                return fecha_dt if fecha_dt.tzinfo else fecha_dt.replace(tzinfo=timezone.utc)
+                return fecha_dt if fecha_dt.tzinfo else fecha_dt.replace(tzinfo=UTC)
             except ValueError as causa:
                 raise error("fecha", MENSAJES["fecha"]) from causa
         raise error("fecha", MENSAJES["fecha"])
@@ -199,10 +199,13 @@ class LineaCalculada(BaseModel):
     cantidad: int
     valor_unitario: int
     subtotal: int
+    existencia: int
+    disponible: bool
+    faltantes: int
 
 
 class CalculoPedido(BaseModel):
-    """Total del pedido y si requiere cuota inicial (HU03, RN01).
+    """Total del pedido, cuota inicial (HU03, RN01) y disponibilidad de inventario (HU02).
 
     `requiere_cuota_inicial` es `null` mientras no se haya elegido la modalidad de pago.
     """
@@ -210,6 +213,7 @@ class CalculoPedido(BaseModel):
     lineas: list[LineaCalculada]
     total: int
     requiere_cuota_inicial: bool | None
+    requiere_compra: bool
 
 
 class ClienteResumen(BaseModel):
@@ -226,6 +230,10 @@ class LineaSalida(BaseModel):
     cantidad: int
     valor_unitario: int
     subtotal: int
+    # En pedidos siempre se llenan (HU02); quedan en None al reutilizarse en cartera (HU10/HU11).
+    existencia: int | None = None
+    disponible: bool | None = None
+    faltantes: int | None = None
 
 
 class PedidoSalida(BaseModel):
@@ -238,6 +246,7 @@ class PedidoSalida(BaseModel):
     pago_contado: PagoSalida | None = None
     total: int
     requiere_cuota_inicial: bool
+    requiere_compra: bool
     modalidad_entrega: ModalidadEntrega | None
     direccion_entrega: str | None
     fecha_entrega_acordada: datetime | None
@@ -253,5 +262,6 @@ class PedidoEnLista(BaseModel):
     estado: str
     estado_pago: str | None
     total: int
+    requiere_compra: bool
     cantidad_productos: int
     creado_en: datetime
