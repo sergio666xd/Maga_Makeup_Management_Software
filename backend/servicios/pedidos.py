@@ -1,16 +1,19 @@
-"""Pedidos (HU01, HU02, HU03): registrar, listar, calcular el total y verificar inventario.
+"""Pedidos (HU01, HU02, HU03, HU09): registrar, listar, calcular, verificar stock y pagar.
 
 `crear_pedido` guarda el pedido y su detalle en una sola transacción: o queda todo o nada.
 `calcular_pedido` usa los mismos precios y reglas, pero no guarda nada (HU02, HU03).
+`registrar_pago_contado` guarda el pago y marca el pedido como pagado en una transacción (HU09).
 """
 
 import uuid
 
+from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.modelos import Cliente, DetallePedido, Pedido, Producto, User
+from backend.modelos import Cliente, DetallePedido, Pago, Pedido, Producto, User
 from backend.reglas.inventario import ItemInventario, verificar_inventario, verificar_linea
+from backend.reglas.pago import puede_registrar_pago_contado
 from backend.reglas.pedido import (
     LineaPedido,
     agrupar_lineas,
@@ -25,6 +28,8 @@ from backend.schemas.pedidos import (
     LineaCalculada,
     LineaNueva,
     LineaSalida,
+    PagoContadoNuevo,
+    PagoSalida,
     PedidoEnLista,
     PedidoNuevo,
     PedidoParaCalcular,
@@ -36,6 +41,9 @@ LIMITE_LISTA = 200
 
 CLIENTE_NO_EXISTE = "El cliente no existe. Búscalo de nuevo por su teléfono."
 PRODUCTO_NO_EXISTE = "Uno de los productos ya no existe. Quítalo y búscalo de nuevo."
+PEDIDO_NO_EXISTE = "El pedido no existe."
+PEDIDO_NO_ES_CONTADO = "Solo los pedidos de contado admiten registrar pago aquí."
+PEDIDO_YA_PAGADO = "Este pedido ya está marcado como pagado."
 
 
 def _lineas_con_precio_e_inventario(
@@ -134,6 +142,35 @@ def crear_pedido(session: Session, datos: PedidoNuevo, documento_usuario: str) -
     return pedido
 
 
+def registrar_pago_contado(
+    session: Session, pedido_id: uuid.UUID, datos: PagoContadoNuevo, documento_usuario: str
+) -> Pedido:
+    """Registra el pago de un pedido de contado y lo marca como pagado (HU09)."""
+    pedido = session.get(Pedido, pedido_id)
+    if pedido is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=PEDIDO_NO_EXISTE)
+    if pedido.modalidad_pago != "contado":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=PEDIDO_NO_ES_CONTADO)
+    if not puede_registrar_pago_contado(pedido.modalidad_pago, pedido.estado_pago):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=PEDIDO_YA_PAGADO)
+
+    usuario_id = session.scalar(select(User.id).where(User.document == documento_usuario))
+    pago = Pago(
+        pedido_id=pedido.id,
+        tipo="contado",
+        valor=datos.valor,
+        fecha=datos.fecha,
+        medio=datos.medio,
+        comprobante=datos.comprobante,
+        registrado_por=usuario_id,
+    )
+    pedido.estado_pago = "pagado"
+    session.add(pago)
+    session.commit()
+    session.refresh(pedido)
+    return pedido
+
+
 def listar_pedidos(
     session: Session,
     estado: str | None = None,
@@ -150,6 +187,20 @@ def listar_pedidos(
 def _cliente(pedido: Pedido) -> ClienteResumen:
     return ClienteResumen(
         id=pedido.cliente.id, nombre=pedido.cliente.nombre, telefono=pedido.cliente.telefono
+    )
+
+
+def _pago_contado(pedido: Pedido) -> PagoSalida | None:
+    pago = next((p for p in pedido.pagos if p.tipo == "contado"), None)
+    if pago is None:
+        return None
+    return PagoSalida(
+        id=pago.id,
+        tipo="contado",
+        valor=pago.valor,
+        fecha=pago.fecha,
+        medio=pago.medio,  # type: ignore[arg-type]
+        comprobante=pago.comprobante,
     )
 
 
@@ -180,6 +231,7 @@ def a_salida(pedido: Pedido) -> PedidoSalida:
         modalidad_pago=pedido.modalidad_pago,  # type: ignore[arg-type]
         estado=pedido.estado,
         estado_pago=pedido.estado_pago,
+        pago_contado=_pago_contado(pedido),
         total=pedido.total,
         requiere_cuota_inicial=requiere_cuota_inicial(pedido.modalidad_pago, pedido.total),
         requiere_compra=pedido.requiere_compra,
