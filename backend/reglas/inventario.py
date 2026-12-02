@@ -63,3 +63,35 @@ def verificar_inventario(
     detalle = [verificar_linea(item.producto_id, item.cantidad, item.existencia) for item in items]
     requiere_compra = any(not linea.disponible for linea in detalle)
     return requiere_compra, detalle
+
+
+# --- Ajustes manuales de existencia (sección Inventario; no es HU, pedido de Sergio) --------
+
+# Motivo guardado en la base → cómo se escribe en la interfaz.
+MOTIVOS_AJUSTE = {
+    "conteo": "Conteo físico",
+    "danado": "Producto dañado o vencido",
+    "correccion": "Corrección de un error",
+    "otro": "Otro",
+}
+MOTIVO_CON_NOTA = "otro"
+EXISTENCIA_NEGATIVA = "La existencia no puede ser negativa."
+EXISTENCIA_IGUAL = "La existencia nueva es igual a la actual. Escribe la cantidad que hay ahora."
+MOTIVO_INVALIDO = "Elige el motivo del ajuste."
+NOTA_OBLIGATORIA = "Cuenta en pocas palabras por qué cambia la existencia."
+
+
+def error_en_ajuste(
+    existencia_actual: int, existencia_nueva: int, motivo: str, nota: str | None
+) -> tuple[str, str] | None:
+    """Un ajuste deja una existencia de 0 o más, distinta de la actual, con un motivo válido;
+    "otro" exige una nota. Devuelve (campo, mensaje) del primer problema, o None."""
+    if existencia_nueva < 0:
+        return "existencia", EXISTENCIA_NEGATIVA
+    if motivo not in MOTIVOS_AJUSTE:
+        return "motivo", MOTIVO_INVALIDO
+    if motivo == MOTIVO_CON_NOTA and not (nota or "").strip():
+        return "nota", NOTA_OBLIGATORIA
+    if existencia_nueva == existencia_actual:
+        return "existencia", EXISTENCIA_IGUAL
+    return None

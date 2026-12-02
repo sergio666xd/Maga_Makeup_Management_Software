@@ -40,6 +40,8 @@ export class ApiError extends Error {
     public readonly fields: Record<string, string> = {},
     /** The same 422 errors by full path without "body", e.g. { "lineas.0.cantidad": "..." }. */
     public readonly paths: Record<string, string> = {},
+    /** 409: id of the record that already exists, so the interface can open it. */
+    public readonly existenteId: string | null = null,
   ) {
     super(message);
     this.name = "ApiError";
@@ -56,11 +58,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     let message = `La API respondió ${response.status}`;
     const fields: Record<string, string> = {};
     const paths: Record<string, string> = {};
+    let existenteId: string | null = null;
     try {
       const body = (await response.json()) as {
         detail?: string | ValidationError[];
+        existente_id?: string;
       };
       if (typeof body.detail === "string") message = body.detail;
+      if (body.existente_id) existenteId = body.existente_id;
       if (Array.isArray(body.detail)) {
         for (const error of body.detail) {
           fields[String(error.loc.at(-1))] = error.msg;
@@ -71,7 +76,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // Not JSON: keep the generic message.
     }
-    throw new ApiError(response.status, message, fields, paths);
+    throw new ApiError(response.status, message, fields, paths, existenteId);
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
@@ -118,10 +123,49 @@ export type Producto = {
   existencia: number;
   /** HU02: existencia 0. Lo decide el backend. */
   agotado: boolean;
-  proveedor_id: string | null;
-  proveedor_nombre: string | null;
+  /** False: desactivado en Inventario; no sale en Nuevo pedido. */
+  activo: boolean;
+  /** Precio de compra en cada proveedor, del más alto al más bajo. `precio_compra` es el más alto. */
+  proveedores: PrecioProveedor[];
   /** Ruta de la API que entrega la imagen (exige sesión). */
   imagen_url: string;
+};
+
+/** Precio de compra de un producto en un proveedor. Sin proveedor: `proveedor_id` null. */
+export type PrecioProveedor = {
+  proveedor_id: string | null;
+  proveedor_nombre: string | null;
+  precio_compra: number;
+};
+
+/** Editar un producto (sección Inventario). Sin imagen se conserva la actual. */
+export type ProductoEditado = {
+  nombre: string;
+  marca: string;
+  peso: string | null;
+  valor_venta: number | null;
+  proveedores: { proveedor_id: string | null; precio_compra: number | null }[];
+  imagen: string | null;
+};
+
+/** Motivos de un ajuste de existencia (backend/reglas/inventario.py, MOTIVOS_AJUSTE). */
+export type MotivoAjuste = "conteo" | "danado" | "correccion" | "otro";
+
+export type AjusteNuevo = {
+  existencia: number | null;
+  motivo: MotivoAjuste | null;
+  nota: string | null;
+};
+
+export type Ajuste = {
+  id: string;
+  existencia_anterior: number;
+  existencia_nueva: number;
+  motivo: MotivoAjuste;
+  motivo_texto: string;
+  nota: string | null;
+  usuario_nombre: string | null;
+  creado_en: string;
 };
 
 export type ProductoNuevo = {
@@ -351,13 +395,28 @@ export const api = {
   registrarCliente: (datos: ClienteNuevo) => postJson<Cliente>("/clientes", datos),
   buscarProductos: (texto: string, init?: RequestInit) =>
     request<Producto[]>(`/productos?q=${encodeURIComponent(texto)}`, init),
-  /** Sección Inventario (HU02 E3, E4): todos los productos, o solo los agotados. */
-  inventario: (texto: string, soloAgotados: boolean, init?: RequestInit) => {
-    const params = new URLSearchParams({ q: texto, limite: "500" });
-    if (soloAgotados) params.set("agotados", "true");
+  /** Sección Inventario (HU02 E3, E4): todos los productos, activos e inactivos. */
+  inventario: (texto: string, init?: RequestInit) => {
+    const params = new URLSearchParams({ q: texto, limite: "500", activos: "todos" });
     return request<Producto[]>(`/productos?${params.toString()}`, init);
   },
+  producto: (id: string, init?: RequestInit) =>
+    request<Producto>(`/productos/${encodeURIComponent(id)}`, init),
   registrarProducto: (datos: ProductoNuevo) => postJson<Producto>("/productos", datos),
+  editarProducto: (id: string, datos: ProductoEditado) =>
+    request<Producto>(`/productos/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    }),
+  desactivarProducto: (id: string) =>
+    postJson<Producto>(`/productos/${encodeURIComponent(id)}/desactivar`, {}),
+  activarProducto: (id: string) =>
+    postJson<Producto>(`/productos/${encodeURIComponent(id)}/activar`, {}),
+  ajustes: (id: string, init?: RequestInit) =>
+    request<Ajuste[]>(`/productos/${encodeURIComponent(id)}/ajustes`, init),
+  ajustarExistencia: (id: string, datos: AjusteNuevo) =>
+    postJson<Producto>(`/productos/${encodeURIComponent(id)}/ajustes`, datos),
   proveedores: (init?: RequestInit) => request<Proveedor[]>("/proveedores", init),
   pedidos: (init?: RequestInit) => request<PedidoEnLista[]>("/pedidos", init),
   registrarPedido: (datos: PedidoNuevo) => postJson<Pedido>("/pedidos", datos),

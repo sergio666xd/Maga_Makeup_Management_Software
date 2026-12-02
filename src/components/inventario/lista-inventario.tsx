@@ -11,31 +11,64 @@ import { Chip } from "../chip";
 import { BadgeInventario } from "../estado-pedido";
 import { claseBoton, claseCampo, Toast } from "../formulario";
 import { PanelLateral } from "../panel-lateral";
+import { EditarProducto } from "../productos/editar-producto";
 import { FormularioProducto } from "../productos/formulario-producto";
 import { ImagenProducto } from "../productos/imagen-producto";
+import { AjustarExistencia } from "./ajustar-existencia";
+import { HistorialAjustes } from "./historial-ajustes";
+import { MenuAcciones, type Accion } from "./menu-acciones";
 
 type Carga =
   | { tipo: "cargando" }
   | { tipo: "listo"; consulta: string; productos: Producto[] }
   | { tipo: "error" };
 
-type Filtro = "todos" | "agotados";
+type Filtro = "todos" | "agotados" | "inactivos";
+
+type Panel =
+  | { tipo: "registrar" }
+  | { tipo: "editar" | "ajustar" | "historial"; producto: Producto }
+  | null;
+
+const TITULOS = {
+  registrar: "Registrar producto",
+  editar: "Editar producto",
+  ajustar: "Ajustar existencia",
+  historial: "Historial de existencia",
+} as const;
 
 /** HU02 · E4: texto exacto del escenario. */
 const NO_ENCONTRADO = "Producto no encontrado";
 
+const SIN_VISIBLES: Record<Filtro, { texto: string; boton: string; filtro: Filtro }> = {
+  todos: {
+    texto: "Los productos que coinciden están desactivados.",
+    boton: "Ver inactivos",
+    filtro: "inactivos",
+  },
+  agotados: { texto: "No hay productos agotados.", boton: "Ver todos", filtro: "todos" },
+  inactivos: { texto: "No hay productos inactivos.", boton: "Ver todos", filtro: "todos" },
+};
+
+function estadoDe(producto: Producto) {
+  if (!producto.activo) return "inactivo" as const;
+  return producto.agotado ? ("agotado" as const) : ("disponible" as const);
+}
+
 /**
  * Sección Inventario (HU02, E3 y E4): todos los productos con su existencia, un buscador por
- * nombre, marca o peso y el filtro de agotados. Las existencias solo se consultan aquí: suben
- * con la llegada de productos (HU07). "Agotado" lo decide el backend.
+ * nombre, marca o peso y los filtros de agotados e inactivos. Cada producto tiene acciones:
+ * editar (datos, proveedores con su precio e imagen), ajustar existencia con motivo, ver el
+ * historial y desactivar o reactivar. "Agotado" lo decide el backend.
  */
 export function ListaInventario() {
   const [texto, setTexto] = useState("");
   const [consulta, setConsulta] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [carga, setCarga] = useState<Carga>({ tipo: "cargando" });
-  const [panelAbierto, setPanelAbierto] = useState(false);
+  const [panel, setPanel] = useState<Panel>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const cerrarAviso = useCallback(() => setAviso(null), []);
 
   // La búsqueda espera 300 ms después de la última tecla.
   useEffect(() => {
@@ -46,7 +79,7 @@ export function ListaInventario() {
   const cargar = useCallback(async (q: string, signal?: AbortSignal) => {
     setCarga((actual) => (actual.tipo === "listo" ? actual : { tipo: "cargando" }));
     try {
-      const productos = await api.inventario(q, false, { signal, cache: "no-store" });
+      const productos = await api.inventario(q, { signal, cache: "no-store" });
       setCarga({ tipo: "listo", consulta: q, productos });
     } catch {
       if (!signal?.aborted) setCarga({ tipo: "error" });
@@ -61,23 +94,86 @@ export function ListaInventario() {
   }, [consulta, cargar]);
 
   const productos = carga.tipo === "listo" ? carga.productos : [];
-  const agotados = productos.filter((p) => p.agotado).length;
-  const visibles = filtro === "agotados" ? productos.filter((p) => p.agotado) : productos;
+  const activos = productos.filter((p) => p.activo);
+  const inactivos = productos.filter((p) => !p.activo);
+  const agotados = activos.filter((p) => p.agotado);
+  const visibles = { todos: activos, agotados, inactivos }[filtro];
   const buscando = texto.trim() !== consulta || (carga.tipo === "listo" && carga.consulta !== consulta);
   const conBusqueda = carga.tipo === "listo" && carga.consulta !== "";
 
-  function guardado(producto: Producto) {
-    setPanelAbierto(false);
+  // Cambia un producto en la lista sin volver a pedirla toda.
+  function reemplazar(producto: Producto) {
+    setCarga((actual) =>
+      actual.tipo === "listo"
+        ? {
+            ...actual,
+            productos: actual.productos.map((p) => (p.id === producto.id ? producto : p)),
+          }
+        : actual,
+    );
+  }
+
+  function registrado(producto: Producto) {
+    setPanel(null);
     setAviso(`${producto.nombre} quedó registrado con ${producto.existencia} en inventario.`);
     void cargar(consulta);
   }
 
+  function editado(producto: Producto) {
+    setPanel(null);
+    setAviso(`Se guardaron los cambios de ${producto.nombre}.`);
+    // El nombre pudo cambiar: se vuelve a pedir la lista para mantener el orden y la búsqueda.
+    void cargar(consulta);
+  }
+
+  function ajustado(producto: Producto) {
+    setPanel(null);
+    reemplazar(producto);
+    setAviso(
+      producto.agotado
+        ? `${producto.nombre} quedó en 0 y se marcó como agotado.`
+        : `${producto.nombre} quedó con ${producto.existencia} en inventario.`,
+    );
+  }
+
+  async function abrirExistente(id: string) {
+    try {
+      setPanel({ tipo: "editar", producto: await api.producto(id) });
+    } catch {
+      setAviso("No pudimos abrir el producto. Búscalo en la lista.");
+    }
+  }
+
+  async function cambiarActivo(producto: Producto, activo: boolean) {
+    try {
+      const actualizado = activo
+        ? await api.activarProducto(producto.id)
+        : await api.desactivarProducto(producto.id);
+      reemplazar(actualizado);
+      setAviso(
+        activo
+          ? `${producto.nombre} volvió a estar disponible en Nuevo pedido.`
+          : `${producto.nombre} quedó inactivo: ya no sale en Nuevo pedido. Lo encuentras en Inactivos.`,
+      );
+    } catch {
+      setAviso(`No pudimos ${activo ? "reactivar" : "desactivar"} ${producto.nombre}. Inténtalo de nuevo.`);
+    }
+  }
+
+  function accion(producto: Producto, tipo: Accion) {
+    if (tipo === "desactivar") void cambiarActivo(producto, false);
+    else if (tipo === "activar") void cambiarActivo(producto, true);
+    else setPanel({ tipo, producto });
+  }
+
   const botonRegistrar = (
-    <button type="button" onClick={() => setPanelAbierto(true)} className={claseBoton.principal}>
+    <button type="button" onClick={() => setPanel({ tipo: "registrar" })} className={claseBoton.principal}>
       <PackagePlus className="size-[18px]" strokeWidth={2} aria-hidden="true" />
       Registrar producto
     </button>
   );
+
+  const sinVisibles = SIN_VISIBLES[filtro];
 
   return (
     <>
@@ -89,12 +185,12 @@ export function ListaInventario() {
           <h1 className="mt-2 text-balance font-serif text-[30px] font-semibold leading-tight">
             Existencias
           </h1>
-          {carga.tipo === "listo" && !conBusqueda && productos.length > 0 && (
+          {carga.tipo === "listo" && !conBusqueda && activos.length > 0 && (
             <p className="mt-2 text-sm text-muted-foreground">
-              <span className="tabular-nums">{productos.length}</span>{" "}
-              {productos.length === 1 ? "producto" : "productos"} ·{" "}
-              <span className="tabular-nums">{agotados}</span>{" "}
-              {agotados === 1 ? "agotado" : "agotados"}
+              <span className="tabular-nums">{activos.length}</span>{" "}
+              {activos.length === 1 ? "producto" : "productos"} ·{" "}
+              <span className="tabular-nums">{agotados.length}</span>{" "}
+              {agotados.length === 1 ? "agotado" : "agotados"}
             </p>
           )}
         </div>
@@ -105,11 +201,16 @@ export function ListaInventario() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-soft p-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar productos">
             <Chip activo={filtro === "todos"} onClick={() => setFiltro("todos")}>
-              Todos <span className="tabular-nums">{productos.length}</span>
+              Todos <span className="tabular-nums">{activos.length}</span>
             </Chip>
             <Chip activo={filtro === "agotados"} onClick={() => setFiltro("agotados")}>
-              Agotados <span className="tabular-nums">{agotados}</span>
+              Agotados <span className="tabular-nums">{agotados.length}</span>
             </Chip>
+            {inactivos.length > 0 && (
+              <Chip activo={filtro === "inactivos"} onClick={() => setFiltro("inactivos")}>
+                Inactivos <span className="tabular-nums">{inactivos.length}</span>
+              </Chip>
+            )}
           </div>
 
           <div className="relative w-full md:max-w-xs">
@@ -195,9 +296,13 @@ export function ListaInventario() {
 
         {carga.tipo === "listo" && productos.length > 0 && visibles.length === 0 && (
           <div className="flex flex-col items-center gap-3 px-5 py-10 text-center">
-            <p className="text-sm">No hay productos agotados.</p>
-            <button type="button" onClick={() => setFiltro("todos")} className={claseBoton.secundario}>
-              Ver todos
+            <p className="text-sm">{sinVisibles.texto}</p>
+            <button
+              type="button"
+              onClick={() => setFiltro(sinVisibles.filtro)}
+              className={claseBoton.secundario}
+            >
+              {sinVisibles.boton}
             </button>
           </div>
         )}
@@ -205,12 +310,16 @@ export function ListaInventario() {
         {visibles.length > 0 && (
           <ul className="divide-y divide-border-soft md:hidden">
             {visibles.map((producto) => (
-              <li key={producto.id} className="flex items-start gap-3 px-4 py-3 text-sm">
-                <ImagenProducto src={producto.imagen_url} nombre={producto.nombre} />
+              <li key={producto.id} className="flex items-start gap-3 py-3 pl-4 pr-2 text-sm">
+                <ImagenProducto
+                  src={producto.imagen_url}
+                  nombre={producto.nombre}
+                  className={cn(!producto.activo && "opacity-60")}
+                />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <p className="min-w-0 break-words font-medium">{producto.nombre}</p>
-                    <BadgeInventario valor={producto.agotado ? "agotado" : "disponible"} />
+                    <BadgeInventario valor={estadoDe(producto)} />
                   </div>
                   <p className="break-words text-xs text-muted-foreground">
                     {[producto.marca, producto.peso].filter(Boolean).join(" · ")}
@@ -225,6 +334,7 @@ export function ListaInventario() {
                     <span className="tabular-nums">{formatearPesos(producto.valor_venta)}</span>
                   </p>
                 </div>
+                <MenuAcciones producto={producto} onAccion={(a) => accion(producto, a)} />
               </li>
             ))}
           </ul>
@@ -240,15 +350,28 @@ export function ListaInventario() {
                   <th scope="col" className="px-3 py-3 font-medium">Peso</th>
                   <th scope="col" className="px-3 py-3 text-right font-medium">Precio de venta</th>
                   <th scope="col" className="px-3 py-3 text-right font-medium">Existencia</th>
-                  <th scope="col" className="px-5 py-3 font-medium">Estado</th>
+                  <th scope="col" className="px-3 py-3 font-medium">Estado</th>
+                  <th scope="col" className="w-14 px-3 py-3">
+                    <span className="sr-only">Acciones</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-soft border-t border-border-soft">
                 {visibles.map((producto) => (
-                  <tr key={producto.id} className="transition-colors duration-150 hover:bg-fila-hover">
+                  <tr
+                    key={producto.id}
+                    className={cn(
+                      "transition-colors duration-150 hover:bg-fila-hover",
+                      !producto.activo && "text-muted-foreground",
+                    )}
+                  >
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
-                        <ImagenProducto src={producto.imagen_url} nombre={producto.nombre} />
+                        <ImagenProducto
+                          src={producto.imagen_url}
+                          nombre={producto.nombre}
+                          className={cn(!producto.activo && "opacity-60")}
+                        />
                         <span className="font-medium">{producto.nombre}</span>
                       </div>
                     </td>
@@ -260,8 +383,11 @@ export function ListaInventario() {
                     <td className="px-3 py-3 text-right font-medium tabular-nums">
                       {producto.existencia}
                     </td>
-                    <td className="px-5 py-3">
-                      <BadgeInventario valor={producto.agotado ? "agotado" : "disponible"} />
+                    <td className="px-3 py-3">
+                      <BadgeInventario valor={estadoDe(producto)} />
+                    </td>
+                    <td className="px-3 py-2 text-right">
+                      <MenuAcciones producto={producto} onAccion={(a) => accion(producto, a)} />
                     </td>
                   </tr>
                 ))}
@@ -272,21 +398,44 @@ export function ListaInventario() {
       </section>
 
       <PanelLateral
-        abierto={panelAbierto}
-        onCerrar={() => setPanelAbierto(false)}
+        abierto={panel !== null}
+        onCerrar={() => setPanel(null)}
         sobretitulo="Inventario"
-        titulo="Registrar producto"
+        titulo={panel ? TITULOS[panel.tipo] : ""}
       >
-        {panelAbierto && (
+        {panel?.tipo === "registrar" && (
           <FormularioProducto
             nombreInicial={texto.trim()}
-            onGuardado={guardado}
-            onCancelar={() => setPanelAbierto(false)}
+            onGuardado={registrado}
+            onCancelar={() => setPanel(null)}
+            onAbrirExistente={(id) => void abrirExistente(id)}
             textoCancelar="Cancelar"
           />
         )}
+        {panel?.tipo === "editar" && (
+          <EditarProducto
+            key={panel.producto.id}
+            producto={panel.producto}
+            onGuardado={editado}
+            onCancelar={() => setPanel(null)}
+            onAbrirExistente={(id) => void abrirExistente(id)}
+          />
+        )}
+        {panel?.tipo === "ajustar" && (
+          <AjustarExistencia
+            producto={panel.producto}
+            onGuardado={ajustado}
+            onCancelar={() => setPanel(null)}
+          />
+        )}
+        {panel?.tipo === "historial" && (
+          <HistorialAjustes
+            producto={panel.producto}
+            onAjustar={() => setPanel({ tipo: "ajustar", producto: panel.producto })}
+          />
+        )}
       </PanelLateral>
-      <Toast mensaje={aviso} onCerrar={() => setAviso(null)} />
+      <Toast mensaje={aviso} onCerrar={cerrarAviso} />
     </>
   );
 }

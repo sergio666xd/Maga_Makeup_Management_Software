@@ -11,12 +11,16 @@ class ErrorCampo(Exception):
 
 
 class Conflicto(Exception):
-    """Registro duplicado, p. ej. un teléfono de cliente que ya existe (409)."""
+    """Registro duplicado, p. ej. un teléfono de cliente que ya existe (409).
 
-    def __init__(self, campo: str, mensaje: str):
+    `existente_id`: el registro que ya existe, para que la interfaz lo pueda abrir.
+    """
+
+    def __init__(self, campo: str, mensaje: str, existente_id: str | None = None):
         super().__init__(mensaje)
         self.campo = campo
         self.mensaje = mensaje
+        self.existente_id = existente_id
 
 
 class NoEncontrado(Exception):

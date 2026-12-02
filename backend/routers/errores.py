@@ -15,9 +15,10 @@ def registrar_manejadores(app: FastAPI) -> None:
 
     @app.exception_handler(Conflicto)
     async def conflicto(_: Request, exc: Conflicto) -> JSONResponse:
-        return JSONResponse(
-            {"detail": exc.mensaje, "campo": exc.campo}, status_code=status.HTTP_409_CONFLICT
-        )
+        cuerpo = {"detail": exc.mensaje, "campo": exc.campo}
+        if exc.existente_id:
+            cuerpo["existente_id"] = exc.existente_id
+        return JSONResponse(cuerpo, status_code=status.HTTP_409_CONFLICT)
 
     @app.exception_handler(NoEncontrado)
     async def no_encontrado(_: Request, exc: NoEncontrado) -> JSONResponse:

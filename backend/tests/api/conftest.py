@@ -11,7 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from backend.main import app
-from backend.modelos import Cliente, Producto, Proveedor
+from backend.modelos import Cliente, Producto, ProductoProveedor, Proveedor
 from backend.servicios.imagenes import get_almacen_imagenes
 from backend.tests.conftest import ACCOUNTANT_PASSWORD, OWNER_PASSWORD
 
@@ -102,8 +102,8 @@ def productos(db: Session) -> list[Producto]:
             precio_compra=12_000,
             valor_venta=25_000,
             existencia=10,
-            proveedor_id=proveedor.id,
             imagen_ruta="labial.png",
+            proveedores=[ProductoProveedor(proveedor_id=proveedor.id, precio_compra=12_000)],
         ),
         Producto(
             id=uuid.uuid4(),
@@ -113,6 +113,7 @@ def productos(db: Session) -> list[Producto]:
             valor_venta=38_000,
             existencia=0,
             imagen_ruta="polvo.png",
+            proveedores=[ProductoProveedor(precio_compra=20_000)],
         ),
     ]
     db.add(proveedor)

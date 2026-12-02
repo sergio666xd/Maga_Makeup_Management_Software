@@ -67,6 +67,8 @@ const INVENTARIO = {
   disponible: { texto: "Disponible", tono: "exito" },
   agotado: { texto: "Agotado", tono: "advertencia" },
   requiere_compra: { texto: "Requiere compra", tono: "advertencia" },
+  // Sección Inventario: desactivado, no sale en Nuevo pedido.
+  inactivo: { texto: "Inactivo", tono: "apagado" },
 } as const satisfies Record<string, { texto: string; tono: Tono }>;
 
 export type Inventario = keyof typeof INVENTARIO;
