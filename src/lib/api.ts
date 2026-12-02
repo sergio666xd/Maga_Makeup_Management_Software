@@ -82,6 +82,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export type ModalidadPago = "contado" | "credito";
 export type ModalidadEntrega = "domicilio" | "bodega";
 
+/** RN04: medios de pago aceptados. */
+export type MedioPago =
+  | "efectivo"
+  | "transferencia_bancolombia"
+  | "transferencia_nequi";
+
 /** Valores de pedidos.estado (docs/arquitectura.md#estados-del-pedido). */
 export type EstadoPedido =
   | "registrado"
@@ -147,6 +153,22 @@ export type PedidoNuevo = {
   fecha_entrega_acordada: string | null;
 };
 
+export type Pago = {
+  id: string;
+  tipo: "cuota_inicial" | "contado";
+  valor: number;
+  fecha: string;
+  medio: MedioPago;
+  comprobante: string | null;
+};
+
+export type PagoContadoNuevo = {
+  valor: number | null;
+  fecha: string;
+  medio: MedioPago | null;
+  comprobante: string | null;
+};
+
 export type Pedido = {
   id: string;
   consecutivo: number;
@@ -154,6 +176,7 @@ export type Pedido = {
   modalidad_pago: ModalidadPago;
   estado: EstadoPedido;
   estado_pago: EstadoPago | null;
+  pago_contado?: Pago | null;
   total: number;
   /** RN01: crédito desde $100.000. Lo decide el backend (HU03). */
   requiere_cuota_inicial: boolean;
@@ -350,7 +373,11 @@ export const api = {
   registrarProducto: (datos: ProductoNuevo) => postJson<Producto>("/productos", datos),
   proveedores: (init?: RequestInit) => request<Proveedor[]>("/proveedores", init),
   pedidos: (init?: RequestInit) => request<PedidoEnLista[]>("/pedidos", init),
+  obtenerPedido: (pedidoId: string, init?: RequestInit) =>
+    request<Pedido>(`/pedidos/${encodeURIComponent(pedidoId)}`, init),
   registrarPedido: (datos: PedidoNuevo) => postJson<Pedido>("/pedidos", datos),
+  registrarPagoContado: (pedidoId: string, datos: PagoContadoNuevo) =>
+    postJson<Pedido>(`/pedidos/${encodeURIComponent(pedidoId)}/pago-contado`, datos),
   calcularPedido: (datos: PedidoParaCalcular, init?: RequestInit) =>
     request<CalculoPedido>("/pedidos/calculo", {
       ...init,
