@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, ShoppingBag, Wallet } from "lucide-react";
+import { House, Package, ShoppingBag, Wallet } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 /**
  * Secciones del panel. Una sección aparece cuando su primera HU está en main
- * (docs/diseno.md, sección 5). Por ahora: Inicio, Pedidos (HU01) y Cartera (HU10).
+ * (docs/diseno.md, sección 5). Por ahora: Inicio, Pedidos (HU01), Cartera (HU10) e
+ * Inventario (HU02).
  */
 const SECCIONES = [
   { ruta: "/", texto: "Inicio", Icono: House },
   { ruta: "/pedidos", texto: "Pedidos", Icono: ShoppingBag },
   { ruta: "/cartera", texto: "Cartera", Icono: Wallet },
+  { ruta: "/inventario", texto: "Inventario", Icono: Package },
 ] as const;
 
 export function MenuPanel() {

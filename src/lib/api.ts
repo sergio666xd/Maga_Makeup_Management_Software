@@ -116,6 +116,8 @@ export type Producto = {
   precio_compra: number;
   valor_venta: number;
   existencia: number;
+  /** HU02: existencia 0. Lo decide el backend. */
+  agotado: boolean;
   proveedor_id: string | null;
   proveedor_nombre: string | null;
   /** Ruta de la API que entrega la imagen (exige sesión). */
@@ -157,6 +159,8 @@ export type Pedido = {
   total: number;
   /** RN01: crédito desde $100.000. Lo decide el backend (HU03). */
   requiere_cuota_inicial: boolean;
+  /** HU02: algún producto no alcanzaba con la existencia al guardar el pedido. */
+  requiere_compra: boolean;
   modalidad_entrega: ModalidadEntrega | null;
   direccion_entrega: string | null;
   fecha_entrega_acordada: string | null;
@@ -169,6 +173,10 @@ export type Pedido = {
     cantidad: number;
     valor_unitario: number;
     subtotal: number;
+    /** HU02: lo verificado al guardar. `null` en pedidos anteriores a HU02 y en cartera. */
+    existencia_al_registrar?: number | null;
+    disponible?: boolean | null;
+    faltantes?: number | null;
   }[];
 };
 
@@ -178,17 +186,22 @@ export type PedidoParaCalcular = {
   modalidad_pago: ModalidadPago | null;
 };
 
-/** Total y cuota inicial calculados por el backend (HU03, RN01). */
+/** Total, cuota inicial (HU03, RN01) y existencias (HU02) calculados por el backend. */
 export type CalculoPedido = {
   lineas: {
     producto_id: string;
     cantidad: number;
     valor_unitario: number;
     subtotal: number;
+    /** Existencia actual del producto, si alcanza y cuántas unidades faltan (HU02). */
+    existencia: number;
+    disponible: boolean;
+    faltantes: number;
   }[];
   total: number;
   /** `null` mientras no se haya elegido la modalidad de pago. */
   requiere_cuota_inicial: boolean | null;
+  requiere_compra: boolean;
 };
 
 export type PedidoEnLista = {
@@ -199,6 +212,7 @@ export type PedidoEnLista = {
   estado: EstadoPedido;
   estado_pago: EstadoPago | null;
   total: number;
+  requiere_compra: boolean;
   cantidad_productos: number;
   creado_en: string;
 };
@@ -337,6 +351,12 @@ export const api = {
   registrarCliente: (datos: ClienteNuevo) => postJson<Cliente>("/clientes", datos),
   buscarProductos: (texto: string, init?: RequestInit) =>
     request<Producto[]>(`/productos?q=${encodeURIComponent(texto)}`, init),
+  /** Sección Inventario (HU02 E3, E4): todos los productos, o solo los agotados. */
+  inventario: (texto: string, soloAgotados: boolean, init?: RequestInit) => {
+    const params = new URLSearchParams({ q: texto, limite: "500" });
+    if (soloAgotados) params.set("agotados", "true");
+    return request<Producto[]>(`/productos?${params.toString()}`, init);
+  },
   registrarProducto: (datos: ProductoNuevo) => postJson<Producto>("/productos", datos),
   proveedores: (init?: RequestInit) => request<Proveedor[]>("/proveedores", init),
   pedidos: (init?: RequestInit) => request<PedidoEnLista[]>("/pedidos", init),

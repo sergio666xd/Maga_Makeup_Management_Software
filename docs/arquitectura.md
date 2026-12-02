@@ -101,7 +101,7 @@ Cada HU crea las tablas que necesita en su migración. Esta es la forma acordada
 | `proveedores` | `id`, `nombre`, `telefono` (único), `creado_en`. HU01 crea la tabla para el proveedor opcional del producto; HU06 agrega su registro | HU01, HU06 |
 | `proveedor_productos` | `proveedor_id`, `producto_id`. Pendiente: HU06 decide si hace falta además de `productos.proveedor_id` | HU06 |
 | `pedidos` | `id`, `consecutivo` (identity, desde 1), `cliente_id`, `modalidad_pago` (`contado` \| `credito`), `estado`, `estado_pago`, `total`, `cuota_inicial`, `requiere_compra`, `modalidad_entrega` (`domicilio` \| `bodega`), `direccion_entrega`, `fecha_entrega_acordada`, `costo_envio`, `mensajero_id`, `creado_en` | HU01–HU05, HU08, HU09 |
-| `detalle_pedido` | `pedido_id`, `producto_id`, `cantidad` (> 0), `valor_unitario` | HU01, HU03 |
+| `detalle_pedido` | `pedido_id`, `producto_id`, `cantidad` (> 0), `valor_unitario`, `existencia_al_registrar` (≥ 0), `faltantes` (0 a `cantidad`); las dos últimas son lo que verificó HU02 al guardar y quedan en `null` en pedidos anteriores | HU01, HU02, HU03 |
 | `pagos` | `id`, `pedido_id`, `tipo` (`cuota_inicial` \| `contado`), `valor`, `fecha`, `medio`, `comprobante`, `registrado_por` | HU04, HU09 |
 | `compras` | `id`, `proveedor_id`, `pedido_id` (opcional), `fecha`, `estado` | HU05, HU07 |
 | `detalle_compra` | `compra_id`, `producto_id`, `cantidad_comprada`, `cantidad_recibida`, `calidad` (`aprobada` \| `rechazada`), `observaciones`, `precio_compra` | HU07 |
@@ -128,11 +128,19 @@ Vistas derivadas (no se guardan a mano, así se cumple RN07):
 
 ### Calcular total (HU03)
 
-- `POST /api/pedidos/calculo` (`current_user`) recibe `{ "lineas": [{ "producto_id", "cantidad" }], "modalidad_pago": "contado" | "credito" | null }` y responde `{ "lineas": [{ "producto_id", "cantidad", "valor_unitario", "subtotal" }], "total", "requiere_cuota_inicial" }`. **No guarda nada.**
-- Usa los mismos precios del catálogo y las mismas reglas que `POST /api/pedidos` (`_lineas_con_precio`, `calcular_total`, `requiere_cuota_inicial`), así que el total que se ve es el que se guarda.
+- `POST /api/pedidos/calculo` (`current_user`) recibe `{ "lineas": [{ "producto_id", "cantidad" }], "modalidad_pago": "contado" | "credito" | null }` y responde `{ "lineas": [{ "producto_id", "cantidad", "valor_unitario", "subtotal", "existencia", "disponible", "faltantes" }], "total", "requiere_cuota_inicial", "requiere_compra" }`. **No guarda nada.** Los campos de existencias son de HU02.
+- Usa los mismos precios del catálogo y las mismas reglas que `POST /api/pedidos` (`_productos_del_pedido`, `calcular_total`, `requiere_cuota_inicial`, `verificar_inventario`), así que el total que se ve es el que se guarda.
 - `requiere_cuota_inicial` es `null` mientras no se elija la modalidad de pago.
 - Errores `422` igual que al guardar: `lineas` ("Agrega al menos un producto." o "Uno de los productos ya no existe…"), `cantidad` y `modalidad_pago`.
 - La pantalla de nuevo pedido lo llama cada vez que cambian productos, cantidades o modalidad (espera 300 ms). Mientras responde muestra un "Total provisional" con los precios que ya tiene; si falla, lo dice y el backend vuelve a calcular al guardar.
+
+### Verificar inventario (HU02)
+
+- Regla en `backend/reglas/inventario.py`: un producto está *Disponible* si su existencia es mayor o igual a la cantidad pedida; si no, faltan `cantidad − existencia` unidades (todas si la existencia es 0). Un pedido **requiere compra** si al menos un producto no alcanza. `esta_agotado`: existencia 0.
+- Al guardar (`POST /api/pedidos`), en la misma transacción que el pedido, se guarda en cada línea de `detalle_pedido` la `existencia_al_registrar` y los `faltantes`, y en `pedidos.requiere_compra` el resultado. Lo guardado no cambia aunque la existencia cambie después: así el pedido muestra lo que se verificó ese día y HU05 sabe cuánto comprar. Los productos repetidos se suman antes de verificar.
+- **No se apartan ni se descuentan unidades** al guardar (decisión de Sergio, 2 dic 2026): dos pedidos pueden contar con las mismas unidades. La existencia baja al despachar (HU08) y sube con la llegada de productos (HU07). Ver tema abierto en [CONTEXTO.md](CONTEXTO.md).
+- `PedidoSalida.lineas[]` trae `existencia_al_registrar`, `disponible` y `faltantes` (en `null` para pedidos anteriores a HU02 y en las líneas de cartera); `PedidoSalida` y `PedidoEnLista` traen `requiere_compra`. `GET /api/pedidos?requiere_compra=true|false` filtra.
+- Consulta de un producto (E3, E4): `GET /api/productos?q=&agotados=&limite=` busca por nombre, marca o peso sin importar mayúsculas y devuelve `existencia` y `agotado`. `limite` va de 1 a 500 (20 por defecto, el buscador de Nuevo pedido; la sección Inventario pide 500). Sin coincidencias responde `200` con lista vacía y la pantalla muestra "Producto no encontrado".
 
 ### Cartera: generación de la deuda (HU10)
 

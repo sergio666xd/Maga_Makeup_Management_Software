@@ -1,4 +1,4 @@
-"""Productos (HU01): buscar, registrar con imagen y leer la imagen."""
+"""Productos (HU01, HU02): buscar y consultar existencias, registrar con imagen y leer la imagen."""
 
 import uuid
 
@@ -7,12 +7,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.modelos import Producto, Proveedor
+from backend.reglas.inventario import esta_agotado
 from backend.reglas.producto import tipo_real_de_imagen
 from backend.schemas.productos import ProductoNuevo, ProductoSalida
 from backend.servicios.errores import Conflicto, ErrorCampo, NoEncontrado
 from backend.servicios.imagenes import AlmacenImagenes
 
 LIMITE_BUSQUEDA = 20
+LIMITE_INVENTARIO = 500
 PRODUCTO_DUPLICADO = "Ya existe un producto con ese nombre, marca y peso."
 PRODUCTO_NO_EXISTE = "El producto no existe."
 PROVEEDOR_NO_EXISTE = "El proveedor no existe."
@@ -28,22 +30,35 @@ def a_salida(producto: Producto) -> ProductoSalida:
         precio_compra=producto.precio_compra,
         valor_venta=producto.valor_venta,
         existencia=producto.existencia,
+        agotado=esta_agotado(producto.existencia),
         proveedor_id=producto.proveedor_id,
         proveedor_nombre=producto.proveedor.nombre if producto.proveedor else None,
         imagen_url=f"/api/productos/{producto.id}/imagen",
     )
 
 
-def buscar_productos(session: Session, texto: str = "") -> list[Producto]:
-    """Por nombre o marca, sin importar mayúsculas. Sin texto: los primeros por nombre."""
-    consulta = select(Producto).order_by(func.lower(Producto.nombre)).limit(LIMITE_BUSQUEDA)
+def buscar_productos(
+    session: Session,
+    texto: str = "",
+    solo_agotados: bool = False,
+    limite: int = LIMITE_BUSQUEDA,
+) -> list[Producto]:
+    """Por nombre, marca o peso, sin importar mayúsculas (HU01; HU02 E3). Sin texto: los primeros
+    por nombre. `solo_agotados` deja los productos con existencia 0 (sección Inventario)."""
+    consulta = select(Producto).order_by(func.lower(Producto.nombre), func.lower(Producto.marca))
     texto = texto.strip()
     if texto:
         patron = f"%{texto.lower()}%"
         consulta = consulta.where(
-            or_(func.lower(Producto.nombre).like(patron), func.lower(Producto.marca).like(patron))
+            or_(
+                func.lower(Producto.nombre).like(patron),
+                func.lower(Producto.marca).like(patron),
+                func.lower(func.coalesce(Producto.peso, "")).like(patron),
+            )
         )
-    return list(session.scalars(consulta).unique())
+    if solo_agotados:
+        consulta = consulta.where(Producto.existencia <= 0)
+    return list(session.scalars(consulta.limit(limite)).unique())
 
 
 def _ya_existe(session: Session, datos: ProductoNuevo) -> bool:

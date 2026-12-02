@@ -5,21 +5,24 @@ import { CircleAlert, Plus, RotateCw, ShoppingBag } from "lucide-react";
 
 import { api, type EstadoPedido as Estado, type Pedido, type PedidoEnLista } from "@/lib/api";
 import { formatearFechaHora, formatearPesos, formatearTelefono } from "@/lib/formato";
-import { cn } from "@/lib/utils";
 
-import { EstadoPedido, nombreEstado } from "../estado-pedido";
+import { Chip } from "../chip";
+import { BadgeInventario, EstadoPedido, nombreEstado } from "../estado-pedido";
 import { claseBoton, Toast } from "../formulario";
 import { NuevoPedido } from "./nuevo-pedido";
+
+/** Un estado del pedido, o los pedidos con faltantes de inventario (HU02). */
+type Filtro = Estado | "requiere_compra";
 
 type Carga =
   | { tipo: "cargando" }
   | { tipo: "listo"; pedidos: PedidoEnLista[] }
   | { tipo: "error" };
 
-/** Lista de pedidos con filtros por estado y el botón "Nuevo pedido" (HU01). */
+/** Lista de pedidos con filtros por estado y por faltantes (HU01, HU02) y el botón "Nuevo pedido". */
 export function ListaPedidos() {
   const [carga, setCarga] = useState<Carga>({ tipo: "cargando" });
-  const [filtro, setFiltro] = useState<Estado | null>(null);
+  const [filtro, setFiltro] = useState<Filtro | null>(null);
   const [panelAbierto, setPanelAbierto] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -39,25 +42,34 @@ export function ListaPedidos() {
     return () => control.abort();
   }, [cargar]);
 
-  const conteos = useMemo(() => {
+  const { conteos, conFaltantes } = useMemo(() => {
     const mapa = new Map<Estado, number>();
+    let faltantes = 0;
     if (carga.tipo === "listo")
-      for (const p of carga.pedidos) mapa.set(p.estado, (mapa.get(p.estado) ?? 0) + 1);
-    return mapa;
+      for (const p of carga.pedidos) {
+        mapa.set(p.estado, (mapa.get(p.estado) ?? 0) + 1);
+        if (p.requiere_compra) faltantes += 1;
+      }
+    return { conteos: mapa, conFaltantes: faltantes };
   }, [carga]);
 
   const visibles =
     carga.tipo === "listo"
-      ? carga.pedidos.filter((p) => !filtro || p.estado === filtro)
+      ? carga.pedidos.filter((p) =>
+          !filtro ? true : filtro === "requiere_compra" ? p.requiere_compra : p.estado === filtro,
+        )
       : [];
 
   function guardado(pedido: Pedido) {
     setPanelAbierto(false);
     setFiltro(null);
-    const texto = `Pedido #${pedido.consecutivo} registrado por ${formatearPesos(pedido.total)}.`;
-    setAviso(
-      pedido.requiere_cuota_inicial ? `${texto} Queda en «${nombreEstado(pedido.estado)}».` : texto,
+    const partes = [`Pedido #${pedido.consecutivo} registrado por ${formatearPesos(pedido.total)}.`];
+    if (pedido.requiere_cuota_inicial) partes.push(`Queda en «${nombreEstado(pedido.estado)}».`);
+    // HU02 · E1 y E2: el resultado de verificar el inventario al guardar.
+    partes.push(
+      pedido.requiere_compra ? "Requiere compra al proveedor." : "No requiere compra al proveedor.",
     );
+    setAviso(partes.join(" "));
     void cargar();
   }
 
@@ -84,7 +96,7 @@ export function ListaPedidos() {
 
       <section aria-label="Lista de pedidos" className="mt-8 rounded-xl bg-card shadow-card">
         {carga.tipo === "listo" && carga.pedidos.length > 0 && (
-          <div className="flex flex-wrap gap-2 border-b border-border-soft p-4" role="group" aria-label="Filtrar por estado">
+          <div className="flex flex-wrap gap-2 border-b border-border-soft p-4" role="group" aria-label="Filtrar pedidos">
             <Chip activo={filtro === null} onClick={() => setFiltro(null)}>
               Todos <span className="tabular-nums">{carga.pedidos.length}</span>
             </Chip>
@@ -93,6 +105,14 @@ export function ListaPedidos() {
                 {nombreEstado(estado)} <span className="tabular-nums">{cuantos}</span>
               </Chip>
             ))}
+            {conFaltantes > 0 && (
+              <Chip
+                activo={filtro === "requiere_compra"}
+                onClick={() => setFiltro("requiere_compra")}
+              >
+                Requiere compra <span className="tabular-nums">{conFaltantes}</span>
+              </Chip>
+            )}
           </div>
         )}
 
@@ -146,6 +166,7 @@ export function ListaPedidos() {
                   <div className="flex flex-wrap gap-1.5">
                     <EstadoPedido estado={pedido.estado} />
                     {pedido.estado_pago && <EstadoPedido estado={pedido.estado_pago} />}
+                    {pedido.requiere_compra && <BadgeInventario valor="requiere_compra" />}
                   </div>
                 </div>
                 <div className="flex items-end justify-between gap-3">
@@ -208,6 +229,7 @@ export function ListaPedidos() {
                       <div className="flex flex-wrap gap-1.5">
                         <EstadoPedido estado={pedido.estado} />
                         {pedido.estado_pago && <EstadoPedido estado={pedido.estado_pago} />}
+                        {pedido.requiere_compra && <BadgeInventario valor="requiere_compra" />}
                       </div>
                     </td>
                   </tr>
@@ -228,26 +250,3 @@ export function ListaPedidos() {
   );
 }
 
-function Chip({
-  activo,
-  onClick,
-  children,
-}: {
-  activo: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={activo}
-      onClick={onClick}
-      className={cn(
-        "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors duration-150",
-        activo ? "bg-secondary text-secondary-foreground" : "bg-muted text-foreground hover:bg-border-soft",
-      )}
-    >
-      {children}
-    </button>
-  );
-}

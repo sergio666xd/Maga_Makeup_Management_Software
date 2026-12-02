@@ -124,17 +124,23 @@ class LineaCalculada(BaseModel):
     cantidad: int
     valor_unitario: int
     subtotal: int
+    # HU02: existencia actual del producto, si alcanza y cuántas unidades faltan.
+    existencia: int
+    disponible: bool
+    faltantes: int
 
 
 class CalculoPedido(BaseModel):
     """Total del pedido y si requiere cuota inicial (HU03, RN01).
 
     `requiere_cuota_inicial` es `null` mientras no se haya elegido la modalidad de pago.
+    `requiere_compra` dice si algún producto no alcanza con la existencia actual (HU02).
     """
 
     lineas: list[LineaCalculada]
     total: int
     requiere_cuota_inicial: bool | None
+    requiere_compra: bool
 
 
 class ClienteResumen(BaseModel):
@@ -151,6 +157,10 @@ class LineaSalida(BaseModel):
     cantidad: int
     valor_unitario: int
     subtotal: int
+    # HU02: lo verificado al guardar el pedido. Null en pedidos anteriores a HU02 y en cartera.
+    existencia_al_registrar: int | None = None
+    disponible: bool | None = None
+    faltantes: int | None = None
 
 
 class PedidoSalida(BaseModel):
@@ -162,6 +172,7 @@ class PedidoSalida(BaseModel):
     estado_pago: str | None
     total: int
     requiere_cuota_inicial: bool
+    requiere_compra: bool
     modalidad_entrega: ModalidadEntrega | None
     direccion_entrega: str | None
     fecha_entrega_acordada: datetime | None
@@ -177,5 +188,6 @@ class PedidoEnLista(BaseModel):
     estado: str
     estado_pago: str | None
     total: int
+    requiere_compra: bool
     cantidad_productos: int
     creado_en: datetime

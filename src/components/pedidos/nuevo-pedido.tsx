@@ -17,7 +17,7 @@ import { formatearPesos, formatearTelefono } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
 import { FormularioCliente } from "../clientes/formulario-cliente";
-import { nombreEstado } from "../estado-pedido";
+import { BadgeInventario, nombreEstado } from "../estado-pedido";
 import {
   Campo,
   claseBoton,
@@ -181,6 +181,8 @@ export function NuevoPedido({
   );
   const total = calculoActual?.total ?? totalProvisional;
   const requiereCuota = modalidadPago ? (calculoActual?.requiere_cuota_inicial ?? null) : null;
+  // HU02: existencias según el backend. Mientras responde no se muestra nada.
+  const existencias = new Map(calculoActual?.lineas.map((l) => [l.producto_id, l]) ?? []);
 
   // Recalcular con el backend cada vez que cambian productos, cantidades o modalidad (300 ms).
   useEffect(() => {
@@ -405,7 +407,7 @@ export function NuevoPedido({
               Productos
             </h3>
             <div className="relative">
-              <Campo id="pedido-producto" etiqueta="Buscar por nombre o marca" error={errores.lineas || undefined}>
+              <Campo id="pedido-producto" etiqueta="Buscar por nombre, marca o peso" error={errores.lineas || undefined}>
                 <input
                   {...propsError("pedido-producto", errores.lineas || undefined)}
                   type="search"
@@ -474,6 +476,7 @@ export function NuevoPedido({
                           <p className="text-xs tabular-nums text-muted-foreground">
                             {formatearPesos(linea.producto.valor_venta)} c/u
                           </p>
+                          <Existencia linea={existencias.get(linea.producto.id)} />
                         </div>
                         <p className="text-sm font-medium tabular-nums">
                           {formatearPesos((linea.cantidad ?? 0) * linea.producto.valor_venta)}
@@ -534,6 +537,16 @@ export function NuevoPedido({
                   );
                 })}
               </ul>
+            )}
+            {/* HU02 · E1 y E2: el resultado lo da el backend; al guardar queda registrado. */}
+            {lineas.length > 0 && calculoActual?.requiere_compra === true && (
+              <Nota tono="advertencia">
+                Hay productos sin existencias suficientes: el pedido requiere compra al proveedor.
+                Puedes guardarlo igual.
+              </Nota>
+            )}
+            {lineas.length > 0 && calculoActual?.requiere_compra === false && (
+              <Nota>Todos los productos están disponibles. No requiere compra al proveedor.</Nota>
             )}
           </section>
 
@@ -633,5 +646,26 @@ export function NuevoPedido({
         </form>
       )}
     </PanelLateral>
+  );
+}
+
+/** Existencia de un producto del pedido (HU02): Disponible, o la existencia y lo que falta. */
+function Existencia({ linea }: { linea?: CalculoPedido["lineas"][number] }) {
+  if (!linea) return null;
+  if (linea.disponible) {
+    return (
+      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+        <BadgeInventario valor="disponible" />
+        <span className="tabular-nums">{linea.existencia} en inventario</span>
+      </p>
+    );
+  }
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+      <BadgeInventario valor={linea.existencia > 0 ? "requiere_compra" : "agotado"} />
+      <span className="tabular-nums">
+        Existencia {linea.existencia} · Faltan {linea.faltantes}
+      </span>
+    </p>
   );
 }

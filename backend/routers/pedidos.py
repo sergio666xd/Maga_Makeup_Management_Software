@@ -1,4 +1,4 @@
-"""Pedidos (HU01, HU03): registrar, listar y calcular el total."""
+"""Pedidos (HU01, HU02, HU03): registrar, listar, calcular el total y verificar el inventario."""
 
 from typing import Annotated, Literal
 
@@ -37,7 +37,7 @@ def registrar_pedido(
     session: Annotated[Session, Depends(get_session)],
     usuario: Annotated[CurrentUser, Depends(current_user)],
 ) -> PedidoSalida:
-    """Guarda el pedido con número consecutivo (HU01 E1).
+    """Guarda el pedido con número consecutivo (HU01 E1) y verifica sus existencias (HU02).
 
     Queda Registrado, o Esperando cuota inicial si es a crédito desde $100.000 (HU03, RN01).
     """
@@ -49,7 +49,7 @@ def calcular_pedido(
     datos: PedidoParaCalcular,
     session: Annotated[Session, Depends(get_session)],
 ) -> CalculoPedido:
-    """Total del pedido en armado y si requiere cuota inicial (HU03). No guarda nada."""
+    """Total, cuota inicial (HU03) y existencias (HU02) del pedido en armado. No guarda nada."""
     return servicio.calcular_pedido(session, datos)
 
 
@@ -57,6 +57,10 @@ def calcular_pedido(
 def listar_pedidos(
     session: Annotated[Session, Depends(get_session)],
     estado: Annotated[EstadoPedido | None, Query()] = None,
+    requiere_compra: Annotated[bool | None, Query()] = None,
 ) -> list[PedidoEnLista]:
-    """Los pedidos más recientes primero."""
-    return [servicio.a_lista(p) for p in servicio.listar_pedidos(session, estado)]
+    """Los pedidos más recientes primero. `requiere_compra` filtra por faltantes (HU02)."""
+    return [
+        servicio.a_lista(p)
+        for p in servicio.listar_pedidos(session, estado=estado, requiere_compra=requiere_compra)
+    ]
