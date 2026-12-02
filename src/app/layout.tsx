@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Lora, Poppins } from "next/font/google";
 import "./globals.css";
 
@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   title: "Maga Make Up · Gestión",
   description: "Pedidos, inventario y cartera de Maga Make Up.",
 };
+
+// Permite usar env(safe-area-inset-bottom) en la barra de navegación del celular.
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
