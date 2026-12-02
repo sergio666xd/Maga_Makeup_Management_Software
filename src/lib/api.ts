@@ -157,6 +157,8 @@ export type Pedido = {
   total: number;
   /** RN01: crédito desde $100.000. Lo decide el backend (HU03). */
   requiere_cuota_inicial: boolean;
+  /** HU02: true si al menos un producto no tiene existencia suficiente. */
+  requiere_compra: boolean;
   modalidad_entrega: ModalidadEntrega | null;
   direccion_entrega: string | null;
   fecha_entrega_acordada: string | null;
@@ -169,6 +171,9 @@ export type Pedido = {
     cantidad: number;
     valor_unitario: number;
     subtotal: number;
+    existencia?: number | null;
+    disponible?: boolean | null;
+    faltantes?: number | null;
   }[];
 };
 
@@ -178,17 +183,21 @@ export type PedidoParaCalcular = {
   modalidad_pago: ModalidadPago | null;
 };
 
-/** Total y cuota inicial calculados por el backend (HU03, RN01). */
+/** Total, cuota inicial (HU03) y disponibilidad de inventario (HU02). */
 export type CalculoPedido = {
   lineas: {
     producto_id: string;
     cantidad: number;
     valor_unitario: number;
     subtotal: number;
+    existencia: number;
+    disponible: boolean;
+    faltantes: number;
   }[];
   total: number;
   /** `null` mientras no se haya elegido la modalidad de pago. */
   requiere_cuota_inicial: boolean | null;
+  requiere_compra: boolean;
 };
 
 export type PedidoEnLista = {
@@ -199,6 +208,7 @@ export type PedidoEnLista = {
   estado: EstadoPedido;
   estado_pago: EstadoPago | null;
   total: number;
+  requiere_compra: boolean;
   cantidad_productos: number;
   creado_en: string;
 };
