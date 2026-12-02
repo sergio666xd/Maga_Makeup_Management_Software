@@ -1,8 +1,9 @@
-"""Pedidos (HU01, HU02, HU03): registrar, listar, calcular el total y verificar inventario."""
+"""Pedidos (HU01, HU02, HU03, HU09): registrar, listar, consultar, calcular y pagar de contado."""
 
+import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from backend.auth import current_user
@@ -10,6 +11,7 @@ from backend.db import get_session
 from backend.schemas.auth import CurrentUser
 from backend.schemas.pedidos import (
     CalculoPedido,
+    PagoContadoNuevo,
     PedidoEnLista,
     PedidoNuevo,
     PedidoParaCalcular,
@@ -64,3 +66,29 @@ def listar_pedidos(
         servicio.a_lista(p)
         for p in servicio.listar_pedidos(session, estado=estado, requiere_compra=requiere_compra)
     ]
+
+
+@router.get("/{pedido_id}", response_model=PedidoSalida, dependencies=[Depends(current_user)])
+def obtener_pedido(
+    pedido_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_session)],
+) -> PedidoSalida:
+    """Detalle de un pedido por su identificador."""
+    pedido = servicio.obtener_pedido(session, pedido_id)
+    if pedido is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=servicio.PEDIDO_NO_EXISTE
+        )
+    return servicio.a_salida(pedido)
+
+
+@router.post("/{pedido_id}/pago-contado", response_model=PedidoSalida)
+def registrar_pago_contado(
+    pedido_id: uuid.UUID,
+    datos: PagoContadoNuevo,
+    session: Annotated[Session, Depends(get_session)],
+    usuario: Annotated[CurrentUser, Depends(current_user)],
+) -> PedidoSalida:
+    """Registra el pago de un pedido de contado y cambia su estado de pago a Pagado (HU09)."""
+    pedido = servicio.registrar_pago_contado(session, pedido_id, datos, usuario.document)
+    return servicio.a_salida(pedido)
