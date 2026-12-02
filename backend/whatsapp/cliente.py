@@ -145,3 +145,4 @@ def get_whatsapp_client() -> ClienteWhatsApp:
         phone_number_id=settings.whatsapp_phone_number_id,
         api_version=settings.whatsapp_api_version,
     )
+    
