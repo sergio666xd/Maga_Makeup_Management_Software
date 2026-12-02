@@ -161,11 +161,11 @@ class PedidoSalida(BaseModel):
     cliente: ClienteResumen
     modalidad_pago: Literal["contado", "credito"]
     estado: str
-    estado_pago: str
+    estado_pago: str | None
     total: int
     requiere_cuota_inicial: bool
     requiere_compra: bool
-    modalidad_entrega: Literal["domicilio", "bodega"]
+    modalidad_entrega: Literal["domicilio", "bodega"] | None
     direccion_entrega: str | None
     fecha_entrega_acordada: datetime | None
     creado_en: datetime
