@@ -23,3 +23,4 @@ class EnvioEstadoCuenta(Base):
     estado_entrega: Mapped[str] = mapped_column(String, default="sent")
 
     cliente: Mapped[Cliente] = relationship(lazy="joined")
+    
