@@ -73,9 +73,7 @@ async def recibir_webhook(
                 if not msg_id or nuevo_estado not in ESTADOS_VALIDOS:
                     continue
                 envio = session.scalar(
-                    select(EnvioEstadoCuenta).where(
-                        EnvioEstadoCuenta.whatsapp_message_id == msg_id
-                    )
+                    select(EnvioEstadoCuenta).where(EnvioEstadoCuenta.whatsapp_message_id == msg_id)
                 )
                 if envio is not None:
                     envio.estado_entrega = nuevo_estado
