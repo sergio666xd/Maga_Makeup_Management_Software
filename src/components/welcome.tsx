@@ -1,8 +1,15 @@
 "use client";
 
-import { ROLE_LABEL } from "@/lib/api";
+import { ROLE_LABEL, type Role } from "@/lib/api";
 
 import { useCurrentUser } from "./session-panel";
+
+/** Qué prioriza el Inicio de cada rol (docs/diseno.md, "Paneles por rol"). */
+const ENFOQUE: Record<Role, string> = {
+  duena: "Esto es lo que espera por ti hoy en pedidos e inventario.",
+  contador: "Así va la cartera: lo que hay por cobrar y las deudas que piden seguimiento.",
+  admin: "Primero el estado del sistema; debajo, la cartera como la ve el Contador.",
+};
 
 export function Welcome() {
   const user = useCurrentUser();
@@ -28,8 +35,7 @@ export function Welcome() {
         Hola, {firstName}
       </h1>
       <p className="mt-4 text-pretty text-muted-foreground">
-        Aquí vas a encontrar los pedidos, el inventario y la cartera a medida que cada parte
-        del sistema esté lista.
+        {ENFOQUE[user.role]}
       </p>
     </div>
   );

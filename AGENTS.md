@@ -55,6 +55,7 @@ graphify update .                                                        # oblig
 - Cada escenario tiene una prueba cuyo nombre cita la HU y el escenario: `test_hu02_e1_existencias_suficientes`.
 - Si cambiaste una regla, un estado, un endpoint o el modelo de datos, actualiza `docs/` en el mismo PR.
 - Si tocaste pantallas, verifica en celular a 320, 360 y 390 px: todo cabe sin desplazamiento lateral.
+- **Panel de cada rol (obligatorio)**: el plan y el PR de cada HU dicen qué aporta al Inicio de la Dueña, del Contador y del Administrador (un pendiente en *Requiere tu atención*, un indicador o una lista corta) o por qué no aporta nada. Los conteos van en `GET /api/inicio` (`backend/servicios/inicio.py`, reglas en `backend/reglas/inicio.py`, con pruebas) y el orden por rol en `src/components/inicio/inicio-por-rol.tsx`. Anota el aporte en la tabla *Aportes de cada HU al Inicio* de `docs/diseno.md`.
 - Llena la plantilla del PR con los escenarios cubiertos y cómo se probó cada uno.
 
 ## 6. Convenciones del código

@@ -194,6 +194,13 @@ Pedido de Sergio (2 dic 2026): una sección para ver a todos los clientes, corre
 - Pantalla `/clientes`: tabla en escritorio y tarjetas en celular, filtro *Con saldo*, buscador por nombre o teléfono (en el navegador, sobre la lista completa) y *Nuevo cliente*. Cada cliente abre un panel lateral con sus datos, su saldo, todos sus pedidos, *Editar datos*, *Ver estado de cuenta* y *Nuevo pedido*, que abre el panel de Nuevo pedido con el cliente ya elegido (`NuevoPedido` recibe `clienteInicial`). Al guardar el pedido se vuelve al panel del cliente.
 - Si se desmarca *Acepta WhatsApp*, el cliente deja de recibir mensajes (HU12 debe respetar `acepta_whatsapp`).
 
+### Inicio por rol (no es una HU)
+
+- `GET /api/inicio` (`current_user`) devuelve, para los tres roles por igual, los indicadores (`cartera_por_cobrar`, `clientes_con_saldo`, `pedidos_en_curso`, `productos_agotados`), los pendientes de la Dueña (`esperando_cuota_inicial`, `contado_sin_pagar`, `requieren_compra`, `agotados`) y los del Contador (`mayor_saldo`, `deudas_antiguas`, `deudas_antiguas_lista`). Solo lee.
+- Qué cuenta como pendiente vive en `backend/reglas/inicio.py`: un pedido está en curso hasta *Entregado* o *Cerrado*; una deuda es antigua si sigue abierta hace más de 30 días (`DIAS_DEUDA_ANTIGUA`; con HU14 se medirá desde el último abono). Las listas cortas traen hasta 5 filas (`LIMITE_LISTA_INICIO`).
+- El frontend (`src/components/inicio/inicio-por-rol.tsx`) solo decide el orden según `role`. Los pendientes enlazan a `/pedidos?filtro=esperando_cuota_inicial|pendiente_de_pago|requiere_compra` e `/inventario?filtro=agotados`, que abren la lista con ese filtro.
+- Cada HU nueva agrega aquí sus campos (ver CLAUDE.md, "Panel de cada rol").
+
 ### Demostración del sprint 1 (no es una HU)
 
 HU10 y HU11 dependen de estados que llegan después: *Cuota Inicial Abonada* (HU04) y *Entregado* (HU08) en el sprint 2, y el cierre de la deuda (HU14, HU16) en el sprint 3. Para mostrarlas en el despliegue (decisión del equipo para la entrega del sprint 1, 1 dic 2026):

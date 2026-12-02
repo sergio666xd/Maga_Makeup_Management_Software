@@ -139,15 +139,39 @@ Una sección aparece en el menú cuando su primera HU está en `main` (Clientes,
 
 ### Paneles por rol
 
-Hay tres roles: **Dueña**, **Contador** y **Administrador**. Los tres pueden ver y hacer lo mismo en pedidos, cartera, inventario, proveedores y envíos; no se esconden secciones ni botones de negocio según el rol. Lo que cambia es el **enfoque de su Inicio**: qué aparece primero en *Requiere tu atención* y en el saludo.
+Hay tres roles: **Dueña**, **Contador** y **Administrador**. Los tres pueden ver y hacer lo mismo en pedidos, cartera, inventario, proveedores y envíos; no se esconden secciones ni botones de negocio según el rol. Lo que cambia es el **enfoque de su Inicio**: el saludo, qué aparece primero en *Requiere tu atención* y las listas cortas de abajo.
 
-| Rol | Su Inicio prioriza | Exclusivo |
+Estructura del Inicio (`src/components/inicio/inicio-por-rol.tsx`, datos de `GET /api/inicio`):
+
+1. **Saludo** con el rol y una línea sobre su enfoque.
+2. Solo Administrador: tarjeta **Estado del sistema** (API en línea y versión).
+3. **Indicadores**, iguales para los tres: cartera por cobrar, clientes con saldo, pedidos en curso y productos agotados. En celular van en dos columnas y la cartera ocupa el ancho completo.
+4. **Requiere tu atención**: una fila por pendiente con su cantidad, en el orden del rol, que lleva a la lista ya filtrada. Solo aparecen los que tienen algo; si no hay ninguno, "Todo al día: no hay pendientes para ti" con check verde.
+5. **Listas cortas** del rol (hasta 5 filas) con un enlace a la sección completa.
+
+| Rol | Requiere tu atención (en este orden) | Listas cortas | Exclusivo |
+| --- | --- | --- | --- |
+| Dueña | Pedidos esperando cuota inicial, pedidos de contado sin pago confirmado, pedidos que necesitan compra al proveedor, productos agotados | Productos agotados; accesos rápidos a Pedidos, Clientes, Inventario y Cartera | — |
+| Contador | Deudas abiertas hace más de 30 días, productos agotados | Clientes con más saldo; deudas de más de 30 días (abren el estado de cuenta) | — |
+| Administrador | Lo mismo que el Contador | Lo mismo que el Contador y, al final, los datos de demostración del sprint 1 | Estado del sistema; sección **Configuración** cuando exista |
+
+Los conteos y saldos los calcula el backend; el frontend solo los ordena según `role` de `/api/me`.
+
+#### Aportes de cada HU al Inicio
+
+**Regla del equipo (Sergio, 2 dic 2026):** cada HU nueva aporta al Inicio de cada rol lo que le corresponda, para que los paneles crezcan con la app. El plan de la HU dice qué aporta (o por qué no aporta nada), el PR lo entrega con sus pruebas y aquí se anota. Si el aporte es para un rol que hoy no lo tiene, agrégalo también a la tabla de arriba.
+
+| HU | Dueña | Contador / Administrador |
 | --- | --- | --- |
-| Dueña | Cuotas iniciales por cobrar, pagos de contado por confirmar, pedidos listos para recoger o en camino, pedidos listos para despachar | — |
-| Contador | Envío de estados de cuenta de la quincena, llegada de productos a bodega, clientes con más de 30 días sin abonar | — |
-| Administrador | Envíos de WhatsApp fallidos, plantillas rechazadas o en revisión, avisos del sistema, y luego lo mismo que el Contador | Sección **Configuración** |
-
-Los indicadores de arriba (cartera, abonos de la quincena, pedidos en curso, contado sin confirmar) son iguales para los tres. El enfoque se arma en el frontend a partir de `role` de `/api/me`; los datos vienen de los mismos endpoints.
+| HU01, HU03 | Pedidos en curso; pedidos esperando cuota inicial; contado sin pago confirmado | Pedidos en curso |
+| HU02, inventario | Pedidos que necesitan compra; productos agotados (pendiente y lista) | Productos agotados |
+| HU10, HU11 | Cartera por cobrar; clientes con saldo | Cartera por cobrar; clientes con saldo; clientes con más saldo; deudas de más de 30 días |
+| HU04 (pendiente) | Al registrar la cuota, el pedido sale de *esperando cuota inicial* | — |
+| HU07 (pendiente) | — | Llegada de productos a bodega por registrar |
+| HU08 (pendiente) | Pedidos listos para despachar, en camino o listos para recoger | — |
+| HU09 (pendiente) | Al confirmar el pago, el pedido sale de *contado sin pago* | — |
+| HU12 (pendiente) | — | Envío de estados de cuenta de la quincena; envíos fallidos (Administrador) |
+| HU14 (pendiente) | — | Abonos de la quincena (indicador); "sin abonar hace más de 30 días" reemplaza a "deudas de más de 30 días" |
 
 ### Configuración (solo Administrador)
 
