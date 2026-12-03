@@ -127,7 +127,7 @@ export function AjustarExistencia({
             <label
               key={opcion.valor}
               className={cn(
-                "flex cursor-pointer flex-col rounded-lg border px-3 py-2.5 text-sm transition-colors duration-150 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
+                "relative flex cursor-pointer flex-col rounded-lg border px-3 py-2.5 text-sm transition-colors duration-150 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
                 motivo === opcion.valor
                   ? "border-primary bg-estado-marca"
                   : "border-border hover:bg-muted",

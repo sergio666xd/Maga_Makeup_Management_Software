@@ -89,7 +89,7 @@ export function CampoImagen({
     >
       <label
         className={cn(
-          "flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-input p-3 text-sm transition-colors duration-150 hover:bg-muted has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
+          "relative flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-input p-3 text-sm transition-colors duration-150 hover:bg-muted has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
           error && "border-destructive",
         )}
       >

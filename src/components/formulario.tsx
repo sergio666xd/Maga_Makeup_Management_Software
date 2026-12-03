@@ -128,11 +128,13 @@ export function ControlSegmentado<T extends string>({
           error && "ring-1 ring-destructive",
         )}
       >
+        {/* `relative`: el radio `sr-only` es absoluto; sin esto se ubica arriba del panel y, al
+            recibir el foco, el navegador desplaza el panel y esconde su encabezado. */}
         {opciones.map((opcion) => (
           <label
             key={opcion.valor}
             className={cn(
-              "flex h-10 cursor-pointer items-center justify-center rounded-md text-sm font-medium transition-colors duration-150 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
+              "relative flex h-10 cursor-pointer items-center justify-center rounded-md text-sm font-medium transition-colors duration-150 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
               valor === opcion.valor
                 ? "bg-card text-foreground shadow-card"
                 : "text-muted-foreground hover:text-foreground",

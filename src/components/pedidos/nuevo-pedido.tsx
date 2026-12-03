@@ -49,7 +49,9 @@ const MENSAJES = {
 };
 
 /** Respuesta del backend junto con el pedido que se mandó a calcular (HU03). */
-type Calculo = { firma: string; resultado: CalculoPedido } | { firma: string; error: string };
+type Calculo =
+  | { firma: string; firmaLineas: string; resultado: CalculoPedido }
+  | { firma: string; firmaLineas: string; error: string };
 
 /**
  * Panel "Nuevo pedido" (HU01, HU03): cliente, productos, pago y entrega, con el total.
@@ -176,6 +178,7 @@ export function NuevoPedido({
     .filter((l) => (l.cantidad ?? 0) > 0)
     .map((l) => ({ producto_id: l.producto.id, cantidad: l.cantidad as number }));
   const firma = JSON.stringify({ lineas: lineasValidas, modalidad_pago: modalidadPago });
+  const firmaLineas = JSON.stringify(lineasValidas);
   // Solo cuenta la respuesta del pedido tal como está ahora, no la de un cambio anterior.
   const vigente = calculo?.firma === firma ? calculo : null;
   const calculoActual = vigente && "resultado" in vigente ? vigente.resultado : null;
@@ -186,22 +189,30 @@ export function NuevoPedido({
   );
   const total = calculoActual?.total ?? totalProvisional;
   const requiereCuota = modalidadPago ? (calculoActual?.requiere_cuota_inicial ?? null) : null;
-  // HU02: existencias según el backend. Mientras responde no se muestra nada.
-  const existencias = new Map(calculoActual?.lineas.map((l) => [l.producto_id, l]) ?? []);
+  // HU02: existencias según el backend. Mientras responde no se muestra nada, salvo que solo haya
+  // cambiado la modalidad de pago: las existencias no dependen de ella, así que se conservan y el
+  // panel no se encoge ni salta al elegir «Contado» o «Crédito».
+  const calculoExistencias =
+    calculo && "resultado" in calculo && calculo.firmaLineas === firmaLineas
+      ? calculo.resultado
+      : null;
+  const existencias = new Map(calculoExistencias?.lineas.map((l) => [l.producto_id, l]) ?? []);
 
   // Recalcular con el backend cada vez que cambian productos, cantidades o modalidad (300 ms).
   useEffect(() => {
     const pedido = JSON.parse(firma) as Parameters<typeof api.calcularPedido>[0];
     if (pedido.lineas.length === 0) return;
+    const firmaLineas = JSON.stringify(pedido.lineas);
     const control = new AbortController();
     const temporizador = setTimeout(() => {
       api
         .calcularPedido(pedido, { signal: control.signal })
-        .then((resultado) => setCalculo({ firma, resultado }))
+        .then((resultado) => setCalculo({ firma, firmaLineas, resultado }))
         .catch((error: unknown) => {
           if (control.signal.aborted) return;
           setCalculo({
             firma,
+            firmaLineas,
             error:
               error instanceof ApiError && error.status === 422
                 ? (error.fields.lineas ?? MENSAJES.calculo)
@@ -544,13 +555,13 @@ export function NuevoPedido({
               </ul>
             )}
             {/* HU02 · E1 y E2: el resultado lo da el backend; al guardar queda registrado. */}
-            {lineas.length > 0 && calculoActual?.requiere_compra === true && (
+            {lineas.length > 0 && calculoExistencias?.requiere_compra === true && (
               <Nota tono="advertencia">
                 Hay productos sin existencias suficientes: el pedido requiere compra al proveedor.
                 Puedes guardarlo igual.
               </Nota>
             )}
-            {lineas.length > 0 && calculoActual?.requiere_compra === false && (
+            {lineas.length > 0 && calculoExistencias?.requiere_compra === false && (
               <Nota>Todos los productos están disponibles. No requiere compra al proveedor.</Nota>
             )}
           </section>
@@ -600,7 +611,7 @@ export function NuevoPedido({
                   <label
                     key={opcion.valor}
                     className={cn(
-                      "flex h-10 cursor-pointer items-center justify-center rounded-md text-sm font-medium transition-colors duration-150 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
+                      "relative flex h-10 cursor-pointer items-center justify-center rounded-md text-sm font-medium transition-colors duration-150 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
                       modalidadEntrega === opcion.valor
                         ? "bg-card shadow-card"
                         : "text-muted-foreground hover:text-foreground",
