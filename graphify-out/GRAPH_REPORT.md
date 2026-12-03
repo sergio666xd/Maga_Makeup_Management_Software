@@ -1,7 +1,7 @@
 # Graph Report - Maga_Makeup_Management_Software  (2026-12-03)
 
 ## Corpus Check
-- 176 files · ~79,852 words
+- 176 files · ~79,949 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 5, .mdc 1, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e43ab5c6`
+- Built from commit: `ef013299`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -105,22 +105,22 @@
 4. `Cliente` - 28 edges
 5. `User` - 28 edges
 6. `lucide-react` - 27 edges
-7. `Pedido` - 25 edges
-8. `error()` - 25 edges
-9. `NuevoPedido()` - 25 edges
+7. `NuevoPedido()` - 25 edges
+8. `Pedido` - 25 edges
+9. `error()` - 25 edges
 10. `Producto` - 24 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Badges de inventario` --references--> `BadgeInventario()`  [INFERRED]
-  docs/diseno.md → src/components/estado-pedido.tsx
-- `7. Dinero, fechas y textos` --references--> `formatearFechaHora()`  [INFERRED]
-  docs/diseno.md → src/lib/formato.ts
+- `Despliegue en Vercel` --references--> `main()`  [INFERRED]
+  docs/arquitectura.md → backend/scripts/create_user.py
+- `Estados del pedido` --references--> `esperando_cuota_inicial()`  [INFERRED]
+  docs/arquitectura.md → backend/reglas/inicio.py
+- `Sprint 1 · 27 nov – 2 dic 2026` --references--> `al_cambiar_estado()`  [INFERRED]
+  docs/backlog.md → backend/servicios/cartera.py
 - `Decisión` --references--> `Id`  [INFERRED]
   docs/decisiones/0004-ids-enteros.md → src/lib/api.ts
 - `6. Convenciones del código` --references--> `current_user()`  [INFERRED]
   AGENTS.md → backend/auth.py
-- `Convenciones` --references--> `current_user()`  [INFERRED]
-  CLAUDE.md → backend/auth.py
 
 ## Import Cycles
 - None detected.
@@ -435,17 +435,17 @@ Nodes (5): 0004 · Ids enteros que suben de uno en uno, Alternativas considerada
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `6. Componentes` connect `Guía de diseño de la interfaz` to `servicios/inicio.py`?**
-  _High betweenness centrality (0.313) - this node is a cross-community bridge._
+- **Why does `esperando_cuota_inicial()` connect `servicios/inicio.py` to `test_pedido.py`, `current_user`?**
+  _High betweenness centrality (0.311) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `Cliente` (e.g. with `Deuda` and `Pedido`) actually correct?**
   _`Cliente` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `ADR-0003`, `maga-makeup-api`, `ADR-0003` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `get_session` be split into smaller, more focused modules?**
   _Cohesion score 0.10336817653890824 - nodes in this community are weakly interconnected._
-- **Why does `esperando_cuota_inicial()` connect `servicios/inicio.py` to `test_pedido.py`, `current_user`?**
-  _High betweenness centrality (0.312) - this node is a cross-community bridge._
+- **Why does `6. Componentes` connect `Guía de diseño de la interfaz` to `servicios/inicio.py`?**
+  _High betweenness centrality (0.306) - this node is a cross-community bridge._
 - **Should `routers/auth.py` be split into smaller, more focused modules?**
   _Cohesion score 0.14393939393939395 - nodes in this community are weakly interconnected._
 - **Why does `Badges de estado del pedido` connect `servicios/inicio.py` to `Guía de diseño de la interfaz`?**
-  _High betweenness centrality (0.308) - this node is a cross-community bridge._
+  _High betweenness centrality (0.305) - this node is a cross-community bridge._
