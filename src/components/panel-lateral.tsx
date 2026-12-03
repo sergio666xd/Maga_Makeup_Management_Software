@@ -29,15 +29,28 @@ export function PanelLateral({
   useEffect(() => {
     const dialogo = ref.current;
     if (!dialogo) return;
-    if (abierto && !dialogo.open) dialogo.showModal();
-    if (!abierto && dialogo.open) dialogo.close();
+    if (!abierto) {
+      if (dialogo.open) dialogo.close();
+      return;
+    }
+    if (!dialogo.open) dialogo.showModal();
+    // Al navegar desde el panel (p. ej. "Ver estado de cuenta"), Next conserva la página anterior
+    // oculta en vez de desmontarla y solo corre esta limpieza. Si el <dialog> modal siguiera
+    // abierto, dejaría inerte toda la página nueva y ningún botón respondería (issue #30).
+    return () => {
+      if (dialogo.open) dialogo.close();
+    };
   }, [abierto]);
 
   return (
     <dialog
       ref={ref}
       aria-labelledby="panel-titulo"
-      onClose={onCerrar}
+      onClose={() => {
+        // El evento llega después de close(); si el panel ya se volvió a abrir (React monta,
+        // limpia y vuelve a montar efectos en desarrollo), no se cierra por un aviso viejo.
+        if (!ref.current?.open) onCerrar();
+      }}
       onCancel={(evento) => {
         evento.preventDefault();
         onCerrar();
