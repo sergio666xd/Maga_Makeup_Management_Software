@@ -1,6 +1,5 @@
 """Salida de GET /api/inicio: lo que necesita el Inicio de cada rol. Dinero en pesos enteros."""
 
-import uuid
 from datetime import datetime
 
 from pydantic import BaseModel
@@ -9,7 +8,7 @@ from backend.schemas.pedidos import ClienteResumen
 
 
 class ProductoAgotado(BaseModel):
-    id: uuid.UUID
+    id: int
     nombre: str
     marca: str
 
@@ -21,9 +20,9 @@ class ClienteConSaldo(BaseModel):
 
 
 class DeudaAntigua(BaseModel):
-    id: uuid.UUID
+    id: int
     cliente: ClienteResumen
-    pedido_consecutivo: int
+    pedido_id: int
     saldo: int
     creada_en: datetime
     dias: int

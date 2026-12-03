@@ -6,8 +6,6 @@ las unidades que faltaban, y en el pedido si requiere compra al proveedor.
 `calcular_pedido` usa los mismos precios y reglas, pero no guarda nada (HU02, HU03).
 """
 
-import uuid
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -43,7 +41,7 @@ PRODUCTO_DESACTIVADO = "{nombre} está desactivado. Quítalo del pedido o react�
 
 def _productos_del_pedido(
     session: Session, lineas_nuevas: list[LineaNueva]
-) -> tuple[dict[uuid.UUID, int], dict[uuid.UUID, Producto]]:
+) -> tuple[dict[int, int], dict[int, Producto]]:
     """Agrupa los productos repetidos y trae cada producto del catálogo."""
     cantidades = agrupar_lineas((linea.producto_id, linea.cantidad) for linea in lineas_nuevas)
     productos = {
@@ -146,7 +144,7 @@ def crear_pedido(session: Session, datos: PedidoNuevo, documento_usuario: str) -
     )
     session.add(pedido)
     session.commit()
-    session.refresh(pedido)  # Trae el consecutivo que puso la base de datos.
+    session.refresh(pedido)  # Trae el número (id) que puso la base de datos.
     return pedido
 
 
@@ -154,9 +152,9 @@ def listar_pedidos(
     session: Session,
     estado: str | None = None,
     requiere_compra: bool | None = None,
-    cliente_id: uuid.UUID | None = None,
+    cliente_id: int | None = None,
 ) -> list[Pedido]:
-    consulta = select(Pedido).order_by(Pedido.consecutivo.desc()).limit(LIMITE_LISTA)
+    consulta = select(Pedido).order_by(Pedido.id.desc()).limit(LIMITE_LISTA)
     if cliente_id is not None:
         consulta = consulta.where(Pedido.cliente_id == cliente_id)
     if estado:
@@ -175,7 +173,6 @@ def _cliente(pedido: Pedido) -> ClienteResumen:
 def a_salida(pedido: Pedido) -> PedidoSalida:
     return PedidoSalida(
         id=pedido.id,
-        consecutivo=pedido.consecutivo,
         cliente=_cliente(pedido),
         modalidad_pago=pedido.modalidad_pago,  # type: ignore[arg-type]
         estado=pedido.estado,
@@ -209,7 +206,6 @@ def a_salida(pedido: Pedido) -> PedidoSalida:
 def a_lista(pedido: Pedido) -> PedidoEnLista:
     return PedidoEnLista(
         id=pedido.id,
-        consecutivo=pedido.consecutivo,
         cliente=_cliente(pedido),
         modalidad_pago=pedido.modalidad_pago,  # type: ignore[arg-type]
         estado=pedido.estado,
@@ -221,5 +217,5 @@ def a_lista(pedido: Pedido) -> PedidoEnLista:
     )
 
 
-def obtener_pedido(session: Session, pedido_id: uuid.UUID) -> Pedido | None:
+def obtener_pedido(session: Session, pedido_id: int) -> Pedido | None:
     return session.get(Pedido, pedido_id)

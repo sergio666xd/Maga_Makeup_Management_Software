@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { EsqueletoEstadoCuenta, EstadoCuenta } from "@/components/cartera/estado-cuenta";
 
@@ -12,14 +13,16 @@ export const instant = false;
 
 /**
  * Estado de cuenta de un cliente (HU11). El `id` de la URL se lee dentro de <Suspense> para que
- * el resto de la página no dependa de un cliente en particular (Cache Components).
+ * el resto de la página no dependa de un cliente en particular (Cache Components). El id es un
+ * entero (1, 2, 3...); cualquier otra cosa en la URL es una página que no existe.
  */
 export default function EstadoCuentaPage({ params }: PageProps<"/cartera/clientes/[id]">) {
   return (
     <Suspense fallback={<EsqueletoEstadoCuenta />}>
-      {params.then(({ id }) => (
-        <EstadoCuenta clienteId={id} />
-      ))}
+      {params.then(({ id }) => {
+        if (!/^[1-9][0-9]*$/.test(id)) notFound();
+        return <EstadoCuenta clienteId={Number(id)} />;
+      })}
     </Suspense>
   );
 }

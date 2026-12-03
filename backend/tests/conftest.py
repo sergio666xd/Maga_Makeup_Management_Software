@@ -1,4 +1,3 @@
-import uuid
 from collections.abc import Iterator
 
 import pytest
@@ -16,8 +15,8 @@ from backend.security.passwords import hash_password
 TEST_SECRET = "test-secret-with-more-than-32-characters"
 OWNER_PASSWORD = "OwnerPassword123"
 ACCOUNTANT_PASSWORD = "AccountantPassword123"
-OWNER_ID = uuid.UUID("11111111-1111-1111-1111-111111111111")
-ACCOUNTANT_ID = uuid.UUID("22222222-2222-2222-2222-222222222222")
+OWNER_ID = 1
+ACCOUNTANT_ID = 2
 
 
 @pytest.fixture(autouse=True)

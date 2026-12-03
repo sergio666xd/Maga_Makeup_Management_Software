@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CircleAlert, LoaderCircle, Package, PackagePlus, RotateCw, Search, X } from "lucide-react";
 
-import { api, type Producto } from "@/lib/api";
+import { api, type Id, type Producto } from "@/lib/api";
 import { formatearPesos } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
@@ -143,7 +143,7 @@ export function ListaInventario() {
     );
   }
 
-  async function abrirExistente(id: string) {
+  async function abrirExistente(id: Id) {
     try {
       setPanel({ tipo: "editar", producto: await api.producto(id) });
     } catch {

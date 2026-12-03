@@ -1,7 +1,5 @@
 """Pruebas unitarias de las reglas de inventario (HU02)."""
 
-import uuid
-
 from backend.reglas.inventario import (
     EXISTENCIA_IGUAL,
     EXISTENCIA_NEGATIVA,
@@ -37,7 +35,7 @@ def test_hu02_e1_e2_disponible_solo_si_la_existencia_cubre_la_cantidad() -> None
 
 
 def test_hu02_e1_linea_con_existencia_suficiente_queda_disponible() -> None:
-    producto_id = uuid.uuid4()
+    producto_id = 900001
     resultado = verificar_linea(producto_id=producto_id, cantidad=2, existencia=5)
 
     assert resultado == DisponibilidadLinea(
@@ -50,8 +48,8 @@ def test_hu02_e1_linea_con_existencia_suficiente_queda_disponible() -> None:
 
 
 def test_hu02_e2_linea_insuficiente_o_agotada_muestra_existencia_y_faltantes() -> None:
-    prod_parcial = uuid.uuid4()
-    prod_agotado = uuid.uuid4()
+    prod_parcial = 900002
+    prod_agotado = 900003
 
     parcial = verificar_linea(producto_id=prod_parcial, cantidad=5, existencia=2)
     agotado = verificar_linea(producto_id=prod_agotado, cantidad=3, existencia=0)
@@ -73,8 +71,8 @@ def test_hu02_e2_linea_insuficiente_o_agotada_muestra_existencia_y_faltantes() -
 
 
 def test_hu02_e1_pedido_sin_faltantes_no_requiere_compra() -> None:
-    p1 = uuid.uuid4()
-    p2 = uuid.uuid4()
+    p1 = 900004
+    p2 = 900005
 
     requiere_compra, detalle = verificar_inventario(
         [
@@ -89,9 +87,9 @@ def test_hu02_e1_pedido_sin_faltantes_no_requiere_compra() -> None:
 
 
 def test_hu02_e2_pedido_con_un_faltante_requiere_compra() -> None:
-    p_ok = uuid.uuid4()
-    p_bajo = uuid.uuid4()
-    p_cero = uuid.uuid4()
+    p_ok = 900006
+    p_bajo = 900007
+    p_cero = 900008
 
     requiere_compra, detalle = verificar_inventario(
         [

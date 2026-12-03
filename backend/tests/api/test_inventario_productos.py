@@ -9,8 +9,6 @@ Fixture `productos`: Labial mate (existencia 10, Distribuidora Ejemplo a $12.000
 Polvo compacto (existencia 0, sin proveedor a $20.000).
 """
 
-import uuid
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
@@ -34,7 +32,7 @@ def _edicion(producto: Producto, **cambios) -> dict:
         "valor_venta": producto.valor_venta,
         "proveedores": [
             {
-                "proveedor_id": str(p.proveedor_id) if p.proveedor_id else None,
+                "proveedor_id": p.proveedor_id,
                 "precio_compra": p.precio_compra,
             }
             for p in producto.proveedores
@@ -46,7 +44,7 @@ def _edicion(producto: Producto, **cambios) -> dict:
 
 @pytest.fixture
 def otro_proveedor(db: Session) -> Proveedor:
-    proveedor = Proveedor(id=uuid.uuid4(), nombre="Importadora Norte", telefono="3120000000")
+    proveedor = Proveedor(nombre="Importadora Norte", telefono="3120000000")
     db.add(proveedor)
     db.commit()
     return proveedor
@@ -106,7 +104,7 @@ def test_inventario_e1_sin_imagen_conserva_la_actual_y_con_imagen_la_reemplaza(
 
 
 def test_inventario_e1_producto_que_no_existe_responde_404(duena: TestClient, productos):
-    respuesta = duena.put(f"/api/productos/{uuid.uuid4()}", json=_edicion(productos[0]))
+    respuesta = duena.put(f"/api/productos/{900001}", json=_edicion(productos[0]))
 
     assert respuesta.status_code == 404
 
@@ -126,7 +124,7 @@ def test_inventario_e2_editar_a_un_producto_que_ya_existe_responde_409(
 
     assert respuesta.status_code == 409
     assert respuesta.json()["detail"] == "Ya existe un producto con ese nombre, marca y peso."
-    assert respuesta.json()["existente_id"] == str(labial.id)
+    assert respuesta.json()["existente_id"] == labial.id
 
 
 # E3 · Un producto, varios proveedores con su precio
@@ -137,7 +135,7 @@ def test_inventario_e3_agrega_otro_proveedor_con_su_precio(
 ):
     labial = productos[0]
     proveedores = _edicion(labial)["proveedores"] + [
-        {"proveedor_id": str(otro_proveedor.id), "precio_compra": 14_000}
+        {"proveedor_id": otro_proveedor.id, "precio_compra": 14_000}
     ]
 
     producto = duena.put(
@@ -156,7 +154,7 @@ def test_inventario_e3_cambia_precio_y_quita_proveedor(
     duena: TestClient, productos, otro_proveedor: Proveedor
 ):
     labial = productos[0]
-    solo_el_nuevo = [{"proveedor_id": str(otro_proveedor.id), "precio_compra": 11_000}]
+    solo_el_nuevo = [{"proveedor_id": otro_proveedor.id, "precio_compra": 11_000}]
 
     producto = duena.put(
         f"/api/productos/{labial.id}", json=_edicion(labial, proveedores=solo_el_nuevo)
@@ -193,7 +191,7 @@ def test_inventario_e3_precio_de_cada_proveedor_mayor_a_cero_y_proveedor_existen
 ):
     labial = productos[0]
     precio_cero = [{"proveedor_id": None, "precio_compra": 0}]
-    proveedor_falso = [{"proveedor_id": str(uuid.uuid4()), "precio_compra": 5_000}]
+    proveedor_falso = [{"proveedor_id": 900002, "precio_compra": 5_000}]
 
     con_cero = duena.put(
         f"/api/productos/{labial.id}", json=_edicion(labial, proveedores=precio_cero)
@@ -221,14 +219,14 @@ def test_inventario_e4_registrar_uno_existente_trae_el_producto_para_abrirlo(
         "precio_compra": 14_000,
         "valor_venta": 25_000,
         "existencia": 3,
-        "proveedor_id": str(otro_proveedor.id),
+        "proveedor_id": otro_proveedor.id,
         "imagen": PNG_BASE64,
     }
 
     respuesta = duena.post("/api/productos", json=repetido)
 
     assert respuesta.status_code == 409
-    assert respuesta.json()["existente_id"] == str(labial.id)
+    assert respuesta.json()["existente_id"] == labial.id
     assert duena.get(f"/api/productos/{labial.id}").json()["nombre"] == "Labial mate"
     assert db.scalar(select(func.count()).select_from(Producto)) == 2
 
@@ -336,9 +334,9 @@ def test_inventario_e6_producto_desactivado_no_entra_a_un_pedido(
     respuesta = duena.post(
         "/api/pedidos",
         json={
-            "cliente_id": str(cliente.id),
+            "cliente_id": cliente.id,
             "modalidad_pago": "contado",
-            "lineas": [{"producto_id": str(labial.id), "cantidad": 1}],
+            "lineas": [{"producto_id": labial.id, "cantidad": 1}],
         },
     )
 
@@ -370,9 +368,9 @@ def test_inventario_e7_cambiar_precio_de_venta_no_cambia_pedidos_guardados(
     pedido = duena.post(
         "/api/pedidos",
         json={
-            "cliente_id": str(cliente.id),
+            "cliente_id": cliente.id,
             "modalidad_pago": "contado",
-            "lineas": [{"producto_id": str(labial.id), "cantidad": 2}],
+            "lineas": [{"producto_id": labial.id, "cantidad": 2}],
         },
     ).json()
 

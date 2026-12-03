@@ -1,7 +1,6 @@
 """Clientes (HU01, HU11 y la sección Clientes). Los tres roles tienen acceso
 (docs/arquitectura.md, Permisos)."""
 
-import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -65,7 +64,7 @@ def listar_clientes(session: Annotated[Session, Depends(get_session)]) -> list[C
 
 @router.get("/{cliente_id}", response_model=ClienteSalida)
 def ver_cliente(
-    cliente_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]
+    cliente_id: int, session: Annotated[Session, Depends(get_session)]
 ) -> ClienteSalida:
     """Datos de un cliente (sección Clientes). 404 si no existe."""
     return ClienteSalida.model_validate(servicio.obtener(session, cliente_id))
@@ -73,7 +72,7 @@ def ver_cliente(
 
 @router.put("/{cliente_id}", response_model=ClienteSalida)
 def actualizar_cliente(
-    cliente_id: uuid.UUID, datos: ClienteNuevo, session: Annotated[Session, Depends(get_session)]
+    cliente_id: int, datos: ClienteNuevo, session: Annotated[Session, Depends(get_session)]
 ) -> ClienteSalida:
     """Corrige los datos de un cliente con las validaciones del registro. 409 si el teléfono
     es de otro cliente, 404 si el cliente no existe."""

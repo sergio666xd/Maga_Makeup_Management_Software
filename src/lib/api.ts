@@ -30,6 +30,9 @@ export const ROLE_LABEL: Record<Role, string> = {
 /** Where someone with a temporary password is sent (src/app/change-password). */
 export const CHANGE_PASSWORD_PATH = "/change-password";
 
+/** Ids de la base: enteros que suben de uno en uno (1, 2, 3...). El de un pedido es su número. */
+export type Id = number;
+
 type ValidationError = { loc: (string | number)[]; msg: string };
 
 export class ApiError extends Error {
@@ -41,7 +44,7 @@ export class ApiError extends Error {
     /** The same 422 errors by full path without "body", e.g. { "lineas.0.cantidad": "..." }. */
     public readonly paths: Record<string, string> = {},
     /** 409: id of the record that already exists, so the interface can open it. */
-    public readonly existenteId: string | null = null,
+    public readonly existenteId: Id | null = null,
   ) {
     super(message);
     this.name = "ApiError";
@@ -58,11 +61,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     let message = `La API respondió ${response.status}`;
     const fields: Record<string, string> = {};
     const paths: Record<string, string> = {};
-    let existenteId: string | null = null;
+    let existenteId: Id | null = null;
     try {
       const body = (await response.json()) as {
         detail?: string | ValidationError[];
-        existente_id?: string;
+        existente_id?: Id;
       };
       if (typeof body.detail === "string") message = body.detail;
       if (body.existente_id) existenteId = body.existente_id;
@@ -102,7 +105,7 @@ export type EstadoPedido =
 export type EstadoPago = "pendiente_de_pago" | "pagado";
 
 export type Cliente = {
-  id: string;
+  id: Id;
   nombre: string;
   telefono: string;
   direccion_trabajo: string;
@@ -117,7 +120,7 @@ export type ClienteNuevo = Omit<Cliente, "id">;
 export type ClienteEnLista = Cliente & { saldo_pendiente: number };
 
 export type Producto = {
-  id: string;
+  id: Id;
   nombre: string;
   marca: string;
   peso: string | null;
@@ -136,7 +139,7 @@ export type Producto = {
 
 /** Precio de compra de un producto en un proveedor. Sin proveedor: `proveedor_id` null. */
 export type PrecioProveedor = {
-  proveedor_id: string | null;
+  proveedor_id: Id | null;
   proveedor_nombre: string | null;
   precio_compra: number;
 };
@@ -147,7 +150,7 @@ export type ProductoEditado = {
   marca: string;
   peso: string | null;
   valor_venta: number | null;
-  proveedores: { proveedor_id: string | null; precio_compra: number | null }[];
+  proveedores: { proveedor_id: Id | null; precio_compra: number | null }[];
   imagen: string | null;
 };
 
@@ -161,7 +164,7 @@ export type AjusteNuevo = {
 };
 
 export type Ajuste = {
-  id: string;
+  id: Id;
   existencia_anterior: number;
   existencia_nueva: number;
   motivo: MotivoAjuste;
@@ -178,27 +181,26 @@ export type ProductoNuevo = {
   precio_compra: number | null;
   valor_venta: number | null;
   existencia: number | null;
-  proveedor_id: string | null;
+  proveedor_id: Id | null;
   /** Imagen como data URL (data:image/png;base64,...). */
   imagen: string | null;
 };
 
-export type Proveedor = { id: string; nombre: string };
+export type Proveedor = { id: Id; nombre: string };
 
 export type ClienteResumen = Pick<Cliente, "id" | "nombre" | "telefono">;
 
 export type PedidoNuevo = {
-  cliente_id: string | null;
+  cliente_id: Id | null;
   modalidad_pago: ModalidadPago | null;
-  lineas: { producto_id: string; cantidad: number | null }[];
+  lineas: { producto_id: Id; cantidad: number | null }[];
   modalidad_entrega: ModalidadEntrega | null;
   direccion_entrega: string | null;
   fecha_entrega_acordada: string | null;
 };
 
 export type Pedido = {
-  id: string;
-  consecutivo: number;
+  id: Id;
   cliente: ClienteResumen;
   modalidad_pago: ModalidadPago;
   estado: EstadoPedido;
@@ -213,7 +215,7 @@ export type Pedido = {
   fecha_entrega_acordada: string | null;
   creado_en: string;
   lineas: {
-    producto_id: string;
+    producto_id: Id;
     nombre: string;
     marca: string;
     peso: string | null;
@@ -229,14 +231,14 @@ export type Pedido = {
 
 /** Pedido en armado que se manda a calcular (HU03). No se guarda. */
 export type PedidoParaCalcular = {
-  lineas: { producto_id: string; cantidad: number }[];
+  lineas: { producto_id: Id; cantidad: number }[];
   modalidad_pago: ModalidadPago | null;
 };
 
 /** Total, cuota inicial (HU03, RN01) y existencias (HU02) calculados por el backend. */
 export type CalculoPedido = {
   lineas: {
-    producto_id: string;
+    producto_id: Id;
     cantidad: number;
     valor_unitario: number;
     subtotal: number;
@@ -252,8 +254,7 @@ export type CalculoPedido = {
 };
 
 export type PedidoEnLista = {
-  id: string;
-  consecutivo: number;
+  id: Id;
   cliente: ClienteResumen;
   modalidad_pago: ModalidadPago;
   estado: EstadoPedido;
@@ -270,10 +271,9 @@ export type EstadoDeuda = "abierta" | "cerrada";
 
 /** Una deuda en la tabla de Cartera. */
 export type DeudaEnLista = {
-  id: string;
+  id: Id;
   cliente: ClienteResumen;
-  pedido_id: string;
-  pedido_consecutivo: number;
+  pedido_id: Id;
   pedido_estado: EstadoPedido;
   creada_en: string;
   valor_total: number;
@@ -302,7 +302,7 @@ export type SituacionEstadoCuenta = "sin_movimientos" | "al_dia" | "con_saldo";
 
 /** Un abono a una deuda. Llegan con HU14; mientras tanto la lista viene vacía. */
 export type Abono = {
-  id: string;
+  id: Id;
   valor: number;
   fecha: string;
   medio: string;
@@ -311,9 +311,8 @@ export type Abono = {
 /** Una compra a crédito: valor_compra = valor_total + costo_envio;
  * saldo = valor_compra − cuota_inicial − abonos. */
 export type CompraEstadoCuenta = {
-  deuda_id: string;
-  pedido_id: string;
-  pedido_consecutivo: number;
+  deuda_id: Id;
+  pedido_id: Id;
   fecha_compra: string;
   productos: Pedido["lineas"];
   valor_total: number;
@@ -384,13 +383,13 @@ export type Inicio = {
   esperando_cuota_inicial: number;
   contado_sin_pagar: number;
   requieren_compra: number;
-  agotados: { id: string; nombre: string; marca: string }[];
+  agotados: { id: Id; nombre: string; marca: string }[];
   mayor_saldo: { cliente: ClienteResumen; saldo: number; deudas: number }[];
   deudas_antiguas: number;
   deudas_antiguas_lista: {
-    id: string;
+    id: Id;
     cliente: ClienteResumen;
-    pedido_consecutivo: number;
+    pedido_id: Id;
     saldo: number;
     creada_en: string;
     dias: number;
@@ -423,7 +422,7 @@ export const api = {
   registrarCliente: (datos: ClienteNuevo) => postJson<Cliente>("/clientes", datos),
   /** Sección Clientes: todos los clientes por nombre, con su saldo pendiente. */
   clientes: (init?: RequestInit) => request<ClienteEnLista[]>("/clientes/lista", init),
-  actualizarCliente: (id: string, datos: ClienteNuevo) =>
+  actualizarCliente: (id: Id, datos: ClienteNuevo) =>
     postJson<Cliente>(`/clientes/${encodeURIComponent(id)}`, datos, "PUT"),
   buscarProductos: (texto: string, init?: RequestInit) =>
     request<Producto[]>(`/productos?q=${encodeURIComponent(texto)}`, init),
@@ -432,26 +431,26 @@ export const api = {
     const params = new URLSearchParams({ q: texto, limite: "500", activos: "todos" });
     return request<Producto[]>(`/productos?${params.toString()}`, init);
   },
-  producto: (id: string, init?: RequestInit) =>
+  producto: (id: Id, init?: RequestInit) =>
     request<Producto>(`/productos/${encodeURIComponent(id)}`, init),
   registrarProducto: (datos: ProductoNuevo) => postJson<Producto>("/productos", datos),
-  editarProducto: (id: string, datos: ProductoEditado) =>
+  editarProducto: (id: Id, datos: ProductoEditado) =>
     request<Producto>(`/productos/${encodeURIComponent(id)}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(datos),
     }),
-  desactivarProducto: (id: string) =>
+  desactivarProducto: (id: Id) =>
     postJson<Producto>(`/productos/${encodeURIComponent(id)}/desactivar`, {}),
-  activarProducto: (id: string) =>
+  activarProducto: (id: Id) =>
     postJson<Producto>(`/productos/${encodeURIComponent(id)}/activar`, {}),
-  ajustes: (id: string, init?: RequestInit) =>
+  ajustes: (id: Id, init?: RequestInit) =>
     request<Ajuste[]>(`/productos/${encodeURIComponent(id)}/ajustes`, init),
-  ajustarExistencia: (id: string, datos: AjusteNuevo) =>
+  ajustarExistencia: (id: Id, datos: AjusteNuevo) =>
     postJson<Producto>(`/productos/${encodeURIComponent(id)}/ajustes`, datos),
   proveedores: (init?: RequestInit) => request<Proveedor[]>("/proveedores", init),
   /** Pedidos, el más reciente primero. Con `clienteId`, solo los de ese cliente (sección Clientes). */
-  pedidos: (init?: RequestInit, clienteId?: string) =>
+  pedidos: (init?: RequestInit, clienteId?: Id) =>
     request<PedidoEnLista[]>(
       clienteId ? `/pedidos?cliente_id=${encodeURIComponent(clienteId)}` : "/pedidos",
       init,
@@ -467,17 +466,17 @@ export const api = {
 
   deudas: (estado?: EstadoDeuda, init?: RequestInit) =>
     request<DeudaEnLista[]>(estado ? `/deudas?estado=${estado}` : "/deudas", init),
-  deudasCliente: (clienteId: string, init?: RequestInit) =>
+  deudasCliente: (clienteId: Id, init?: RequestInit) =>
     request<DeudasCliente>(`/clientes/${encodeURIComponent(clienteId)}/deudas`, init),
 
   buscarClientes: (texto: string, init?: RequestInit) =>
     request<ClienteResumen[]>(`/clientes/buscar?q=${encodeURIComponent(texto)}`, init),
-  estadoDeCuenta: (clienteId: string, init?: RequestInit) =>
+  estadoDeCuenta: (clienteId: Id, init?: RequestInit) =>
     request<EstadoCuenta>(`/clientes/${encodeURIComponent(clienteId)}/estado-de-cuenta`, init),
   estadoDemo: (init?: RequestInit) => request<EstadoDemo>("/demo/sprint1", init),
   cargarDemo: () => request<DemoCargada>("/demo/sprint1", { method: "POST" }),
   borrarDemo: () => request<DemoBorrada>("/demo/sprint1", { method: "DELETE" }),
-  estadoDeCuentaPdf: (clienteId: string) =>
+  estadoDeCuentaPdf: (clienteId: Id) =>
     requestArchivo(
       `/clientes/${encodeURIComponent(clienteId)}/estado-de-cuenta.pdf`,
       "estado-de-cuenta.pdf",

@@ -1,10 +1,9 @@
-import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String, Uuid, func
+from sqlalchemy import Boolean, DateTime, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from backend.db import Base
+from backend.db import Base, IntId
 
 
 class User(Base):
@@ -12,7 +11,7 @@ class User(Base):
 
     __tablename__ = "users"
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    id: Mapped[int] = mapped_column(IntId, primary_key=True)
     document: Mapped[str] = mapped_column(String, unique=True)
     name: Mapped[str] = mapped_column(String)
     role: Mapped[str] = mapped_column(String)

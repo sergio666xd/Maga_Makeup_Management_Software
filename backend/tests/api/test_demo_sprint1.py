@@ -1,8 +1,6 @@
 """Datos de demostración del sprint 1: solo el Administrador, con el código real de HU01, HU03 y
 HU10, y sin tocar los datos reales al borrar."""
 
-import uuid
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
@@ -20,7 +18,6 @@ RUTA = "/api/demo/sprint1"
 def admin(client: TestClient, db: Session, almacen) -> TestClient:
     db.add(
         User(
-            id=uuid.uuid4(),
             document="5555555",
             name="Administrador Prueba",
             role="admin",

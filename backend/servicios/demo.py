@@ -157,7 +157,7 @@ PEDIDOS = (
 
 @dataclass(frozen=True)
 class ClienteCargado:
-    id: uuid.UUID
+    id: int
     nombre: str
     telefono: str
 
@@ -233,12 +233,10 @@ def cargar_demo(
             if existente is not None:
                 productos[datos.clave] = existente
                 continue
-            producto_id = uuid.uuid4()
-            ruta = f"{RUTA_IMAGEN}{producto_id}.png"
+            ruta = f"{RUTA_IMAGEN}{uuid.uuid4().hex}.png"
             almacen.subir(ruta, imagen, "image/png")
             rutas_subidas.append(ruta)
             producto = Producto(
-                id=producto_id,
                 nombre=nombre,
                 marca=datos.marca,
                 peso=datos.peso,
@@ -254,7 +252,6 @@ def cargar_demo(
         clientes: dict[str, Cliente] = {}
         for datos in CLIENTES:
             cliente = Cliente(
-                id=uuid.uuid4(),
                 nombre=datos.nombre,
                 telefono=datos.telefono,
                 direccion_trabajo=datos.direccion_trabajo,
@@ -292,7 +289,7 @@ def _crear_pedido(
     datos: _PedidoDemo,
     clientes: dict[str, Cliente],
     productos: dict[str, Producto],
-    usuario_id: uuid.UUID | None,
+    usuario_id: int | None,
     ahora: datetime,
 ) -> int:
     """Crea el pedido con las reglas de HU01 y HU03 y lo lleva a su estado. Devuelve 1 si nació
@@ -321,8 +318,7 @@ def _crear_pedido(
         ],
     )
     session.add(pedido)
-    session.flush()
-    session.refresh(pedido, ["consecutivo"])  # lo pone la base de datos
+    session.flush()  # la base de datos le da su número (id)
 
     if datos.llegar_a is None:
         return 0

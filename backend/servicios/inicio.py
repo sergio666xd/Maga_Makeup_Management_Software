@@ -88,7 +88,7 @@ def resumen(session: Session, ahora: datetime | None = None) -> Inicio:
             DeudaAntigua(
                 id=d.id,
                 cliente=_cliente(d.cliente),
-                pedido_consecutivo=d.pedido.consecutivo,
+                pedido_id=d.pedido_id,
                 saldo=d.saldo,
                 creada_en=d.creada_en,
                 dias=dias_desde(d.creada_en, ahora),

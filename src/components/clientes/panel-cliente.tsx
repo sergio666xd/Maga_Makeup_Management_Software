@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CircleAlert, FileText, Pencil, Plus, RotateCw, ShoppingBag } from "lucide-react";
 
-import { api, type Cliente, type ClienteEnLista, type PedidoEnLista } from "@/lib/api";
+import { api, type Cliente, type ClienteEnLista, type Id, type PedidoEnLista } from "@/lib/api";
 import { formatearFechaHora, formatearPesos, formatearTelefono } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +39,7 @@ export function PanelCliente({
   const [carga, setCarga] = useState<Carga>({ tipo: "cargando" });
   const clienteId = cliente?.id;
 
-  const cargar = useCallback(async (id: string, signal?: AbortSignal) => {
+  const cargar = useCallback(async (id: Id, signal?: AbortSignal) => {
     setCarga({ tipo: "cargando" });
     try {
       setCarga({ tipo: "listo", pedidos: await api.pedidos({ signal, cache: "no-store" }, id) });
@@ -201,7 +201,7 @@ export function PanelCliente({
                 {carga.pedidos.map((pedido) => (
                   <li key={pedido.id} className="space-y-1.5 px-3 py-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-medium tabular-nums">#{pedido.consecutivo}</p>
+                      <p className="font-medium tabular-nums">#{pedido.id}</p>
                       <p className="shrink-0 font-medium tabular-nums">
                         {formatearPesos(pedido.total)}
                       </p>

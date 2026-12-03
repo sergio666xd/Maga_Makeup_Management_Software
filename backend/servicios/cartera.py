@@ -6,7 +6,6 @@ hacen commit: las llama el servicio que cambia el estado del pedido (HU04, HU08)
 propia transacción, para que el cambio de estado y la deuda queden juntos o no quede ninguno.
 """
 
-import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import select
@@ -41,7 +40,7 @@ def _unidades(pedido: Pedido) -> int:
     return sum(linea.cantidad for linea in pedido.detalle)
 
 
-def _deuda_del_pedido(session: Session, pedido_id: uuid.UUID) -> Deuda | None:
+def _deuda_del_pedido(session: Session, pedido_id: int) -> Deuda | None:
     return session.scalar(select(Deuda).where(Deuda.pedido_id == pedido_id))
 
 
@@ -105,7 +104,7 @@ def listar_deudas(session: Session, estado: str | None = None) -> list[Deuda]:
     return list(session.scalars(consulta).unique())
 
 
-def _cliente_y_deudas(session: Session, cliente_id: uuid.UUID) -> tuple[Cliente, list[Deuda]]:
+def _cliente_y_deudas(session: Session, cliente_id: int) -> tuple[Cliente, list[Deuda]]:
     """El cliente y todas sus deudas (abiertas y cerradas), la más antigua primero."""
     cliente = session.get(Cliente, cliente_id)
     if cliente is None:
@@ -122,7 +121,7 @@ def _saldo_total(deudas: list[Deuda]) -> int:
     return saldo_cliente(d.saldo for d in deudas if d.estado == ESTADO_ABIERTA)
 
 
-def deudas_de_cliente(session: Session, cliente_id: uuid.UUID) -> DeudasCliente:
+def deudas_de_cliente(session: Session, cliente_id: int) -> DeudasCliente:
     """Deudas del cliente, la más antigua primero, con su saldo total (E3, E5)."""
     cliente, deudas = _cliente_y_deudas(session, cliente_id)
     return DeudasCliente(
@@ -133,7 +132,7 @@ def deudas_de_cliente(session: Session, cliente_id: uuid.UUID) -> DeudasCliente:
 
 
 def estado_de_cuenta(
-    session: Session, cliente_id: uuid.UUID, ahora: datetime | None = None
+    session: Session, cliente_id: int, ahora: datetime | None = None
 ) -> EstadoCuenta:
     """Estado de cuenta del cliente (HU11, RN07): cada compra a crédito con su valor, la cuota
     inicial, los abonos y su saldo, ordenadas por fecha de compra, y el saldo total pendiente.
@@ -163,7 +162,6 @@ def _compra(deuda: Deuda) -> CompraEstadoCuenta:
     return CompraEstadoCuenta(
         deuda_id=deuda.id,
         pedido_id=pedido.id,
-        pedido_consecutivo=pedido.consecutivo,
         fecha_compra=pedido.creado_en,
         productos=_lineas(pedido),
         valor_total=deuda.valor_total,
@@ -185,7 +183,6 @@ def a_salida(deuda: Deuda) -> DeudaSalida:
     return DeudaSalida(
         id=deuda.id,
         pedido_id=pedido.id,
-        pedido_consecutivo=pedido.consecutivo,
         pedido_estado=pedido.estado,
         creada_en=deuda.creada_en,
         valor_total=deuda.valor_total,
@@ -217,7 +214,6 @@ def a_lista(deuda: Deuda) -> DeudaEnLista:
         id=deuda.id,
         cliente=_cliente(deuda.cliente),
         pedido_id=deuda.pedido_id,
-        pedido_consecutivo=deuda.pedido.consecutivo,
         pedido_estado=deuda.pedido.estado,
         creada_en=deuda.creada_en,
         valor_total=deuda.valor_total,

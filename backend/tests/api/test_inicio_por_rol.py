@@ -3,7 +3,6 @@
 Los tres roles reciben los mismos datos; el frontend cambia el orden según el rol.
 """
 
-import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
@@ -95,7 +94,6 @@ def test_inicio_no_cuenta_agotados_desactivados(duena: TestClient, db: Session, 
 def test_inicio_cartera_del_contador(contador: TestClient, db: Session, cliente, productos) -> None:
     labial = productos[0]
     otra = Cliente(
-        id=uuid.uuid4(),
         nombre="Ana Ruiz",
         telefono="3005550199",
         direccion_trabajo="CC Unicentro, local 5",

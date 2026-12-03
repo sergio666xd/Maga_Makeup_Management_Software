@@ -1,5 +1,3 @@
-import uuid
-
 import pytest
 
 from backend.db import normalize_url
@@ -35,10 +33,25 @@ def test_setup_login_short_secret_cannot_sign_tokens(monkeypatch: pytest.MonkeyP
     tokens.get_settings.cache_clear()
 
     with pytest.raises(RuntimeError, match="SESSION_SECRET"):
-        tokens.create_token(uuid.uuid4(), "hash")
+        tokens.create_token(900001, "hash")
 
 
 def test_setup_db_supabase_url_uses_psycopg():
     assert normalize_url("postgres://u:p@h:5432/db") == "postgresql+psycopg://u:p@h:5432/db"
     assert normalize_url("postgresql://u:p@h/db") == "postgresql+psycopg://u:p@h/db"
     assert normalize_url("postgresql+psycopg://u@h/db") == "postgresql+psycopg://u@h/db"
+
+
+def test_setup_ids_session_token_carries_the_integer_user_id():
+    token = tokens.create_token(7, "hash")
+
+    assert tokens.read_token(token)[0] == 7
+
+
+def test_setup_ids_old_session_with_uuid_user_id_is_rejected():
+    # Sessions opened before the integer ids (migration 20261203003000) carry a UUID: they end
+    # and the person logs in again.
+    token = tokens.create_token("11111111-1111-1111-1111-111111111111", "hash")  # type: ignore[arg-type]
+
+    with pytest.raises(tokens.InvalidToken):
+        tokens.read_token(token)

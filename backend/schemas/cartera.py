@@ -1,6 +1,5 @@
 """Salidas de cartera (HU10). Dinero en pesos enteros."""
 
-import uuid
 from datetime import datetime
 from typing import Literal
 
@@ -15,9 +14,8 @@ SituacionEstadoCuenta = Literal["sin_movimientos", "al_dia", "con_saldo"]
 class DeudaSalida(BaseModel):
     """Una deuda con su pedido y productos (E1, E2): saldo = valor_total + envío − cuota."""
 
-    id: uuid.UUID
-    pedido_id: uuid.UUID
-    pedido_consecutivo: int
+    id: int
+    pedido_id: int
     pedido_estado: str
     creada_en: datetime
     valor_total: int
@@ -37,10 +35,9 @@ class DeudasCliente(BaseModel):
 
 
 class DeudaEnLista(BaseModel):
-    id: uuid.UUID
+    id: int
     cliente: ClienteResumen
-    pedido_id: uuid.UUID
-    pedido_consecutivo: int
+    pedido_id: int
     pedido_estado: str
     creada_en: datetime
     valor_total: int
@@ -51,7 +48,7 @@ class DeudaEnLista(BaseModel):
 class AbonoSalida(BaseModel):
     """Un abono a una deuda. La tabla llega con HU14; mientras tanto la lista va vacía."""
 
-    id: uuid.UUID
+    id: int
     valor: int
     fecha: datetime
     medio: str
@@ -63,9 +60,8 @@ class CompraEstadoCuenta(BaseModel):
     valor_compra = valor_total + costo_envio; saldo = valor_compra − cuota_inicial − abonos.
     """
 
-    deuda_id: uuid.UUID
-    pedido_id: uuid.UUID
-    pedido_consecutivo: int
+    deuda_id: int
+    pedido_id: int
     fecha_compra: datetime
     productos: list[LineaSalida]
     valor_total: int

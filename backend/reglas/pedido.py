@@ -1,6 +1,5 @@
 """Reglas del pedido: total (HU01, HU03), estado inicial y cuota inicial (RN01)."""
 
-import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -9,16 +8,16 @@ from backend.reglas.constantes import CUOTA_INICIAL_MAX, CUOTA_INICIAL_MIN, UMBR
 
 @dataclass(frozen=True)
 class LineaPedido:
-    producto_id: uuid.UUID
+    producto_id: int
     cantidad: int
     valor_unitario: int
 
 
 def agrupar_lineas(
-    lineas: Iterable[tuple[uuid.UUID, int]],
-) -> dict[uuid.UUID, int]:
+    lineas: Iterable[tuple[int, int]],
+) -> dict[int, int]:
     """Suma las cantidades de un mismo producto pedido más de una vez, en el orden de llegada."""
-    agrupadas: dict[uuid.UUID, int] = {}
+    agrupadas: dict[int, int] = {}
     for producto_id, cantidad in lineas:
         agrupadas[producto_id] = agrupadas.get(producto_id, 0) + cantidad
     return agrupadas

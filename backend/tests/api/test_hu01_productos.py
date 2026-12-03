@@ -84,11 +84,11 @@ def test_hu01_e5_se_puede_vender_por_debajo_del_costo(duena: TestClient):
 
 
 def test_hu01_e5_proveedor_es_opcional_pero_debe_existir(duena: TestClient, productos):
-    con_proveedor = {**NUEVO, "proveedor_id": str(productos[0].proveedores[0].proveedor_id)}
+    con_proveedor = {**NUEVO, "proveedor_id": productos[0].proveedores[0].proveedor_id}
     proveedor_falso = {
         **NUEVO,
         "nombre": "Otro",
-        "proveedor_id": "00000000-0000-0000-0000-000000000000",
+        "proveedor_id": 999_999,
     }
 
     registrado = duena.post("/api/productos", json=con_proveedor).json()

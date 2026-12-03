@@ -1,4 +1,3 @@
-import uuid
 from datetime import datetime
 from typing import Any, Literal
 
@@ -20,23 +19,22 @@ MENSAJES = {
 }
 
 
-def _uuid_obligatorio(valor: Any, campo: str) -> uuid.UUID:
-    if valor is None or valor == "":
+def _id_obligatorio(valor: Any, campo: str) -> int:
+    """Un id es un entero positivo (1, 2, 3...); cualquier otra cosa pide elegir el registro."""
+    identificador = entero_obligatorio(valor, campo, MENSAJES[campo], MENSAJES[campo])
+    if identificador <= 0:
         raise error(campo, MENSAJES[campo])
-    try:
-        return valor if isinstance(valor, uuid.UUID) else uuid.UUID(str(valor))
-    except ValueError as causa:
-        raise error(campo, MENSAJES[campo]) from causa
+    return identificador
 
 
 class LineaNueva(BaseModel):
-    producto_id: uuid.UUID = Field(None, validate_default=True)
+    producto_id: int = Field(None, validate_default=True)
     cantidad: int = Field(None, validate_default=True)
 
     @field_validator("producto_id", mode="before")
     @classmethod
-    def check_producto(cls, valor: Any) -> uuid.UUID:
-        return _uuid_obligatorio(valor, "producto_id")
+    def check_producto(cls, valor: Any) -> int:
+        return _id_obligatorio(valor, "producto_id")
 
     @field_validator("cantidad", mode="before")
     @classmethod
@@ -52,7 +50,7 @@ class LineaNueva(BaseModel):
 class PedidoNuevo(BaseModel):
     """Datos para registrar un pedido (HU01, E1 y E2). El total lo calcula el backend."""
 
-    cliente_id: uuid.UUID = Field(None, validate_default=True)
+    cliente_id: int = Field(None, validate_default=True)
     modalidad_pago: ModalidadPago = Field(None, validate_default=True)
     lineas: list[LineaNueva] = Field(None, validate_default=True)
     modalidad_entrega: ModalidadEntrega | None = None
@@ -61,8 +59,8 @@ class PedidoNuevo(BaseModel):
 
     @field_validator("cliente_id", mode="before")
     @classmethod
-    def check_cliente(cls, valor: Any) -> uuid.UUID:
-        return _uuid_obligatorio(valor, "cliente_id")
+    def check_cliente(cls, valor: Any) -> int:
+        return _id_obligatorio(valor, "cliente_id")
 
     @field_validator("modalidad_pago", mode="before")
     @classmethod
@@ -120,7 +118,7 @@ class PedidoParaCalcular(BaseModel):
 
 
 class LineaCalculada(BaseModel):
-    producto_id: uuid.UUID
+    producto_id: int
     cantidad: int
     valor_unitario: int
     subtotal: int
@@ -144,13 +142,13 @@ class CalculoPedido(BaseModel):
 
 
 class ClienteResumen(BaseModel):
-    id: uuid.UUID
+    id: int
     nombre: str
     telefono: str
 
 
 class LineaSalida(BaseModel):
-    producto_id: uuid.UUID
+    producto_id: int
     nombre: str
     marca: str
     peso: str | None
@@ -164,8 +162,7 @@ class LineaSalida(BaseModel):
 
 
 class PedidoSalida(BaseModel):
-    id: uuid.UUID
-    consecutivo: int
+    id: int  # el número del pedido (#1, #2...)
     cliente: ClienteResumen
     modalidad_pago: ModalidadPago
     estado: str
@@ -181,8 +178,7 @@ class PedidoSalida(BaseModel):
 
 
 class PedidoEnLista(BaseModel):
-    id: uuid.UUID
-    consecutivo: int
+    id: int  # el número del pedido (#1, #2...)
     cliente: ClienteResumen
     modalidad_pago: ModalidadPago
     estado: str

@@ -194,7 +194,7 @@ def _compra(pdf: FPDF, compra: CompraEstadoCuenta) -> None:
     pdf.ln(2)
     pdf.set_font(FUENTE, "B", 11)
     pdf.set_text_color(*TEXTO)
-    titulo = f"Pedido #{compra.pedido_consecutivo} · {formatear_fecha(compra.fecha_compra)}"
+    titulo = f"Pedido #{compra.pedido_id} · {formatear_fecha(compra.fecha_compra)}"
     pdf.cell(ANCHO_UTIL * 0.75, 7, _texto(titulo))
     pdf.set_font(FUENTE, size=9)
     pdf.set_text_color(*SECUNDARIO)

@@ -17,6 +17,7 @@ import {
   ApiError,
   type CompraEstadoCuenta,
   type EstadoCuenta as Estado,
+  type Id,
 } from "@/lib/api";
 import {
   formatearFechaConAnio,
@@ -45,7 +46,7 @@ const MEDIOS: Record<string, string> = {
  * Estado de cuenta de un cliente (HU11): compras a crédito con su valor, la cuota inicial, los
  * abonos y el saldo, y exportarlo a PDF. Todo lo calcula el backend; aquí solo se muestra.
  */
-export function EstadoCuenta({ clienteId }: { clienteId: string }) {
+export function EstadoCuenta({ clienteId }: { clienteId: Id }) {
   const [carga, setCarga] = useState<Carga>({ tipo: "cargando" });
 
   const cargar = useCallback(
@@ -123,7 +124,7 @@ export function EstadoCuenta({ clienteId }: { clienteId: string }) {
   );
 }
 
-function Contenido({ estado, clienteId }: { estado: Estado; clienteId: string }) {
+function Contenido({ estado, clienteId }: { estado: Estado; clienteId: Id }) {
   const sinMovimientos = estado.situacion === "sin_movimientos";
 
   return (
@@ -198,7 +199,7 @@ function Compra({ compra }: { compra: CompraEstadoCuenta }) {
     <li className="rounded-xl bg-card shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 md:px-5">
         <h2 className="font-serif text-[19px] font-semibold">
-          <span className="tabular-nums">Pedido #{compra.pedido_consecutivo}</span>
+          <span className="tabular-nums">Pedido #{compra.pedido_id}</span>
           <span className="font-sans text-sm font-normal text-muted-foreground">
             {" "}
             ·{" "}
@@ -299,7 +300,7 @@ function Fila({ etiqueta, valor, fuerte }: { etiqueta: string; valor: string; fu
   );
 }
 
-function ExportarPdf({ clienteId, deshabilitado }: { clienteId: string; deshabilitado: boolean }) {
+function ExportarPdf({ clienteId, deshabilitado }: { clienteId: Id; deshabilitado: boolean }) {
   const [exportando, setExportando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);

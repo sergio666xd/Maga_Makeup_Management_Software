@@ -1,10 +1,9 @@
-import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, Uuid, func
+from sqlalchemy import DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from backend.db import Base
+from backend.db import Base, IntId
 
 
 class Proveedor(Base):
@@ -12,7 +11,7 @@ class Proveedor(Base):
 
     __tablename__ = "proveedores"
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    id: Mapped[int] = mapped_column(IntId, primary_key=True)
     nombre: Mapped[str] = mapped_column(String)
     telefono: Mapped[str] = mapped_column(String, unique=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

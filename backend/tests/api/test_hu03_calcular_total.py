@@ -3,8 +3,6 @@
 Productos de prueba (conftest): Labial mate $25.000 y Polvo compacto $38.000.
 """
 
-import uuid
-
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -13,7 +11,7 @@ from backend.modelos import Pedido
 
 
 def _linea(producto, cantidad: int) -> dict:
-    return {"producto_id": str(producto.id), "cantidad": cantidad}
+    return {"producto_id": producto.id, "cantidad": cantidad}
 
 
 def _calcular(cliente_http: TestClient, lineas: list[dict], modalidad_pago=None):
@@ -89,7 +87,7 @@ def test_hu03_e3_credito_desde_100000_se_guarda_esperando_cuota_inicial(
     respuesta = duena.post(
         "/api/pedidos",
         json={
-            "cliente_id": str(cliente.id),
+            "cliente_id": cliente.id,
             "modalidad_pago": "credito",
             "lineas": [_linea(labial, 4)],
         },
@@ -123,7 +121,7 @@ def test_hu03_e4_credito_menor_a_100000_no_requiere_cuota(duena: TestClient, pro
 
 def test_hu03_e4_pedidos_sin_cuota_se_guardan_registrados(duena: TestClient, cliente, productos):
     labial, _ = productos
-    base = {"cliente_id": str(cliente.id), "lineas": [_linea(labial, 1)]}
+    base = {"cliente_id": cliente.id, "lineas": [_linea(labial, 1)]}
 
     credito = duena.post("/api/pedidos", json={**base, "modalidad_pago": "credito"}).json()
     contado = duena.post(
@@ -156,7 +154,7 @@ def test_hu03_calculo_valida_productos_y_cantidades(duena: TestClient, productos
 
     sin_lineas = _calcular(duena, [])
     cantidad_cero = _calcular(duena, [_linea(labial, 0)])
-    producto_inexistente = _calcular(duena, [{"producto_id": str(uuid.uuid4()), "cantidad": 1}])
+    producto_inexistente = _calcular(duena, [{"producto_id": 900001, "cantidad": 1}])
     modalidad_invalida = _calcular(duena, [_linea(labial, 1)], "fiado")
 
     assert sin_lineas.status_code == 422
@@ -171,3 +169,11 @@ def test_hu03_calculo_valida_productos_y_cantidades(duena: TestClient, productos
 
 def test_hu03_calculo_requiere_sesion(client: TestClient):
     assert client.post("/api/pedidos/calculo", json={}).status_code == 401
+
+
+def test_ids_calculo_rechaza_un_producto_que_no_es_un_id_entero(duena: TestClient, productos):
+    for invalido in ("abc", "11111111-1111-1111-1111-111111111111", 0, -3, True):
+        respuesta = _calcular(duena, [{"producto_id": invalido, "cantidad": 1}])
+
+        assert respuesta.status_code == 422
+        assert _campos(respuesta)["producto_id"] == "Elige el producto."
