@@ -4,8 +4,6 @@ Mientras HU04 y HU08 no existan, las pruebas llaman directamente al punto único
 `al_cambiar_estado`, que es lo que esos servicios usarán (decisión de Sergio, 30 nov 2026).
 """
 
-import uuid
-
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -74,7 +72,7 @@ def test_hu10_e1_credito_menor_100000_genera_deuda_al_entregar(
     respuesta = contador.get(f"/api/clientes/{cliente.id}/deudas")
     assert respuesta.status_code == 200
     salida = respuesta.json()["deudas"][0]
-    assert salida["pedido_consecutivo"] == pedido.consecutivo
+    assert salida["pedido_id"] == pedido.id
     assert salida["valor_total"] == 63_000
     assert salida["saldo"] == 63_000
     assert [(p["nombre"], p["cantidad"], p["subtotal"]) for p in salida["productos"]] == [
@@ -202,9 +200,9 @@ def test_hu10_e5_cliente_con_deuda_anterior_suma_saldo_y_conserva_cada_pedido(
     cuerpo = contador.get(f"/api/clientes/{cliente.id}/deudas").json()
 
     assert cuerpo["saldo_total"] == 50_000 + 38_000
-    assert [(d["pedido_consecutivo"], d["saldo"]) for d in cuerpo["deudas"]] == [
-        (primero.consecutivo, 50_000),
-        (segundo.consecutivo, 38_000),
+    assert [(d["pedido_id"], d["saldo"]) for d in cuerpo["deudas"]] == [
+        (primero.id, 50_000),
+        (segundo.id, 38_000),
     ]
     assert [p["nombre"] for p in cuerpo["deudas"][0]["productos"]] == ["Labial mate"]
     assert [p["nombre"] for p in cuerpo["deudas"][1]["productos"]] == ["Polvo compacto"]
@@ -263,7 +261,6 @@ def test_hu10_envio_con_2_unidades_lo_asume_la_duena(db: Session, almacen, clien
 def test_hu10_envio_fijado_despues_de_la_cuota_se_carga_a_la_deuda(db: Session, almacen, cliente):
     # Un solo producto de $120.000: la deuda nace con la cuota, antes del despacho (HU08).
     secador = Producto(
-        id=uuid.uuid4(),
         nombre="Secador",
         marca="Marca C",
         precio_compra=80_000,
@@ -299,7 +296,7 @@ def test_hu10_lista_de_deudas_abiertas(contador: TestClient, db: Session, client
     assert respuesta.status_code == 200
     [deuda] = respuesta.json()
     assert deuda["cliente"]["nombre"] == "Laura Gómez"
-    assert deuda["pedido_consecutivo"] == pedido.consecutivo
+    assert deuda["pedido_id"] == pedido.id
     assert (deuda["valor_total"], deuda["saldo"], deuda["estado"]) == (50_000, 50_000, "abierta")
     assert contador.get("/api/deudas?estado=cerrada").json() == []
 
@@ -310,7 +307,7 @@ def test_hu10_deudas_exigen_sesion(client: TestClient, cliente):
 
 
 def test_hu10_cliente_inexistente_responde_404(contador: TestClient):
-    respuesta = contador.get(f"/api/clientes/{uuid.uuid4()}/deudas")
+    respuesta = contador.get(f"/api/clientes/{900001}/deudas")
 
     assert respuesta.status_code == 404
     assert respuesta.json()["detail"] == "El cliente no existe."

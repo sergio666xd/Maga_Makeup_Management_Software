@@ -1,10 +1,9 @@
-import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Uuid, func
+from sqlalchemy import BigInteger, DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from backend.db import Base
+from backend.db import Base, IntId
 from backend.modelos.cliente import Cliente
 from backend.modelos.pedido import Pedido
 
@@ -14,9 +13,9 @@ class Deuda(Base):
 
     __tablename__ = "deudas"
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    pedido_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("pedidos.id"), unique=True)
-    cliente_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("clientes.id"))
+    id: Mapped[int] = mapped_column(IntId, primary_key=True)
+    pedido_id: Mapped[int] = mapped_column(IntId, ForeignKey("pedidos.id"), unique=True)
+    cliente_id: Mapped[int] = mapped_column(IntId, ForeignKey("clientes.id"))
     valor_total: Mapped[int] = mapped_column(BigInteger)
     cuota_inicial: Mapped[int] = mapped_column(BigInteger, default=0)
     costo_envio: Mapped[int] = mapped_column(BigInteger, default=0)

@@ -354,7 +354,7 @@ function SeccionesContador({ d }: { d: Inicio }) {
                   <span className="min-w-0">
                     <span className="block break-words font-medium">{deuda.cliente.nombre}</span>
                     <span className="block text-xs text-muted-foreground">
-                      Pedido <span className="tabular-nums">#{deuda.pedido_consecutivo}</span> · hace{" "}
+                      Pedido <span className="tabular-nums">#{deuda.pedido_id}</span> · hace{" "}
                       <span className="tabular-nums">{deuda.dias}</span> días
                     </span>
                   </span>

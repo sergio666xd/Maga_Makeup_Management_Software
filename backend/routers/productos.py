@@ -4,7 +4,6 @@ ajustar la existencia, desactivar o reactivar y ver la imagen.
 Proveedores: solo la lista (HU06 agrega su registro).
 """
 
-import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -58,14 +57,14 @@ def registrar_producto(
 
 @router.get("/productos/{producto_id}", response_model=ProductoSalida)
 def ver_producto(
-    producto_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]
+    producto_id: int, session: Annotated[Session, Depends(get_session)]
 ) -> ProductoSalida:
     return servicio.a_salida(servicio.obtener_producto(session, producto_id))
 
 
 @router.put("/productos/{producto_id}", response_model=ProductoSalida)
 def editar_producto(
-    producto_id: uuid.UUID,
+    producto_id: int,
     datos: ProductoEditado,
     session: Annotated[Session, Depends(get_session)],
     almacen: Annotated[AlmacenImagenes, Depends(get_almacen_imagenes)],
@@ -76,28 +75,28 @@ def editar_producto(
 
 @router.post("/productos/{producto_id}/desactivar", response_model=ProductoSalida)
 def desactivar_producto(
-    producto_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]
+    producto_id: int, session: Annotated[Session, Depends(get_session)]
 ) -> ProductoSalida:
     return servicio.a_salida(servicio.cambiar_activo(session, producto_id, activo=False))
 
 
 @router.post("/productos/{producto_id}/activar", response_model=ProductoSalida)
 def activar_producto(
-    producto_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]
+    producto_id: int, session: Annotated[Session, Depends(get_session)]
 ) -> ProductoSalida:
     return servicio.a_salida(servicio.cambiar_activo(session, producto_id, activo=True))
 
 
 @router.get("/productos/{producto_id}/ajustes", response_model=list[AjusteSalida])
 def historial_de_ajustes(
-    producto_id: uuid.UUID, session: Annotated[Session, Depends(get_session)]
+    producto_id: int, session: Annotated[Session, Depends(get_session)]
 ) -> list[AjusteSalida]:
     return servicio.listar_ajustes(session, producto_id)
 
 
 @router.post("/productos/{producto_id}/ajustes", response_model=ProductoSalida)
 def ajustar_existencia(
-    producto_id: uuid.UUID,
+    producto_id: int,
     datos: AjusteNuevo,
     session: Annotated[Session, Depends(get_session)],
     usuario: Annotated[User, Depends(logged_in_user)],
@@ -108,7 +107,7 @@ def ajustar_existencia(
 
 @router.get("/productos/{producto_id}/imagen")
 def imagen_producto(
-    producto_id: uuid.UUID,
+    producto_id: int,
     session: Annotated[Session, Depends(get_session)],
     almacen: Annotated[AlmacenImagenes, Depends(get_almacen_imagenes)],
 ) -> Response:

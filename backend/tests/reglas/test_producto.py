@@ -1,7 +1,5 @@
 """Reglas de los proveedores del producto (sección Inventario; no es HU del backlog)."""
 
-import uuid
-
 from backend.reglas.producto import (
     PROVEEDOR_REPETIDO,
     SIN_PROVEEDORES,
@@ -25,7 +23,7 @@ def test_inventario_e3_aviso_de_venta_bajo_costo_usa_el_precio_mas_alto() -> Non
 
 
 def test_inventario_e3_proveedores_validos() -> None:
-    uno, otro = uuid.uuid4(), uuid.uuid4()
+    uno, otro = 900001, 900002
 
     assert error_en_proveedores([uno]) is None
     assert error_en_proveedores([uno, otro, None]) is None
@@ -37,7 +35,7 @@ def test_inventario_e3_al_menos_un_precio() -> None:
 
 
 def test_inventario_e3_sin_proveedores_repetidos_y_un_solo_precio_sin_proveedor() -> None:
-    uno = uuid.uuid4()
+    uno = 900003
 
     assert error_en_proveedores([uno, uno]) == PROVEEDOR_REPETIDO
     assert error_en_proveedores([None, uno, None]) == VARIOS_SIN_PROVEEDOR

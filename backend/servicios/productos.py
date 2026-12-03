@@ -90,7 +90,7 @@ def buscar_productos(
     return list(session.scalars(consulta.limit(limite)).unique())
 
 
-def obtener_producto(session: Session, producto_id: uuid.UUID, bloquear: bool = False) -> Producto:
+def obtener_producto(session: Session, producto_id: int, bloquear: bool = False) -> Producto:
     """El producto o 404. `bloquear` lo reserva hasta el commit (editar o ajustar existencia)."""
     consulta = select(Producto).where(Producto.id == producto_id)
     if bloquear:
@@ -106,8 +106,8 @@ def _existente(
     nombre: str,
     marca: str,
     peso: str | None,
-    excepto: uuid.UUID | None = None,
-) -> uuid.UUID | None:
+    excepto: int | None = None,
+) -> int | None:
     """El producto con el mismo nombre, marca y peso (sin importar mayúsculas), si hay."""
     consulta = select(Producto.id).where(
         func.lower(Producto.nombre) == nombre.lower(),
@@ -119,15 +119,17 @@ def _existente(
     return session.scalar(consulta)
 
 
-def _duplicado(existente_id: uuid.UUID) -> Conflicto:
-    return Conflicto("nombre", PRODUCTO_DUPLICADO, existente_id=str(existente_id))
+def _duplicado(existente_id: int) -> Conflicto:
+    return Conflicto("nombre", PRODUCTO_DUPLICADO, existente_id=existente_id)
 
 
-def _ruta_imagen(producto_id: uuid.UUID, contenido: bytes, carpeta: str = "") -> tuple[str, str]:
-    """Un nombre nuevo en cada cambio (la imagen anterior se borra después del commit), en la
-    misma carpeta que la anterior (los productos de la demostración viven en la suya)."""
+def _ruta_imagen(contenido: bytes, carpeta: str = "") -> tuple[str, str]:
+    """Un nombre nuevo y al azar en cada cambio (la imagen anterior se borra después del commit),
+    en la misma carpeta que la anterior (los productos de la demostración viven en la suya).
+    No lleva el id del producto: la imagen se sube antes de guardar el producto, cuando la base
+    de datos aún no le ha dado su número."""
     tipo = tipo_real_de_imagen(contenido) or "image/jpeg"
-    return f"{carpeta}{producto_id}-{uuid.uuid4().hex[:8]}.{EXTENSIONES[tipo]}", tipo
+    return f"{carpeta}{uuid.uuid4().hex}.{EXTENSIONES[tipo]}", tipo
 
 
 def crear_producto(session: Session, almacen: AlmacenImagenes, datos: ProductoNuevo) -> Producto:
@@ -137,13 +139,11 @@ def crear_producto(session: Session, almacen: AlmacenImagenes, datos: ProductoNu
     if datos.proveedor_id and session.get(Proveedor, datos.proveedor_id) is None:
         raise ErrorCampo("proveedor_id", PROVEEDOR_NO_EXISTE)
 
-    producto_id = uuid.uuid4()
-    ruta, tipo = _ruta_imagen(producto_id, datos.imagen)
+    ruta, tipo = _ruta_imagen(datos.imagen)
     # Primero la imagen: si falla, no queda un producto sin imagen.
     almacen.subir(ruta, datos.imagen, tipo)
 
     producto = Producto(
-        id=producto_id,
         nombre=datos.nombre,
         marca=datos.marca,
         peso=datos.peso,
@@ -170,7 +170,7 @@ def crear_producto(session: Session, almacen: AlmacenImagenes, datos: ProductoNu
 def editar_producto(
     session: Session,
     almacen: AlmacenImagenes,
-    producto_id: uuid.UUID,
+    producto_id: int,
     datos: ProductoEditado,
 ) -> Producto:
     """Cambia los datos, los proveedores con su precio y, si llega, la imagen. La existencia no
@@ -190,7 +190,7 @@ def editar_producto(
     ruta_nueva = None
     if datos.imagen is not None:
         carpeta = ruta_anterior.rsplit("/", 1)[0] + "/" if "/" in ruta_anterior else ""
-        ruta_nueva, tipo = _ruta_imagen(producto.id, datos.imagen, carpeta)
+        ruta_nueva, tipo = _ruta_imagen(datos.imagen, carpeta)
         almacen.subir(ruta_nueva, datos.imagen, tipo)
         producto.imagen_ruta = ruta_nueva
 
@@ -225,7 +225,7 @@ def editar_producto(
     return producto
 
 
-def cambiar_activo(session: Session, producto_id: uuid.UUID, activo: bool) -> Producto:
+def cambiar_activo(session: Session, producto_id: int, activo: bool) -> Producto:
     """Desactivar en lugar de borrar: deja de salir en Nuevo pedido; los pedidos guardados no
     cambian. Reactivar lo devuelve."""
     producto = obtener_producto(session, producto_id, bloquear=True)
@@ -249,7 +249,7 @@ def _ajuste_a_salida(ajuste: AjusteInventario, usuario_nombre: str | None) -> Aj
 
 
 def ajustar_existencia(
-    session: Session, producto_id: uuid.UUID, datos: AjusteNuevo, usuario_id: uuid.UUID
+    session: Session, producto_id: int, datos: AjusteNuevo, usuario_id: int
 ) -> Producto:
     """Deja la existencia en la cantidad contada y guarda el ajuste en el historial, en la misma
     transacción."""
@@ -273,7 +273,7 @@ def ajustar_existencia(
     return producto
 
 
-def listar_ajustes(session: Session, producto_id: uuid.UUID) -> list[AjusteSalida]:
+def listar_ajustes(session: Session, producto_id: int) -> list[AjusteSalida]:
     """Historial de ajustes del producto, del más reciente al más antiguo."""
     obtener_producto(session, producto_id)
     filas = session.execute(
@@ -285,9 +285,7 @@ def listar_ajustes(session: Session, producto_id: uuid.UUID) -> list[AjusteSalid
     return [_ajuste_a_salida(ajuste, nombre) for ajuste, nombre in filas]
 
 
-def leer_imagen(
-    session: Session, almacen: AlmacenImagenes, producto_id: uuid.UUID
-) -> tuple[bytes, str]:
+def leer_imagen(session: Session, almacen: AlmacenImagenes, producto_id: int) -> tuple[bytes, str]:
     producto = session.get(Producto, producto_id)
     if producto is None:
         raise NoEncontrado(PRODUCTO_NO_EXISTE)

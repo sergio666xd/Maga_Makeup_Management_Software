@@ -1,7 +1,6 @@
 """Session tokens: JWT signed by the backend (HS256) carried in an httpOnly cookie."""
 
 import hashlib
-import uuid
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -31,7 +30,7 @@ def password_fingerprint(password_hash: str) -> str:
     return hashlib.sha256(password_hash.encode()).hexdigest()[:16]
 
 
-def create_token(user_id: uuid.UUID, password_hash: str, now: datetime | None = None) -> str:
+def create_token(user_id: int, password_hash: str, now: datetime | None = None) -> str:
     now = now or datetime.now(UTC)
     claims = {
         "sub": str(user_id),
@@ -43,7 +42,7 @@ def create_token(user_id: uuid.UUID, password_hash: str, now: datetime | None = 
     return jwt.encode(claims, _secret(), algorithm=ALGORITHM)
 
 
-def read_token(token: str) -> tuple[uuid.UUID, str]:
+def read_token(token: str) -> tuple[int, str]:
     """Check signature, issuer and expiry. Return (user id, password fingerprint)."""
     try:
         claims = jwt.decode(
@@ -53,6 +52,6 @@ def read_token(token: str) -> tuple[uuid.UUID, str]:
             issuer=ISSUER,
             options={"require": ["sub", "exp", "iat", "iss", "pwd"]},
         )
-        return uuid.UUID(claims["sub"]), str(claims["pwd"])
+        return int(claims["sub"]), str(claims["pwd"])
     except (jwt.PyJWTError, ValueError) as error:
         raise InvalidToken from error

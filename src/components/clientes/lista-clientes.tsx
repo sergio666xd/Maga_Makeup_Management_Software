@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, CircleAlert, RotateCw, Search, UserPlus, Users, X } from "lucide-react";
 
-import { api, type Cliente, type ClienteEnLista, type Pedido } from "@/lib/api";
+import { api, type Cliente, type ClienteEnLista, type Id, type Pedido } from "@/lib/api";
 import { formatearPesos, formatearTelefono } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +44,7 @@ export function ListaClientes() {
   const [carga, setCarga] = useState<Carga>({ tipo: "cargando" });
   const [texto, setTexto] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todos");
-  const [seleccionado, setSeleccionado] = useState<string | null>(null);
+  const [seleccionado, setSeleccionado] = useState<Id | null>(null);
   const [registrando, setRegistrando] = useState(false);
   const [pedidoPara, setPedidoPara] = useState<ClienteEnLista | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);

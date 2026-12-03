@@ -133,7 +133,7 @@ export function ListaDeudas() {
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs text-muted-foreground">
-                    <span className="tabular-nums">Pedido #{deuda.pedido_consecutivo}</span> ·{" "}
+                    <span className="tabular-nums">Pedido #{deuda.pedido_id}</span> ·{" "}
                     <time dateTime={deuda.creada_en} className="tabular-nums">
                       {formatearFechaCorta(deuda.creada_en)}
                     </time>{" "}
@@ -174,7 +174,7 @@ export function ListaDeudas() {
                       </p>
                     </td>
                     <td className="px-3 py-3 font-medium tabular-nums">
-                      #{deuda.pedido_consecutivo}
+                      #{deuda.pedido_id}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 tabular-nums text-muted-foreground">
                       <time dateTime={deuda.creada_en}>{formatearFechaCorta(deuda.creada_en)}</time>

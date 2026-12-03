@@ -1,35 +1,28 @@
-import uuid
 from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     DateTime,
-    FetchedValue,
     ForeignKey,
     Integer,
     String,
-    Uuid,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from backend.db import Base
+from backend.db import Base, IntId
 from backend.modelos.cliente import Cliente
 from backend.modelos.producto import Producto
 
 
 class Pedido(Base):
-    """Tabla `pedidos`. `consecutivo` lo pone Postgres (identity); ver docs/arquitectura.md."""
+    """Tabla `pedidos`. El id es el número del pedido (#1, #2...); lo pone Postgres (identity)."""
 
     __tablename__ = "pedidos"
 
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    # En Postgres nunca es nulo (identity); nullable solo para que SQLAlchemy no lo envíe.
-    consecutivo: Mapped[int] = mapped_column(
-        BigInteger, unique=True, nullable=True, server_default=FetchedValue()
-    )
-    cliente_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("clientes.id"))
+    id: Mapped[int] = mapped_column(IntId, primary_key=True)
+    cliente_id: Mapped[int] = mapped_column(IntId, ForeignKey("clientes.id"))
     modalidad_pago: Mapped[str] = mapped_column(String)
     estado: Mapped[str] = mapped_column(String, default="registrado")
     estado_pago: Mapped[str | None] = mapped_column(String)
@@ -40,7 +33,7 @@ class Pedido(Base):
     direccion_entrega: Mapped[str | None] = mapped_column(String)
     fecha_entrega_acordada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     costo_envio: Mapped[int | None] = mapped_column(BigInteger)
-    creado_por: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"))
+    creado_por: Mapped[int | None] = mapped_column(IntId, ForeignKey("users.id"))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     cliente: Mapped[Cliente] = relationship(lazy="joined")
@@ -54,10 +47,8 @@ class DetallePedido(Base):
 
     __tablename__ = "detalle_pedido"
 
-    pedido_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("pedidos.id"), primary_key=True)
-    producto_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("productos.id"), primary_key=True
-    )
+    pedido_id: Mapped[int] = mapped_column(IntId, ForeignKey("pedidos.id"), primary_key=True)
+    producto_id: Mapped[int] = mapped_column(IntId, ForeignKey("productos.id"), primary_key=True)
     cantidad: Mapped[int] = mapped_column(Integer)
     valor_unitario: Mapped[int] = mapped_column(BigInteger)
     # HU02: lo que se verificó al guardar el pedido. Null en pedidos anteriores a HU02.

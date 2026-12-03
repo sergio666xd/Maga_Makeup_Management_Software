@@ -1,5 +1,3 @@
-import uuid
-
 from backend.reglas.cliente import normalizar_telefono, telefono_valido
 from backend.reglas.pedido import (
     LineaPedido,
@@ -12,8 +10,8 @@ from backend.reglas.pedido import (
 )
 from backend.reglas.producto import tipo_real_de_imagen, vende_por_debajo_del_costo
 
-A = uuid.uuid4()
-B = uuid.uuid4()
+A = 900001
+B = 900002
 
 
 def test_hu01_e1_total_es_suma_de_cantidad_por_valor_unitario():

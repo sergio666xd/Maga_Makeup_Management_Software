@@ -1,7 +1,6 @@
 """Initial accounts with a temporary password that must be changed on first login."""
 
 import re
-import uuid
 from pathlib import Path
 from typing import Annotated
 
@@ -40,7 +39,6 @@ def owner_only_route():
 def _add_user(db: Session, document: str, role: str, temporary: bool) -> None:
     db.add(
         User(
-            id=uuid.uuid4(),
             document=document,
             name=role.capitalize(),
             role=role,

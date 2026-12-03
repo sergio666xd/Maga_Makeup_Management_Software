@@ -1,4 +1,3 @@
-import uuid
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -60,7 +59,7 @@ class ClienteNuevo(BaseModel):
 class ClienteSalida(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: uuid.UUID
+    id: int
     nombre: str
     telefono: str
     direccion_trabajo: str

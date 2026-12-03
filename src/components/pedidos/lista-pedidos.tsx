@@ -183,7 +183,7 @@ export function ListaPedidos() {
             {visibles.map((pedido) => (
               <li key={pedido.id} className="space-y-2 px-4 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-medium tabular-nums">#{pedido.consecutivo}</p>
+                  <p className="font-medium tabular-nums">#{pedido.id}</p>
                   <div className="flex flex-wrap gap-1.5">
                     <EstadoPedido estado={pedido.estado} />
                     {pedido.estado_pago && <EstadoPedido estado={pedido.estado_pago} />}
@@ -229,7 +229,7 @@ export function ListaPedidos() {
               <tbody className="divide-y divide-border-soft border-t border-border-soft">
                 {visibles.map((pedido) => (
                   <tr key={pedido.id} className="transition-colors duration-150 hover:bg-fila-hover">
-                    <td className="px-5 py-3 font-medium tabular-nums">#{pedido.consecutivo}</td>
+                    <td className="px-5 py-3 font-medium tabular-nums">#{pedido.id}</td>
                     <td className="px-3 py-3">
                       <p className="font-medium">{pedido.cliente.nombre}</p>
                       <p className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">

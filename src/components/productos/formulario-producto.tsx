@@ -3,7 +3,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ImagePlus, LoaderCircle } from "lucide-react";
 
-import { api, ApiError, type Producto, type ProductoNuevo, type Proveedor } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type Id,
+  type Producto,
+  type ProductoNuevo,
+  type Proveedor,
+} from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 import {
@@ -146,7 +153,7 @@ export function FormularioProducto({
   onGuardado: (producto: Producto) => void;
   onCancelar: () => void;
   /** Sección Inventario: si ya existe, ofrece abrirlo para agregarle el proveedor. */
-  onAbrirExistente?: (id: string) => void;
+  onAbrirExistente?: (id: Id) => void;
   /** Texto del botón secundario: en Nuevo pedido vuelve al pedido; en Inventario, cancela. */
   textoCancelar?: string;
 }) {
@@ -163,7 +170,7 @@ export function FormularioProducto({
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [errores, setErrores] = useState<Errores>({});
   const [guardando, setGuardando] = useState(false);
-  const [existente, setExistente] = useState<string | null>(null);
+  const [existente, setExistente] = useState<Id | null>(null);
 
   useEffect(() => {
     const control = new AbortController();
@@ -308,7 +315,9 @@ export function FormularioProducto({
           <select
             {...propsError("producto-proveedor", errores.proveedor_id)}
             value={datos.proveedor_id ?? ""}
-            onChange={(e) => cambiar("proveedor_id", e.target.value || null)}
+            onChange={(e) =>
+              cambiar("proveedor_id", e.target.value ? Number(e.target.value) : null)
+            }
             className={claseCampo}
           >
             <option value="">Sin proveedor</option>

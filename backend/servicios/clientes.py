@@ -1,7 +1,6 @@
 """Clientes (HU01): buscar por teléfono y registrar. HU11: buscar por nombre o teléfono.
 Sección Clientes (sin HU, ver docs/diseno.md): listar con saldo, ver y corregir datos."""
 
-import uuid
 from collections import defaultdict
 
 from sqlalchemy import func, select
@@ -55,7 +54,7 @@ def crear_cliente(session: Session, datos: ClienteNuevo) -> Cliente:
 
 def listar_con_saldo(session: Session) -> list[ClienteEnLista]:
     """Todos los clientes por nombre, cada uno con la suma de sus deudas abiertas (RN07)."""
-    saldos: dict[uuid.UUID, list[int]] = defaultdict(list)
+    saldos: dict[int, list[int]] = defaultdict(list)
     abiertas = select(Deuda.cliente_id, Deuda.saldo).where(Deuda.estado == DEUDA_ABIERTA)
     for cliente_id, saldo in session.execute(abiertas):
         saldos[cliente_id].append(saldo)
@@ -69,14 +68,14 @@ def listar_con_saldo(session: Session) -> list[ClienteEnLista]:
     ]
 
 
-def obtener(session: Session, cliente_id: uuid.UUID) -> Cliente:
+def obtener(session: Session, cliente_id: int) -> Cliente:
     cliente = session.get(Cliente, cliente_id)
     if cliente is None:
         raise NoEncontrado(CLIENTE_ID_NO_EXISTE)
     return cliente
 
 
-def actualizar_cliente(session: Session, cliente_id: uuid.UUID, datos: ClienteNuevo) -> Cliente:
+def actualizar_cliente(session: Session, cliente_id: int, datos: ClienteNuevo) -> Cliente:
     """Corrige los datos del cliente. El teléfono puede cambiar si no es de otro cliente."""
     cliente = obtener(session, cliente_id)
     otro = buscar_por_telefono(session, datos.telefono)

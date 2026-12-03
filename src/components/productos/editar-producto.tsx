@@ -3,7 +3,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { LoaderCircle, Plus, Trash2 } from "lucide-react";
 
-import { api, ApiError, type Producto, type ProductoEditado, type Proveedor } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type Id,
+  type Producto,
+  type ProductoEditado,
+  type Proveedor,
+} from "@/lib/api";
 import { formatearPesos } from "@/lib/formato";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +52,7 @@ export function EditarProducto({
   producto: Producto;
   onGuardado: (producto: Producto) => void;
   onCancelar: () => void;
-  onAbrirExistente: (id: string) => void;
+  onAbrirExistente: (id: Id) => void;
 }) {
   const [datos, setDatos] = useState({
     nombre: producto.nombre,
@@ -61,7 +68,7 @@ export function EditarProducto({
   );
   const [catalogo, setCatalogo] = useState<Proveedor[]>([]);
   const [errores, setErrores] = useState<Errores>({});
-  const [existente, setExistente] = useState<string | null>(null);
+  const [existente, setExistente] = useState<Id | null>(null);
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
@@ -237,7 +244,11 @@ export function EditarProducto({
                   <select
                     id={idProveedor}
                     value={f.proveedor_id ?? ""}
-                    onChange={(e) => cambiarFila(f.clave, { proveedor_id: e.target.value || null })}
+                    onChange={(e) =>
+                      cambiarFila(f.clave, {
+                        proveedor_id: e.target.value ? Number(e.target.value) : null,
+                      })
+                    }
                     className={claseCampo}
                   >
                     {(sinProveedor || f.proveedor_id === null) && (

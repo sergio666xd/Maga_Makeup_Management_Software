@@ -4,7 +4,6 @@ Las deudas se crean con el punto único de HU10 (`al_cambiar_estado`). Las deuda
 se insertan a mano porque el cierre automático llega con HU16.
 """
 
-import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
@@ -84,7 +83,6 @@ def _deudas_de_laura(db: Session, cliente: Cliente, productos: list[Producto]) -
 
 def _otro_cliente(db: Session) -> Cliente:
     otro = Cliente(
-        id=uuid.uuid4(),
         nombre="Marta Ríos",
         telefono="3014440000",
         direccion_trabajo="CC Unicentro, local 5",
@@ -108,7 +106,7 @@ def test_hu11_e1_muestra_cliente_compras_abonos_y_saldo(
     assert respuesta.status_code == 200
     estado = respuesta.json()
     assert estado["cliente"] == {
-        "id": str(cliente.id),
+        "id": cliente.id,
         "nombre": "Laura Gómez",
         "telefono": "3005550112",
     }
@@ -194,7 +192,7 @@ def test_hu11_e2_pdf_tiene_la_misma_informacion_que_la_pantalla(
     for compra in pantalla["compras"]:
         fecha = formatear_fecha(datetime.fromisoformat(compra["fecha_compra"]))
         esperado += [
-            f"Pedido #{compra['pedido_consecutivo']}",
+            f"Pedido #{compra['pedido_id']}",
             fecha,
             formatear_pesos(compra["valor_compra"]),
             formatear_pesos(compra["saldo"]),
@@ -302,7 +300,7 @@ def test_hu11_e4_cliente_sin_movimientos_no_exporta_pdf(contador: TestClient, cl
 
 def test_hu11_cliente_inexistente_responde_404(contador: TestClient):
     for ruta in ("estado-de-cuenta", "estado-de-cuenta.pdf"):
-        respuesta = contador.get(f"/api/clientes/{uuid.uuid4()}/{ruta}")
+        respuesta = contador.get(f"/api/clientes/{900001}/{ruta}")
         assert respuesta.status_code == 404
         assert respuesta.json() == {"detail": "El cliente no existe."}
 
@@ -361,7 +359,7 @@ def test_hu11_buscar_cliente_por_nombre_sin_distinguir_mayusculas(
 
     assert respuesta.status_code == 200
     assert respuesta.json() == [
-        {"id": str(cliente.id), "nombre": "Laura Gómez", "telefono": "3005550112"}
+        {"id": cliente.id, "nombre": "Laura Gómez", "telefono": "3005550112"}
     ]
 
 

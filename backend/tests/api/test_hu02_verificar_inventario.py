@@ -13,9 +13,9 @@ from backend.modelos import DetallePedido, Producto
 
 def _pedido(cliente, lineas: list[tuple[Producto, int]], **cambios) -> dict:
     datos = {
-        "cliente_id": str(cliente.id),
+        "cliente_id": cliente.id,
         "modalidad_pago": "contado",
-        "lineas": [{"producto_id": str(p.id), "cantidad": cantidad} for p, cantidad in lineas],
+        "lineas": [{"producto_id": p.id, "cantidad": cantidad} for p, cantidad in lineas],
     }
     datos.update(cambios)
     return datos
@@ -143,8 +143,8 @@ def test_hu02_e1_e2_calculo_previo_muestra_existencias_sin_guardar(
         "/api/pedidos/calculo",
         json={
             "lineas": [
-                {"producto_id": str(labial.id), "cantidad": 2},
-                {"producto_id": str(polvo.id), "cantidad": 1},
+                {"producto_id": labial.id, "cantidad": 2},
+                {"producto_id": polvo.id, "cantidad": 1},
             ]
         },
     )
@@ -154,14 +154,14 @@ def test_hu02_e1_e2_calculo_previo_muestra_existencias_sin_guardar(
     assert calculo["requiere_compra"] is True
     por_producto = {linea["producto_id"]: linea for linea in calculo["lineas"]}
     assert (
-        por_producto[str(labial.id)]["disponible"],
-        por_producto[str(labial.id)]["existencia"],
-        por_producto[str(labial.id)]["faltantes"],
+        por_producto[labial.id]["disponible"],
+        por_producto[labial.id]["existencia"],
+        por_producto[labial.id]["faltantes"],
     ) == (True, 10, 0)
     assert (
-        por_producto[str(polvo.id)]["disponible"],
-        por_producto[str(polvo.id)]["existencia"],
-        por_producto[str(polvo.id)]["faltantes"],
+        por_producto[polvo.id]["disponible"],
+        por_producto[polvo.id]["existencia"],
+        por_producto[polvo.id]["faltantes"],
     ) == (False, 0, 1)
     assert db.scalar(select(DetallePedido)) is None
 

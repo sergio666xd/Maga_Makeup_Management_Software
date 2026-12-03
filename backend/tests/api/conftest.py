@@ -2,12 +2,10 @@
 datos de ejemplo. Ninguna prueba toca Supabase."""
 
 import base64
-import uuid
 from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from backend.main import app
@@ -36,21 +34,6 @@ class AlmacenEnMemoria:
 
 @pytest.fixture
 def almacen(db: Session) -> Iterator[AlmacenEnMemoria]:
-    # SQLite no tiene columnas identity: este disparador imita el consecutivo de Postgres.
-    db.execute(
-        text(
-            """
-            CREATE TRIGGER pedidos_consecutivo AFTER INSERT ON pedidos
-            WHEN NEW.consecutivo IS NULL
-            BEGIN
-              UPDATE pedidos
-              SET consecutivo = (SELECT COALESCE(MAX(consecutivo), 0) + 1 FROM pedidos)
-              WHERE id = NEW.id;
-            END
-            """
-        )
-    )
-    db.commit()
     doble = AlmacenEnMemoria()
     app.dependency_overrides[get_almacen_imagenes] = lambda: doble
     yield doble
@@ -78,7 +61,6 @@ def contador(client: TestClient, almacen: AlmacenEnMemoria) -> TestClient:
 @pytest.fixture
 def cliente(db: Session) -> Cliente:
     cliente = Cliente(
-        id=uuid.uuid4(),
         nombre="Laura Gómez",
         telefono="3005550112",
         direccion_trabajo="CC Monterrey, piso 2",
@@ -92,10 +74,11 @@ def cliente(db: Session) -> Cliente:
 
 @pytest.fixture
 def productos(db: Session) -> list[Producto]:
-    proveedor = Proveedor(id=uuid.uuid4(), nombre="Distribuidora Ejemplo", telefono="3110000000")
+    proveedor = Proveedor(nombre="Distribuidora Ejemplo", telefono="3110000000")
+    db.add(proveedor)
+    db.flush()  # la base de datos le da su id
     lista = [
         Producto(
-            id=uuid.uuid4(),
             nombre="Labial mate",
             marca="Marca A",
             peso="4 g",
@@ -106,7 +89,6 @@ def productos(db: Session) -> list[Producto]:
             proveedores=[ProductoProveedor(proveedor_id=proveedor.id, precio_compra=12_000)],
         ),
         Producto(
-            id=uuid.uuid4(),
             nombre="Polvo compacto",
             marca="Marca B",
             precio_compra=20_000,
@@ -116,7 +98,6 @@ def productos(db: Session) -> list[Producto]:
             proveedores=[ProductoProveedor(precio_compra=20_000)],
         ),
     ]
-    db.add(proveedor)
     db.add_all(lista)
     db.commit()
     return lista

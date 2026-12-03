@@ -1,20 +1,19 @@
 """Reglas de inventario: disponibilidad por producto y si el pedido requiere compra (HU02)."""
 
-import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class ItemInventario:
-    producto_id: uuid.UUID
+    producto_id: int
     cantidad: int
     existencia: int
 
 
 @dataclass(frozen=True)
 class DisponibilidadLinea:
-    producto_id: uuid.UUID
+    producto_id: int
     cantidad: int
     existencia: int
     disponible: bool
@@ -37,7 +36,7 @@ def esta_agotado(existencia: int) -> bool:
     return existencia <= 0
 
 
-def verificar_linea(producto_id: uuid.UUID, cantidad: int, existencia: int) -> DisponibilidadLinea:
+def verificar_linea(producto_id: int, cantidad: int, existencia: int) -> DisponibilidadLinea:
     """Evalúa un producto del pedido y calcula su estado y unidades faltantes (HU02, E1 y E2)."""
     existencia_actual = max(existencia, 0)
     faltantes = unidades_faltantes(cantidad, existencia_actual)

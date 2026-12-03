@@ -16,7 +16,7 @@ class Conflicto(Exception):
     `existente_id`: el registro que ya existe, para que la interfaz lo pueda abrir.
     """
 
-    def __init__(self, campo: str, mensaje: str, existente_id: str | None = None):
+    def __init__(self, campo: str, mensaje: str, existente_id: int | None = None):
         super().__init__(mensaje)
         self.campo = campo
         self.mensaje = mensaje

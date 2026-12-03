@@ -1,6 +1,5 @@
 """Pedidos (HU01, HU02, HU03): registrar, listar, calcular el total y verificar el inventario."""
 
-import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, status
@@ -38,7 +37,7 @@ def registrar_pedido(
     session: Annotated[Session, Depends(get_session)],
     usuario: Annotated[CurrentUser, Depends(current_user)],
 ) -> PedidoSalida:
-    """Guarda el pedido con número consecutivo (HU01 E1) y verifica sus existencias (HU02).
+    """Guarda el pedido con su número (HU01 E1) y verifica sus existencias (HU02).
 
     Queda Registrado, o Esperando cuota inicial si es a crédito desde $100.000 (HU03, RN01).
     """
@@ -59,7 +58,7 @@ def listar_pedidos(
     session: Annotated[Session, Depends(get_session)],
     estado: Annotated[EstadoPedido | None, Query()] = None,
     requiere_compra: Annotated[bool | None, Query()] = None,
-    cliente_id: Annotated[uuid.UUID | None, Query()] = None,
+    cliente_id: Annotated[int | None, Query()] = None,
 ) -> list[PedidoEnLista]:
     """Los pedidos más recientes primero. `requiere_compra` filtra por faltantes (HU02) y
     `cliente_id` deja solo los de un cliente (sección Clientes)."""

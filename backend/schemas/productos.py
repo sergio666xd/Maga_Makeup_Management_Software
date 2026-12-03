@@ -1,6 +1,5 @@
 import base64
 import binascii
-import uuid
 from datetime import datetime
 from typing import Any
 
@@ -100,7 +99,7 @@ class ProductoNuevo(_DatosProducto):
 
     precio_compra: int = Field(None, validate_default=True)
     existencia: int = Field(None, validate_default=True)
-    proveedor_id: uuid.UUID | None = None
+    proveedor_id: int | None = None
     imagen: bytes = Field(None, validate_default=True)
 
     @field_validator("precio_compra", mode="before")
@@ -130,7 +129,7 @@ class ProductoNuevo(_DatosProducto):
 class PrecioProveedor(BaseModel):
     """Un proveedor del producto y su precio de compra. Sin proveedor: `proveedor_id` null."""
 
-    proveedor_id: uuid.UUID | None = None
+    proveedor_id: int | None = None
     precio_compra: int = Field(None, validate_default=True)
 
     @field_validator("precio_compra", mode="before")
@@ -199,7 +198,7 @@ class AjusteNuevo(BaseModel):
 
 
 class PrecioProveedorSalida(BaseModel):
-    proveedor_id: uuid.UUID | None
+    proveedor_id: int | None
     proveedor_nombre: str | None
     precio_compra: int
 
@@ -207,7 +206,7 @@ class PrecioProveedorSalida(BaseModel):
 class ProductoSalida(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: uuid.UUID
+    id: int
     nombre: str
     marca: str
     peso: str | None
@@ -226,12 +225,12 @@ class ProductoSalida(BaseModel):
 class ProveedorSalida(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: uuid.UUID
+    id: int
     nombre: str
 
 
 class AjusteSalida(BaseModel):
-    id: uuid.UUID
+    id: int
     existencia_anterior: int
     existencia_nueva: int
     motivo: str

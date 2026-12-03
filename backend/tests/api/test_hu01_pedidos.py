@@ -9,11 +9,11 @@ from backend.modelos import DetallePedido, Pedido
 
 def _pedido(cliente, productos, **cambios) -> dict:
     datos = {
-        "cliente_id": str(cliente.id),
+        "cliente_id": cliente.id,
         "modalidad_pago": "contado",
         "lineas": [
-            {"producto_id": str(productos[0].id), "cantidad": 2},
-            {"producto_id": str(productos[1].id), "cantidad": 1},
+            {"producto_id": productos[0].id, "cantidad": 2},
+            {"producto_id": productos[1].id, "cantidad": 1},
         ],
     }
     datos.update(cambios)
@@ -35,7 +35,7 @@ def test_hu01_e1_pedido_de_contado_queda_registrado_con_consecutivo(
 
     assert respuesta.status_code == 201
     pedido = respuesta.json()
-    assert pedido["consecutivo"] == 1
+    assert pedido["id"] == 1
     assert pedido["estado"] == "registrado"
     assert pedido["estado_pago"] == "pendiente_de_pago"
     assert pedido["total"] == 2 * 25_000 + 38_000
@@ -58,8 +58,7 @@ def test_hu01_e1_credito_menor_a_100000_queda_registrado(duena: TestClient, clie
 
 def test_hu01_e1_consecutivos_crecen_de_uno_en_uno(duena: TestClient, cliente, productos):
     numeros = [
-        duena.post("/api/pedidos", json=_pedido(cliente, productos)).json()["consecutivo"]
-        for _ in range(3)
+        duena.post("/api/pedidos", json=_pedido(cliente, productos)).json()["id"] for _ in range(3)
     ]
 
     assert numeros == [1, 2, 3]
@@ -67,8 +66,8 @@ def test_hu01_e1_consecutivos_crecen_de_uno_en_uno(duena: TestClient, cliente, p
 
 def test_hu01_e1_producto_repetido_se_suma_en_una_linea(duena: TestClient, cliente, productos):
     lineas = [
-        {"producto_id": str(productos[0].id), "cantidad": 1},
-        {"producto_id": str(productos[0].id), "cantidad": 2},
+        {"producto_id": productos[0].id, "cantidad": 1},
+        {"producto_id": productos[0].id, "cantidad": 2},
     ]
 
     pedido = duena.post("/api/pedidos", json=_pedido(cliente, productos, lineas=lineas)).json()
@@ -97,7 +96,7 @@ def test_hu01_e1_domicilio_sin_direccion_usa_la_de_trabajo(duena: TestClient, cl
 
 def test_hu01_e1_pedido_sin_revisar_existencias(duena: TestClient, cliente, productos):
     # El polvo tiene 0 unidades: HU01 lo deja registrar; HU02 verifica el inventario.
-    lineas = [{"producto_id": str(productos[1].id), "cantidad": 5}]
+    lineas = [{"producto_id": productos[1].id, "cantidad": 5}]
 
     respuesta = duena.post("/api/pedidos", json=_pedido(cliente, productos, lineas=lineas))
 
@@ -124,8 +123,8 @@ def test_hu01_e2_cantidad_vacia_o_cero_no_guarda(
     duena: TestClient, db: Session, cliente, productos
 ):
     lineas = [
-        {"producto_id": str(productos[0].id), "cantidad": 0},
-        {"producto_id": str(productos[1].id)},
+        {"producto_id": productos[0].id, "cantidad": 0},
+        {"producto_id": productos[1].id},
     ]
 
     respuesta = duena.post("/api/pedidos", json=_pedido(cliente, productos, lineas=lineas))
@@ -163,7 +162,7 @@ def test_hu01_e2_senala_todos_los_datos_que_faltan_a_la_vez(duena: TestClient, d
 
 
 def test_hu01_contado_desde_100000_si_se_guarda(duena: TestClient, cliente, productos):
-    lineas = [{"producto_id": str(productos[0].id), "cantidad": 4}]
+    lineas = [{"producto_id": productos[0].id, "cantidad": 4}]
 
     respuesta = duena.post("/api/pedidos", json=_pedido(cliente, productos, lineas=lineas))
 
@@ -177,7 +176,7 @@ def test_hu01_lista_de_pedidos_mas_recientes_primero(contador: TestClient, clien
 
     lista = contador.get("/api/pedidos").json()
 
-    assert [p["consecutivo"] for p in lista] == [2, 1]
+    assert [p["id"] for p in lista] == [2, 1]
     assert lista[0]["cantidad_productos"] == 3
     assert lista[0]["cliente"]["nombre"] == "Laura Gómez"
 

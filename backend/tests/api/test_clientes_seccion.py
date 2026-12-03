@@ -6,8 +6,6 @@ E5 Datos inválidos · E6 Teléfono de otro cliente · E7 Cliente inexistente ·
 E9 Pedidos del cliente.
 """
 
-import uuid
-
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -29,7 +27,6 @@ def _campos(respuesta) -> dict[str, str]:
 
 def _otro_cliente(db: Session, nombre: str, telefono: str) -> Cliente:
     otro = Cliente(
-        id=uuid.uuid4(),
         nombre=nombre,
         telefono=telefono,
         direccion_trabajo="CC Unicentro",
@@ -84,7 +81,7 @@ def test_clientes_e1_lista_todos_en_orden_alfabetico_con_saldo_de_deudas_abierta
     assert respuesta.status_code == 200
     filas = respuesta.json()
     assert [f["nombre"] for f in filas] == ["andrea Pérez", "Laura Gómez"]
-    assert filas[0]["id"] == str(andrea.id)
+    assert filas[0]["id"] == andrea.id
     assert filas[0]["saldo_pendiente"] == 0
     assert filas[1]["saldo_pendiente"] == 55_000
     assert filas[1]["numero_local"] == "214"
@@ -166,7 +163,7 @@ def test_clientes_e6_telefono_de_otro_cliente_responde_409(
 
 
 def test_clientes_e7_cliente_inexistente_responde_404(duena: TestClient):
-    falso = uuid.uuid4()
+    falso = 900001
 
     assert duena.get(f"/api/clientes/{falso}").status_code == 404
     respuesta = duena.put(f"/api/clientes/{falso}", json=DATOS)
@@ -188,15 +185,21 @@ def test_clientes_e9_pedidos_filtrados_por_cliente_mas_reciente_primero(
     _pedido(db, otro, productos[0])
     segundo = _pedido(db, cliente, productos[0], 2)
 
-    respuesta = duena.get("/api/pedidos", params={"cliente_id": str(cliente.id)})
+    respuesta = duena.get("/api/pedidos", params={"cliente_id": cliente.id})
 
     assert respuesta.status_code == 200
-    assert [p["id"] for p in respuesta.json()] == [str(segundo.id), str(primero.id)]
+    assert [p["id"] for p in respuesta.json()] == [segundo.id, primero.id]
     assert {p["cliente"]["telefono"] for p in respuesta.json()} == {"3005550112"}
 
 
 def test_clientes_e9_cliente_sin_pedidos_recibe_lista_vacia(duena: TestClient, cliente: Cliente):
-    respuesta = duena.get("/api/pedidos", params={"cliente_id": str(cliente.id)})
+    respuesta = duena.get("/api/pedidos", params={"cliente_id": cliente.id})
 
     assert respuesta.status_code == 200
     assert respuesta.json() == []
+
+
+def test_ids_cliente_con_id_que_no_es_entero_responde_422(duena: TestClient):
+    respuesta = duena.get("/api/clientes/11111111-1111-1111-1111-111111111111")
+
+    assert respuesta.status_code == 422
