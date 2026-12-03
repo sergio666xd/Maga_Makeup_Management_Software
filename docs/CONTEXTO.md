@@ -45,7 +45,7 @@ Los procesos de control de existencias, cálculo de deudas y cobranza son **manu
 
 Un sistema de información que **controla cada pedido desde que el cliente lo solicita hasta que su deuda queda saldada**. **No incluye nómina ni contabilidad general.** Tampoco hay integración bancaria: los pagos se confirman a mano.
 
-1. **Pedido y compra al proveedor.** La Dueña registra al cliente (teléfono obligatorio, es su identificador) y los productos que pide. El sistema verifica el inventario y calcula el total. Si el pedido es a crédito desde $100.000, queda esperando cuota inicial y solo pasa a compra cuando la cuota se paga. La compra al proveedor se registra con la revisión de calidad, cambios de precio y faltantes.
+1. **Pedido y compra al proveedor.** La Dueña registra al cliente (teléfono obligatorio, es su identificador) y los productos que pide. El sistema verifica el inventario y calcula el total. Si el pedido es a crédito desde $100.000, requiere cuota inicial: la Dueña la fija al registrarlo o después (mientras tanto queda *Cuota inicial por fijar*), y solo pasa a compra cuando la cuota se paga. La compra al proveedor se registra con la revisión de calidad, cambios de precio y faltantes.
 2. **Bodega, despacho y entrega.** Al llegar los productos, el inventario se actualiza. Para despachar, el sistema verifica condiciones de entrega acordadas, unidades disponibles y pagos requeridos, y se asigna un mensajero (puede llevar varios pedidos de destinos cercanos) o se deja listo para recoger en bodega. Se registra el resultado de la entrega; si nadie recibe o el cliente devuelve productos, vuelven a la bodega y el sistema decide quién paga el envío.
 3. **Ventas, cartera y cobro.** El sistema genera la deuda automáticamente en el momento que corresponde, agrega al cliente a la lista de deudores, mantiene el estado de cuenta actualizado y lo envía por WhatsApp cada quincena. Se registran los abonos (efectivo o transferencia) y, cuando el saldo llega a $0, el sistema cierra la deuda, cierra el pedido y retira al cliente de la lista de deudores.
 
@@ -68,9 +68,11 @@ Datos que maneja: clientes, proveedores, productos, mensajeros, pedidos, compras
 ## 5. Ciclo de vida de un pedido
 
 ```
-Registrado ──(crédito ≥ $100.000)──▶ Esperando cuota inicial ──(pago completo)──▶ Cuota Inicial Abonada
-    │                                                                              │
-    └──(contado o < $100.000, y faltan productos)──▶ Autorizado ◀──(faltan productos)┘
+Crédito ≥ $100.000:
+  Cuota inicial por fijar ──(se fija la cuota)──▶ Esperando cuota inicial ──(pago completo)──▶ Cuota Inicial Abonada
+  (si la cuota se fija al registrar el pedido, nace directo en Esperando cuota inicial)            │
+                                                                                                    │
+Registrado ──(contado o < $100.000, y faltan productos)──▶ Autorizado ◀──(faltan productos)─────────┘
                                                           │
                                       compra al proveedor + llegada a bodega
                                                           ▼

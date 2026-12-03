@@ -42,10 +42,17 @@ const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : vari
  * que le pide atención a cada rol (CLAUDE.md, "Panel de cada rol"; docs/diseno.md).
  */
 function pendientesDe(rol: Role, d: Inicio): Pendiente[] {
+  const cuotaPorFijar: Pendiente = {
+    clave: "cuota-por-fijar",
+    cuantos: d.cuota_inicial_por_fijar,
+    texto: (n) => `${plural(n, "pedido", "pedidos")} sin cuota inicial fijada`,
+    ruta: "/pedidos?filtro=cuota_inicial_por_fijar",
+    Icono: HandCoins,
+  };
   const cuota: Pendiente = {
     clave: "cuota",
     cuantos: d.esperando_cuota_inicial,
-    texto: (n) => `${plural(n, "pedido espera", "pedidos esperan")} la cuota inicial`,
+    texto: (n) => `${plural(n, "pedido espera", "pedidos esperan")} el pago de la cuota inicial`,
     ruta: "/pedidos?filtro=esperando_cuota_inicial",
     Icono: HandCoins,
   };
@@ -77,7 +84,7 @@ function pendientesDe(rol: Role, d: Inicio): Pendiente[] {
     ruta: "/cartera",
     Icono: Clock,
   };
-  const orden = rol === "duena" ? [cuota, contado, compra, agotados] : [antiguas, agotados];
+  const orden = rol === "duena" ? [cuotaPorFijar, cuota, contado, compra, agotados] : [antiguas, agotados];
   return orden.filter((p) => p.cuantos > 0);
 }
 

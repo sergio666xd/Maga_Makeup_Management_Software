@@ -93,6 +93,7 @@ export type ModalidadEntrega = "domicilio" | "bodega";
 /** Valores de pedidos.estado (docs/arquitectura.md#estados-del-pedido). */
 export type EstadoPedido =
   | "registrado"
+  | "cuota_inicial_por_fijar"
   | "esperando_cuota_inicial"
   | "cuota_inicial_abonada"
   | "autorizado"
@@ -380,6 +381,7 @@ export type Inicio = {
   clientes_con_saldo: number;
   pedidos_en_curso: number;
   productos_agotados: number;
+  cuota_inicial_por_fijar: number;
   esperando_cuota_inicial: number;
   contado_sin_pagar: number;
   requieren_compra: number;

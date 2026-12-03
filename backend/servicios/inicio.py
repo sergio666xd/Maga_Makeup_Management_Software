@@ -15,6 +15,7 @@ from backend.reglas.inicio import (
     ESTADOS_TERMINADOS,
     LIMITE_LISTA_INICIO,
     contado_sin_pagar,
+    cuota_inicial_por_fijar,
     deuda_antigua,
     dias_desde,
     esperando_cuota_inicial,
@@ -73,6 +74,7 @@ def resumen(session: Session, ahora: datetime | None = None) -> Inicio:
         clientes_con_saldo=len(por_cliente),
         pedidos_en_curso=len(pedidos),
         productos_agotados=len(agotados),
+        cuota_inicial_por_fijar=sum(cuota_inicial_por_fijar(p.estado) for p in pedidos),
         esperando_cuota_inicial=sum(esperando_cuota_inicial(p.estado) for p in pedidos),
         contado_sin_pagar=sum(
             contado_sin_pagar(p.modalidad_pago, p.estado_pago, p.estado) for p in pedidos

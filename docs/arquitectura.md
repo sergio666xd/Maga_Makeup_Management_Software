@@ -125,7 +125,7 @@ Vistas derivadas (no se guardan a mano, así se cumple RN07):
 
 - Endpoints: `GET /api/clientes?telefono=`, `POST /api/clientes`, `GET /api/productos?q=`, `POST /api/productos`, `GET /api/productos/{id}/imagen`, `GET /api/proveedores`, `GET /api/pedidos`, `POST /api/pedidos`. Todos con `current_user`.
 - El total lo calcula el backend con `calcular_total` (`backend/reglas/pedido.py`) y el precio de venta queda congelado en `detalle_pedido.valor_unitario`. Un producto repetido en el pedido se suma en una sola línea.
-- El estado inicial lo decide `estado_inicial` (`backend/reglas/pedido.py`, HU03): un pedido a crédito con total ≥ $100.000 queda en `esperando_cuota_inicial` con `cuota_inicial` vacía; los demás quedan en `registrado` (contado con `estado_pago = pendiente_de_pago`).
+- El estado inicial lo decide `estado_inicial` (`backend/reglas/pedido.py`, HU03): un pedido a crédito con total ≥ $100.000 queda en `cuota_inicial_por_fijar` si se guarda sin valor de cuota, o en `esperando_cuota_inicial` si la cuota se fija al registrarlo (HU04); los demás quedan en `registrado` (contado con `estado_pago = pendiente_de_pago`).
 - La respuesta de `POST /api/pedidos` incluye `requiere_cuota_inicial` (RN01).
 - La imagen del producto llega en base64 dentro del JSON (JPG, PNG o WebP de máximo 2 MB) para no agregar dependencias de formularios multipart. El backend la sube al bucket privado `productos` (necesita `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`); sin ellas, en local se guarda en `IMAGENES_DIR` y en Vercel responde `503`. El navegador la pide a `/api/productos/{id}/imagen`, que exige sesión.
 
@@ -198,9 +198,9 @@ Pedido de Sergio (2 dic 2026): una sección para ver a todos los clientes, corre
 
 ### Inicio por rol (no es una HU)
 
-- `GET /api/inicio` (`current_user`) devuelve, para los tres roles por igual, los indicadores (`cartera_por_cobrar`, `clientes_con_saldo`, `pedidos_en_curso`, `productos_agotados`), los pendientes de la Dueña (`esperando_cuota_inicial`, `contado_sin_pagar`, `requieren_compra`, `agotados`) y los del Contador (`mayor_saldo`, `deudas_antiguas`, `deudas_antiguas_lista`). Solo lee.
+- `GET /api/inicio` (`current_user`) devuelve, para los tres roles por igual, los indicadores (`cartera_por_cobrar`, `clientes_con_saldo`, `pedidos_en_curso`, `productos_agotados`), los pendientes de la Dueña (`cuota_inicial_por_fijar`, `esperando_cuota_inicial`, `contado_sin_pagar`, `requieren_compra`, `agotados`) y los del Contador (`mayor_saldo`, `deudas_antiguas`, `deudas_antiguas_lista`). Solo lee.
 - Qué cuenta como pendiente vive en `backend/reglas/inicio.py`: un pedido está en curso hasta *Entregado* o *Cerrado*; una deuda es antigua si sigue abierta hace más de 30 días (`DIAS_DEUDA_ANTIGUA`; con HU14 se medirá desde el último abono). Las listas cortas traen hasta 5 filas (`LIMITE_LISTA_INICIO`).
-- El frontend (`src/components/inicio/inicio-por-rol.tsx`) solo decide el orden según `role`. Los pendientes enlazan a `/pedidos?filtro=esperando_cuota_inicial|pendiente_de_pago|requiere_compra` e `/inventario?filtro=agotados`, que abren la lista con ese filtro.
+- El frontend (`src/components/inicio/inicio-por-rol.tsx`) solo decide el orden según `role`. Los pendientes enlazan a `/pedidos?filtro=cuota_inicial_por_fijar|esperando_cuota_inicial|pendiente_de_pago|requiere_compra` e `/inventario?filtro=agotados`, que abren la lista con ese filtro.
 - Cada HU nueva agrega aquí sus campos (ver CLAUDE.md, "Panel de cada rol").
 
 ### Demostración del sprint 1 (no es una HU)
@@ -221,7 +221,8 @@ HU10 y HU11 dependen de estados que llegan después: *Cuota Inicial Abonada* (HU
 | Valor | Significado | Se llega cuando |
 | --- | --- | --- |
 | `registrado` | Pedido guardado | Se crea un pedido que no requiere cuota inicial (HU01) |
-| `esperando_cuota_inicial` | Falta pagar la cuota | Se crea un pedido a crédito con total ≥ $100.000 (HU03). HU04 registra el valor de la cuota y su pago |
+| `cuota_inicial_por_fijar` | Falta fijar el valor de la cuota | Se crea un pedido a crédito con total ≥ $100.000 sin valor de cuota (HU03) |
+| `esperando_cuota_inicial` | Cuota fijada, falta su pago | La Dueña fija la cuota al registrar el pedido o después ($10.000–$100.000, HU04) |
 | `cuota_inicial_abonada` | Cuota pagada completa | Se registra el pago de la cuota; se crea la deuda (HU04, HU10) |
 | `autorizado` | Compra al proveedor autorizada | Requiere compra y (no requiere cuota, o ya está abonada) (HU05) |
 | `listo_para_recoger` | Listo en bodega | Pasa la verificación de despacho con modalidad bodega (HU08) |

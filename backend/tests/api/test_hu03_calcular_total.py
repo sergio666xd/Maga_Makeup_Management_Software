@@ -79,7 +79,7 @@ def test_hu03_e3_credito_desde_100000_requiere_cuota(duena: TestClient, producto
     assert mayor.json()["requiere_cuota_inicial"] is True
 
 
-def test_hu03_e3_credito_desde_100000_se_guarda_esperando_cuota_inicial(
+def test_hu03_e3_credito_desde_100000_sin_cuota_se_guarda_cuota_inicial_por_fijar(
     duena: TestClient, cliente, productos
 ):
     labial, _ = productos
@@ -96,7 +96,7 @@ def test_hu03_e3_credito_desde_100000_se_guarda_esperando_cuota_inicial(
     assert respuesta.status_code == 201
     pedido = respuesta.json()
     assert pedido["total"] == 100_000
-    assert pedido["estado"] == "esperando_cuota_inicial"
+    assert pedido["estado"] == "cuota_inicial_por_fijar"
     assert pedido["estado_pago"] is None
     assert pedido["requiere_cuota_inicial"] is True
 

@@ -37,6 +37,7 @@ class Inicio(BaseModel):
     pedidos_en_curso: int
     productos_agotados: int
     # Dueña: pedidos que esperan algo de ella.
+    cuota_inicial_por_fijar: int
     esperando_cuota_inicial: int
     contado_sin_pagar: int
     requieren_compra: int

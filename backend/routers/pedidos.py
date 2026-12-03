@@ -21,6 +21,7 @@ router = APIRouter(prefix="/pedidos", tags=["pedidos"])
 
 EstadoPedido = Literal[
     "registrado",
+    "cuota_inicial_por_fijar",
     "esperando_cuota_inicial",
     "cuota_inicial_abonada",
     "autorizado",

@@ -13,6 +13,7 @@ type Tono =
 /** Nombre legible y tono de cada estado (docs/diseno.md, "Badges de estado del pedido"). */
 const ESTADOS: Record<Estado | EstadoPago, { texto: string; tono: Tono }> = {
   registrado: { texto: "Registrado", tono: "neutro" },
+  cuota_inicial_por_fijar: { texto: "Cuota inicial por fijar", tono: "advertencia" },
   esperando_cuota_inicial: { texto: "Esperando cuota inicial", tono: "advertencia" },
   cuota_inicial_abonada: { texto: "Cuota Inicial Abonada", tono: "marca" },
   autorizado: { texto: "Autorizado", tono: "informacion" },

@@ -7,6 +7,7 @@ No es una HU: cada HU nueva agrega aquí lo que aporta al Inicio (CLAUDE.md, "Pa
 from datetime import UTC, datetime
 
 ESTADOS_TERMINADOS = frozenset({"entregado", "cerrado"})
+ESTADO_CUOTA_POR_FIJAR = "cuota_inicial_por_fijar"
 ESTADO_ESPERANDO_CUOTA = "esperando_cuota_inicial"
 PAGO_PENDIENTE = "pendiente_de_pago"
 
@@ -19,8 +20,13 @@ def pedido_en_curso(estado: str) -> bool:
     return estado not in ESTADOS_TERMINADOS
 
 
+def cuota_inicial_por_fijar(estado: str) -> bool:
+    """Crédito desde $100.000 al que la Dueña aún no le fija el valor de la cuota (RN01, HU04)."""
+    return estado == ESTADO_CUOTA_POR_FIJAR
+
+
 def esperando_cuota_inicial(estado: str) -> bool:
-    """Crédito desde $100.000 que aún no paga la cuota inicial (RN01, HU04)."""
+    """Crédito desde $100.000 con la cuota fijada que aún no se paga (RN01, HU04)."""
     return estado == ESTADO_ESPERANDO_CUOTA
 
 

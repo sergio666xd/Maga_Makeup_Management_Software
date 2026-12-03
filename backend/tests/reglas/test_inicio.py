@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 from backend.reglas.inicio import (
     contado_sin_pagar,
+    cuota_inicial_por_fijar,
     deuda_antigua,
     dias_desde,
     esperando_cuota_inicial,
@@ -23,7 +24,13 @@ def test_inicio_pedido_en_curso_hasta_entregar_o_cerrar() -> None:
 
 def test_inicio_duena_ve_pedidos_esperando_cuota_inicial() -> None:
     assert esperando_cuota_inicial("esperando_cuota_inicial")
+    assert not esperando_cuota_inicial("cuota_inicial_por_fijar")
     assert not esperando_cuota_inicial("cuota_inicial_abonada")
+
+
+def test_inicio_duena_ve_pedidos_con_cuota_inicial_por_fijar() -> None:
+    assert cuota_inicial_por_fijar("cuota_inicial_por_fijar")
+    assert not cuota_inicial_por_fijar("esperando_cuota_inicial")
 
 
 def test_inicio_duena_ve_contado_sin_pagar_solo_si_sigue_en_curso() -> None:

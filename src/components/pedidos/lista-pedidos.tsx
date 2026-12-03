@@ -17,6 +17,7 @@ type Filtro = Estado | "requiere_compra" | "pendiente_de_pago";
 
 /** Filtros que el Inicio puede abrir con `/pedidos?filtro=...`. */
 const FILTROS_DESDE_URL: readonly Filtro[] = [
+  "cuota_inicial_por_fijar",
   "esperando_cuota_inicial",
   "requiere_compra",
   "pendiente_de_pago",
