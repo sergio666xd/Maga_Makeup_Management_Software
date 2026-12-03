@@ -112,7 +112,8 @@ Por ahora **no hay modo oscuro**. Si se agrega, se define con sus propios valore
 
 - **Menú lateral** (fondo crema) con el logo, las secciones y, abajo, el nombre y rol de quien inició sesión. *Configuración* solo aparece para el Administrador. Ítem activo: fondo `--card` y el ícono en `--primary`. Al lado de Pedidos, Cartera e Inventario va un contador (pedidos en curso, deudores, productos con faltantes).
 - **Contenido**: ancho máximo 1240 px, centrado. Encabezado con sobretítulo (sección o fecha), título en Lora y, a la derecha, la acción principal.
-- **Detalle y formularios largos** (detalle de pedido, nuevo pedido): panel lateral derecho (`Sheet` de shadcn, 480 px) en lugar de página nueva, para no perder la lista. La acción del panel va fija abajo.
+- **Detalle y formularios largos** (detalle de pedido, nuevo pedido): panel lateral derecho de 480 px (`PanelLateral` de `src/components/panel-lateral.tsx`) en lugar de página nueva, para no perder la lista. La acción del panel va fija abajo.
+- **Ventanas modales: siempre con `PanelLateral`** (o un componente que cierre su `<dialog>` igual que él). No uses `showModal()` ni un `<dialog>` propio, ni el `Sheet` o el `Dialog` de shadcn, sin cerrarlo en la limpieza del `useEffect`. Con `cacheComponents`, Next no desmonta la página al navegar: la deja oculta y solo corre la limpieza de sus efectos. Una ventana modal que siga abierta deja inerte la página nueva y ningún botón responde (issue #30, PR #31).
 - **Celular** (< 820 px, prefijo `md:` de Tailwind, definido en `globals.css`). **Regla obligatoria (decisión de Sergio, 30 nov 2026): en celular todo cabe en el ancho de la pantalla y nunca hay que deslizar hacia los lados para ver información**, ni en la página ni dentro de una caja. Por eso:
   - **Nada de `overflow-x-auto`, `min-w-[...]` ni anchos fijos** que obliguen a desplazarse de lado. Prohibido también en tablas.
   - **Las tablas se convierten en lista de tarjetas** por debajo de `md`: la tabla va con `hidden md:block` y la lista con `md:hidden`. Cada tarjeta muestra **todos** los datos de la fila (nada se esconde en celular): arriba lo que identifica (número o cliente) y el estado o el monto principal a la derecha; abajo los datos secundarios en una línea de 12 px que puede partirse. Ejemplos: `src/components/pedidos/lista-pedidos.tsx` y `src/components/cartera/lista-deudas.tsx`.
@@ -290,7 +291,7 @@ En el detalle de cada pedido se muestra la línea de tiempo vertical de sus esta
 
 - **Toast** abajo al centro (fondo ciruela, ícono de check) para confirmar acciones que tuvieron efectos automáticos. Debe decir qué pasó, no solo "Guardado": *"Cuota registrada. Se creó la deuda por $146.000 y se autorizó la compra al proveedor."*, *"Saldo en $0. Se cerró la deuda, el pedido pasó a Cerrado y el cliente salió de la lista de deudores."*
 - **Nota en línea** (fondo suave del tono) para explicar una regla en el momento: crédito ≥ $100.000 requiere cuota; contado no genera deuda; faltan unidades y se autoriza la compra.
-- Las acciones que no se pueden deshacer (enviar estados de cuenta por WhatsApp) piden confirmación con un `AlertDialog` que dice a cuántos clientes se envía.
+- Las acciones que no se pueden deshacer (enviar estados de cuenta por WhatsApp) piden confirmación con un `AlertDialog` que dice a cuántos clientes se envía Ese diálogo sigue la regla de las ventanas modales de la sección 5: se cierra al salir de la página.
 
 ### Íconos
 
@@ -361,4 +362,5 @@ Poco y útil:
 - [ ] Cargando, vacío, sin resultados, error y sin permiso están resueltos.
 - [ ] Probé la pantalla a 390 px de ancho y con teclado.
 - [ ] En celular (320, 360 y 390 px) todo cabe en la pantalla: sin desplazamiento lateral y con todos los datos visibles (tablas convertidas en tarjetas).
+- [ ] Las ventanas modales usan `PanelLateral`; probé entrar a otra página desde un enlace dentro del panel y que los botones de esa página respondan.
 - [ ] Capturas de escritorio y celular en el PR.

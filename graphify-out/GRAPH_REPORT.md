@@ -1,17 +1,17 @@
 # Graph Report - Maga_Makeup_Management_Software  (2026-12-03)
 
 ## Corpus Check
-- 176 files · ~79,727 words
+- 176 files · ~79,852 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 5, .mdc 1, .example 1)
 
 ## Summary
-- 1740 nodes · 4381 edges · 90 communities (75 shown, 15 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 155 edges (avg confidence: 0.94)
+- 1740 nodes · 4382 edges · 90 communities (75 shown, 15 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 156 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `84bfbea5`
+- Built from commit: `e43ab5c6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -108,19 +108,19 @@
 7. `Pedido` - 25 edges
 8. `error()` - 25 edges
 9. `NuevoPedido()` - 25 edges
-10. `current_user()` - 24 edges
+10. `Producto` - 24 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Badges de inventario` --references--> `BadgeInventario()`  [INFERRED]
+  docs/diseno.md → src/components/estado-pedido.tsx
+- `7. Dinero, fechas y textos` --references--> `formatearFechaHora()`  [INFERRED]
+  docs/diseno.md → src/lib/formato.ts
+- `Decisión` --references--> `Id`  [INFERRED]
+  docs/decisiones/0004-ids-enteros.md → src/lib/api.ts
 - `6. Convenciones del código` --references--> `current_user()`  [INFERRED]
   AGENTS.md → backend/auth.py
 - `Convenciones` --references--> `current_user()`  [INFERRED]
   CLAUDE.md → backend/auth.py
-- `Stack y comandos` --references--> `current_user()`  [INFERRED]
-  CLAUDE.md → backend/auth.py
-- `6. Convenciones del código` --references--> `current_user()`  [INFERRED]
-  GEMINI.md → backend/auth.py
-- `6. Convenciones del código` --references--> `current_user()`  [INFERRED]
-  .github/copilot-instructions.md → backend/auth.py
 
 ## Import Cycles
 - None detected.
@@ -428,24 +428,24 @@ Cohesion: 0.40
 Nodes (5): 0004 · Ids enteros que suben de uno en uno, Alternativas consideradas, Consecuencias, Contexto, Decisión
 
 ## Knowledge Gaps
-- **3 isolated node(s):** `maga-makeup-api`, `ADR-0003`, `ADR-0003`
+- **3 isolated node(s):** `ADR-0003`, `maga-makeup-api`, `ADR-0003`
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 652 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `esperando_cuota_inicial()` connect `servicios/inicio.py` to `test_pedido.py`, `current_user`?**
-  _High betweenness centrality (0.330) - this node is a cross-community bridge._
+- **Why does `6. Componentes` connect `Guía de diseño de la interfaz` to `servicios/inicio.py`?**
+  _High betweenness centrality (0.313) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `Cliente` (e.g. with `Deuda` and `Pedido`) actually correct?**
   _`Cliente` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `maga-makeup-api`, `ADR-0003`, `ADR-0003` to the rest of the system?**
+- **What connects `ADR-0003`, `maga-makeup-api`, `ADR-0003` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `get_session` be split into smaller, more focused modules?**
   _Cohesion score 0.10336817653890824 - nodes in this community are weakly interconnected._
-- **Why does `6. Componentes` connect `Guía de diseño de la interfaz` to `servicios/inicio.py`?**
-  _High betweenness centrality (0.329) - this node is a cross-community bridge._
+- **Why does `esperando_cuota_inicial()` connect `servicios/inicio.py` to `test_pedido.py`, `current_user`?**
+  _High betweenness centrality (0.312) - this node is a cross-community bridge._
 - **Should `routers/auth.py` be split into smaller, more focused modules?**
   _Cohesion score 0.14393939393939395 - nodes in this community are weakly interconnected._
 - **Why does `Badges de estado del pedido` connect `servicios/inicio.py` to `Guía de diseño de la interfaz`?**
-  _High betweenness centrality (0.326) - this node is a cross-community bridge._
+  _High betweenness centrality (0.308) - this node is a cross-community bridge._
