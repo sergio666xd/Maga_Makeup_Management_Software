@@ -258,8 +258,8 @@ Decisión: [ADR 0003](decisiones/0003-login-propio.md). Lo técnico de esta part
 
 | Rol | Enfoque del panel | Exclusivo del rol |
 | --- | --- | --- |
-| Dueña (`duena`) | Pedidos, clientes, cuota inicial, pagos de contado, despacho, proveedores y compras | — |
-| Contador (`contador`) | Llegada de productos, cartera, deudores, abonos y envío de estados de cuenta | — |
+| Dueña (`duena`) | Pedidos, clientes, cuota inicial, pagos de contado, despacho, proveedores, compras y llegada de productos | — |
+| Contador (`contador`) | Cartera, deudores, abonos y envío de estados de cuenta | — |
 | Administrador (`admin`) | Vista general del estado del sistema | Configuración de la Cloud API de WhatsApp, plantillas y estado del sistema: `require_role("admin")` |
 
 `require_role("admin")` es, por ahora, el único uso previsto de `require_role`. El admin pasa cualquier `require_role`.

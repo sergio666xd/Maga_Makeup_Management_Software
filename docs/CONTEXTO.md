@@ -55,8 +55,8 @@ Datos que maneja: clientes, proveedores, productos, mensajeros, pedidos, compras
 
 | Actor | ¿Usa el sistema? | Qué hace |
 | --- | --- | --- |
-| **Dueña** | Sí (rol `duena`) | Registra clientes, pedidos, proveedores, cuota inicial, pagos de contado, despacho y entregas. También puede registrar abonos y consultar la cartera. |
-| **Contador** | Sí (rol `contador`) | Registra la llegada de productos a bodega, consulta deudas y estados de cuenta, registra abonos y envía los estados de cuenta. Asume las tareas de los antiguos "gestores". |
+| **Dueña** | Sí (rol `duena`) | Registra clientes, pedidos, proveedores, la llegada de productos a bodega, cuota inicial, pagos de contado, despacho y entregas. También puede registrar abonos y consultar la cartera. |
+| **Contador** | Sí (rol `contador`) | Consulta deudas y estados de cuenta, registra abonos y envía los estados de cuenta. Asume las tareas de los antiguos "gestores". |
 | **Administrador** | Sí (rol `admin`) | Ve el estado general del sistema y configura la Cloud API de WhatsApp y las plantillas. Tiene acceso a todo lo demás. |
 | Cliente | No | Pide, paga, abona, recibe su estado de cuenta por WhatsApp. Se identifica por su teléfono. |
 | Proveedor | No (es un dato) | Vende los productos a la empresa. |

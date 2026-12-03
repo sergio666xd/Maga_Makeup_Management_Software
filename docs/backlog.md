@@ -31,7 +31,7 @@ Orden sugerido: SETUP primero (día 1). HU01 define `clientes`, `productos`, `pe
 | HU04 | Registrar cuota inicial ($10.000–$100.000, pago único) | Dueña | HU03, HU10 | [abrir](https://app.notion.com/p/424ba7e1c16e818ebf7ad854f1f5a79b) |
 | HU05 | Autorizar compra al proveedor automáticamente (RN01) | Dueña | HU02, HU04 | [abrir](https://app.notion.com/p/424ba7e1c16e81d298b2df2952c69afa) |
 | HU06 | Registrar proveedor (nombre, teléfono, productos) | Dueña | SETUP | [abrir](https://app.notion.com/p/424ba7e1c16e819abf54e7d2e61c5b47) |
-| HU07 | Registrar llegada de productos (faltantes y calidad) | Contador | HU05, HU06 | [abrir](https://app.notion.com/p/424ba7e1c16e81549ce7d3c136340a91) |
+| HU07 | Registrar llegada de productos (faltantes y calidad) | Dueña | HU05, HU06 | [abrir](https://app.notion.com/p/424ba7e1c16e81549ce7d3c136340a91) |
 | HU08 | Verificar despacho (existencias, pagos, condiciones de entrega, envío RN03) | Dueña | HU02, HU04, HU09 | [abrir](https://app.notion.com/p/424ba7e1c16e8151a43bfa132ff444ef) |
 | HU09 | Registrar pago de contado | Dueña | HU01 | [abrir](https://app.notion.com/p/424ba7e1c16e8106b2abca0e566e8666) |
 
