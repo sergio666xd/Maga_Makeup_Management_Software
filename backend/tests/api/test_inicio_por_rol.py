@@ -69,6 +69,7 @@ def test_inicio_cuenta_pendientes_de_la_duena(
     duena: TestClient, db: Session, cliente, productos
 ) -> None:
     labial, polvo = productos
+    _pedido(db, cliente, labial, estado="cuota_inicial_por_fijar")
     _pedido(db, cliente, labial, estado="esperando_cuota_inicial")
     _pedido(db, cliente, labial, modalidad_pago="contado", estado_pago="pendiente_de_pago")
     _pedido(db, cliente, labial, modalidad_pago="contado", estado_pago="pagado")
@@ -77,7 +78,8 @@ def test_inicio_cuenta_pendientes_de_la_duena(
 
     datos = duena.get("/api/inicio").json()
 
-    assert datos["pedidos_en_curso"] == 4
+    assert datos["pedidos_en_curso"] == 5
+    assert datos["cuota_inicial_por_fijar"] == 1
     assert datos["esperando_cuota_inicial"] == 1
     assert datos["contado_sin_pagar"] == 1
     assert datos["requieren_compra"] == 1

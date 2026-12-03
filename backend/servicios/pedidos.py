@@ -122,7 +122,8 @@ def crear_pedido(session: Session, datos: PedidoNuevo, documento_usuario: str) -
     pedido = Pedido(
         cliente_id=cliente.id,
         modalidad_pago=datos.modalidad_pago,
-        # Crédito desde $100.000: Esperando cuota inicial (HU03, RN01); si no, Registrado.
+        # Crédito desde $100.000 sin cuota: Cuota inicial por fijar (HU03, RN01; la cuota al
+        # registrar la agrega HU04). Si no requiere cuota, Registrado.
         estado=estado_inicial(datos.modalidad_pago, total),
         estado_pago=estado_pago_inicial(datos.modalidad_pago),
         total=total,

@@ -55,7 +55,9 @@ def test_hu03_e2_total_se_recalcula_al_cambiar_el_pedido():
 def test_hu03_e3_credito_desde_100000_requiere_cuota():
     assert requiere_cuota_inicial("credito", 100_000)  # exactamente $100.000 (inclusive)
     assert requiere_cuota_inicial("credito", 116_000)
-    assert estado_inicial("credito", 100_000) == "esperando_cuota_inicial"
+    # Sin cuota fijada queda por fijar; con la cuota fijada al registrar, esperando su pago.
+    assert estado_inicial("credito", 100_000) == "cuota_inicial_por_fijar"
+    assert estado_inicial("credito", 100_000, cuota_inicial=30_000) == "esperando_cuota_inicial"
 
 
 def test_hu03_e4_contado_o_credito_menor_a_100000_no_requiere_cuota():

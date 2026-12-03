@@ -45,7 +45,7 @@ Se usan **solo** para estados y siempre llevan texto (y un punto), nunca color s
 | Tono | Fondo | Texto | Para |
 | --- | --- | --- | --- |
 | Neutro | `#EFE6E2` | `#5E4752` | Registrado, Por enviar |
-| Advertencia | `#FBEDD0` | `#774B00` | Esperando cuota inicial, Pendiente de pago |
+| Advertencia | `#FBEDD0` | `#774B00` | Cuota inicial por fijar, Esperando cuota inicial, Pendiente de pago |
 | Marca | `#F8DDE6` | `#8E2F51` | Cuota Inicial Abonada |
 | Información | `#E0EBF7` | `#1F5A8E` | Autorizado, Despachado, Enviando |
 | Ciruela | `#EDE0F0` | `#5A2E69` | Listo para recoger |
@@ -152,7 +152,7 @@ Estructura del Inicio (`src/components/inicio/inicio-por-rol.tsx`, datos de `GET
 
 | Rol | Requiere tu atención (en este orden) | Listas cortas | Exclusivo |
 | --- | --- | --- | --- |
-| Dueña | Pedidos esperando cuota inicial, pedidos de contado sin pago confirmado, pedidos que necesitan compra al proveedor, productos agotados | Productos agotados; accesos rápidos a Pedidos, Clientes, Inventario y Cartera | — |
+| Dueña | Pedidos sin cuota inicial fijada, pedidos esperando el pago de la cuota inicial, pedidos de contado sin pago confirmado, pedidos que necesitan compra al proveedor, productos agotados | Productos agotados; accesos rápidos a Pedidos, Clientes, Inventario y Cartera | — |
 | Contador | Deudas abiertas hace más de 30 días, productos agotados | Clientes con más saldo; deudas de más de 30 días (abren el estado de cuenta) | — |
 | Administrador | Lo mismo que el Contador | Lo mismo que el Contador y, al final, los datos de demostración del sprint 1 | Estado del sistema; sección **Configuración** cuando exista |
 
@@ -164,10 +164,10 @@ Los conteos y saldos los calcula el backend; el frontend solo los ordena según 
 
 | HU | Dueña | Contador / Administrador |
 | --- | --- | --- |
-| HU01, HU03 | Pedidos en curso; pedidos esperando cuota inicial; contado sin pago confirmado | Pedidos en curso |
+| HU01, HU03 | Pedidos en curso; pedidos sin cuota inicial fijada; pedidos esperando el pago de la cuota inicial; contado sin pago confirmado | Pedidos en curso |
 | HU02, inventario | Pedidos que necesitan compra; productos agotados (pendiente y lista) | Productos agotados |
 | HU10, HU11 | Cartera por cobrar; clientes con saldo | Cartera por cobrar; clientes con saldo; clientes con más saldo; deudas de más de 30 días |
-| HU04 (pendiente) | Al registrar la cuota, el pedido sale de *esperando cuota inicial* | — |
+| HU04 (pendiente) | Al fijar la cuota, el pedido sale de *sin cuota inicial fijada*; al registrar su pago, sale de *esperando el pago de la cuota inicial* | — |
 | HU07 (pendiente) | — | Llegada de productos a bodega por registrar |
 | HU08 (pendiente) | Pedidos listos para despachar, en camino o listos para recoger | — |
 | HU09 (pendiente) | Al confirmar el pago, el pedido sale de *contado sin pago* | — |
@@ -231,6 +231,7 @@ Un único componente `EstadoPedido` (en `src/components/`) traduce el valor de l
 | Valor (`pedidos.estado` / `estado_pago`) | Texto | Tono |
 | --- | --- | --- |
 | `registrado` | Registrado | Neutro |
+| `cuota_inicial_por_fijar` | Cuota inicial por fijar | Advertencia |
 | `esperando_cuota_inicial` | Esperando cuota inicial | Advertencia |
 | `cuota_inicial_abonada` | Cuota Inicial Abonada | Marca |
 | `autorizado` | Autorizado | Información |
@@ -268,7 +269,7 @@ El mismo archivo (`src/components/estado-pedido.tsx`) tiene `BadgeInventario`, p
 
 ### Recorrido del pedido
 
-En el detalle de cada pedido se muestra la línea de tiempo vertical de sus estados (hechos en rosa, actual con anillo, siguientes en gris), con una línea de explicación por paso. El camino depende del pedido: con cuota inicial empieza en *Esperando cuota inicial → Cuota Inicial Abonada*; sin cuota, en *Registrado*; *Autorizado* aparece solo si hubo que comprar al proveedor; luego *Despachado* o *Listo para recoger*, *Entregado* y *Cerrado*.
+En el detalle de cada pedido se muestra la línea de tiempo vertical de sus estados (hechos en rosa, actual con anillo, siguientes en gris), con una línea de explicación por paso. El camino depende del pedido: con cuota inicial empieza en *Cuota inicial por fijar → Esperando cuota inicial → Cuota Inicial Abonada* (si la cuota se fija al registrar el pedido, empieza en *Esperando cuota inicial*); sin cuota, en *Registrado*; *Autorizado* aparece solo si hubo que comprar al proveedor; luego *Despachado* o *Listo para recoger*, *Entregado* y *Cerrado*.
 
 ### Formularios
 

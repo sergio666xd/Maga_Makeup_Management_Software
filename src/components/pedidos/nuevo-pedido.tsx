@@ -589,7 +589,7 @@ export function NuevoPedido({
             {requiereCuota === true && (
               <Nota tono="advertencia">
                 Este pedido requiere cuota inicial. Al guardarlo queda en «
-                {nombreEstado("esperando_cuota_inicial")}» hasta que se registre la cuota.
+                {nombreEstado("cuota_inicial_por_fijar")}» hasta que se fije su valor.
               </Nota>
             )}
             {requiereCuota === false && <Nota>Este pedido no requiere cuota inicial.</Nota>}
